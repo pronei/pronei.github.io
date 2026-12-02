@@ -35,10 +35,10 @@
       "gloss": "course team platform",
       "link": "/projects/grepthink2/",
       "repo": "grepthink2/grepthink2.0",
-      "status": "degraded",
+      "status": "operational",
       "subject": "Merge pull request #340 from grepthink2/beta",
-      "pushed_at": "2026-11-30T14:16:22Z",
-      "ci": "failure"
+      "pushed_at": "2026-12-01T20:41:54Z",
+      "ci": "success"
     },
     {
       "name": "chatcut 3.0",
@@ -54,10 +54,10 @@
       "gloss": "campus MCP server",
       "link": "/projects/slug-mcp/",
       "repo": "pronei/slug-mcp",
-      "status": "operational",
+      "status": "degraded",
       "subject": "Merge pull request #5 from pronei/claude/slug…",
       "pushed_at": "2026-11-30T17:12:46Z",
-      "ci": "success"
+      "ci": "failure"
     }
   ]
 }
