@@ -7,7 +7,7 @@
       "repo": "microfaults/manteion-go",
       "status": "operational",
       "subject": "docs: add Manteion oracle banner to README",
-      "pushed_at": "2026-11-26T01:44:23Z",
+      "pushed_at": "2026-12-03T01:30:10Z",
       "ci": "success"
     },
     {
@@ -36,8 +36,8 @@
       "link": "/projects/grepthink2/",
       "repo": "grepthink2/grepthink2.0",
       "status": "operational",
-      "subject": "Merge pull request #340 from grepthink2/beta",
-      "pushed_at": "2026-12-01T20:41:54Z",
+      "subject": "Merge pull request #370 from grepthink2/beta",
+      "pushed_at": "2026-12-03T01:19:04Z",
       "ci": "success"
     },
     {
