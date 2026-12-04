@@ -33,6 +33,10 @@
   --col-ident: 196px;
   --col-fresh: 150px;
   --col-status: 112px;
+  /* motion: the grammar is written out under "motion" below. A skin re-points these. */
+  --b-unfold: 0.32s;                                 /* a project opening */
+  --b-fold: var(--dur);                              /* a project closing */
+  --b-fold-ease: cubic-bezier(0.5, 0, 0.9, 0.5);     /* from a slow start */
   container: board / inline-size;
   padding: 4px 18px 8px;
 }
@@ -135,8 +139,15 @@
 /* the row is 8px wider than its content on each side, so hover and focus have room */
 .board .row { margin: 0 -8px; padding: 10px 8px; border-radius: var(--radius-md); font-size: 13px; }
 .board summary.row { position: relative; list-style: none; cursor: pointer; transition: background var(--dur) var(--ease); }
-/* an open project is one block: the row and its sub-rows share a plate, 8px proud of the list */
-.board details[open] { margin: 5px -8px; padding: 0 8px; border-radius: var(--radius-md); background: var(--b-plate); }
+/* an open project is one block: the row and its sub-rows share a plate, 8px proud of the list.
+   The plate's box is the same open or closed, so opening a project moves nothing: only its
+   ground fades in (and out as it closes). Its border colour is transparent until a look
+   draws an edge, so a look that loads with one (manteion) has no colour to fade from. */
+.board details {
+  margin: 0 -8px; padding: 0 8px; border-radius: var(--radius-md); border-color: transparent;
+  transition: background-color var(--b-fold) var(--b-fold-ease), box-shadow var(--b-fold) var(--b-fold-ease), border-color var(--b-fold) var(--b-fold-ease);
+}
+.board details[open] { background-color: var(--b-plate); transition-duration: var(--b-unfold); transition-timing-function: var(--ease); }
 .board summary.row::-webkit-details-marker { display: none; }
 .board summary.row:hover { background: color-mix(in oklab, var(--c-accent) var(--tint-1), transparent); }
 .board summary.row:focus-visible { outline: 2px solid var(--c-accent-text); outline-offset: -2px; }
@@ -156,20 +167,30 @@
 .board .last-known, .board .missed { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-mute); }
 .board .last-known::before, .board .missed::before { content: ""; flex: none; width: 6px; height: 9px; border: 1px dashed var(--b-warn); }
 
-/* disclosure control: a caret that turns over when the row opens */
-.board .chev { grid-area: chev; justify-self: center; width: 7px; height: 7px; margin-top: -3px; border-right: 1.5px solid var(--ink-dim); border-bottom: 1.5px solid var(--ink-dim); transform: rotate(45deg); transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+/* disclosure control: a caret that turns over when the row opens, in step with the panel. Its
+   margin moves it 3px as it turns, so it sits centred by eye pointing down and pointing up. */
+.board .chev {
+  grid-area: chev; justify-self: center; width: 7px; height: 7px; margin-top: -3px; border-right: 1.5px solid var(--ink-dim); border-bottom: 1.5px solid var(--ink-dim);
+  transform: rotate(45deg);
+  transition: transform var(--b-fold) var(--b-fold-ease), margin-top var(--b-fold) var(--b-fold-ease), border-color var(--dur) var(--ease);
+}
 .board summary.row:hover .chev { border-color: var(--c-accent-text); }
-.board details[open] > summary .chev { margin-top: 3px; transform: rotate(-135deg); }
+.board details[open] > summary .chev { margin-top: 3px; transform: rotate(-135deg); transition: transform var(--b-unfold) var(--ease), margin-top var(--b-unfold) var(--ease), border-color var(--dur) var(--ease); }
 
 /* ── collapsed: one compact signal per service ── */
 .board .pip { display: grid; grid-template-columns: 8px 70px max-content 54px max-content; align-items: center; column-gap: 8px; --mark: 8px; }
 .board .pip-name { font-family: var(--font-display); font-size: 11px; line-height: 1.4; color: var(--ink-mute); white-space: nowrap; }
 .board .pip .strip { --tick-w: 4px; --tick-gap: 1px; --tick-h: 10px; --tick-dip: 3px; --tick-day: 2px; }
 /* once the row is open the sub-rows carry these facts, so the summary lets go of them
-   and says how many sub-rows hang from it instead */
-.board details[open] > summary .sig, .board details[open] > summary .fresh { visibility: hidden; }
-.board .under { grid-area: sig; display: none; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.09em; color: var(--ink-dim); }
-.board details[open] > summary .under { display: block; }
+   and says how many sub-rows hang from it instead: the two cross-fade as the panel moves */
+.board summary .sig, .board summary .fresh { transition: opacity var(--b-fold) var(--ease); }
+.board details[open] > summary .sig, .board details[open] > summary .fresh { visibility: hidden; opacity: 0; transition: opacity var(--b-unfold) var(--ease), visibility 0s var(--b-unfold); }
+.board .under {
+  grid-area: sig; display: none; opacity: 0; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.09em; color: var(--ink-dim);
+  transition: opacity var(--b-fold) var(--ease), display var(--b-fold) allow-discrete;
+}
+.board details[open] > summary .under { display: block; opacity: 1; transition: opacity var(--b-unfold) var(--ease), display var(--b-unfold) allow-discrete; }
+@starting-style { .board details[open] > summary .under { opacity: 0; } }
 
 /* ── latency: a figure and a unit, no gauge ── */
 .board .lat { font-family: var(--font-mono); font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
@@ -191,7 +212,10 @@
 .board .t.none { height: 3px; margin-top: calc(var(--tick-h) - 1px); border-radius: 0; background: radial-gradient(circle, var(--b-quiet) 1.2px, transparent 1.7px); }
 
 /* ── expanded: one sub-row per service, on the row's own columns ── */
-.board .svcs { list-style: none; margin: 0; padding: 0 0 4px; }
+.board .svcs { list-style: none; margin: 0; padding: 0; }
+/* the 4px under the last sub-row is the list's content, not its padding, so a shut panel's
+   grid row reaches 0 (padding would hold it open 4px until the fold ends) */
+.board .svcs::after { content: ""; display: block; height: 4px; }
 .board .svc {
   position: relative; padding: 9px 0; font-size: 12.5px; --mark: 8px;
   /* the dashed rule starts after the mark column, so the rail runs through it unbroken */
@@ -358,8 +382,12 @@
 .board-foot .orpheus:hover b { color: var(--c-accent-text); }
 
 /* ── motion ──────────────────────────────────────────────────────────────
-   Arrive  rows on load and sub-rows on open: rise, 0.45s, 60ms apart
-   Depart  the panel closing: 0.18s, slow start
+   One grammar. What arrives rises and fades in, slowing as it lands (--ease); what leaves is
+   quicker, starts slow and does not move. Only the operational mark loops.
+   Arrive  rows on load and sub-rows on open: rise 9px, 0.45s, 60ms apart
+   Unfold  a project opening (--b-unfold, 0.32s): the panel grows to its height, the plate
+           fades in, the caret turns over, the summary's facts give way to its count
+   Fold    a project closing (--b-fold, 0.18s, from a slow start): the same, in reverse
    Carry   strip marks filling left to right: 28 × 12ms
    Signal  the operational mark breathing (above): the only loop */
 .board.reveal .rows > li { animation: rise 0.45s var(--ease) both; animation-delay: calc(0.1s + var(--n, 0) * 60ms); }
@@ -385,18 +413,26 @@
 .board .t:nth-child(23) { --i: 22; } .board .t:nth-child(24) { --i: 23; } .board .t:nth-child(25) { --i: 24; }
 .board .t:nth-child(26) { --i: 25; } .board .t:nth-child(27) { --i: 26; } .board .t:nth-child(28) { --i: 27; }
 
-/* the panel itself opens and closes where the browser can animate <details> without script */
-@supports (interpolate-size: allow-keywords) {
-  .board details { interpolate-size: allow-keywords; }
-  .board details::details-content { block-size: 0; overflow: clip; transition: block-size var(--dur) cubic-bezier(0.5, 0, 0.9, 0.5), content-visibility var(--dur) allow-discrete; }
-  /* clipped only while it moves: once open, a card shown in place can hang out of the panel */
-  .board details[open]::details-content { block-size: auto; overflow: visible; transition: block-size 0.32s var(--ease), content-visibility 0.32s allow-discrete, overflow 0s 0.32s allow-discrete; }
+/* the panel unfolds and folds without script: its one grid row grows from 0fr to 1fr. It is
+   clipped only while it moves, so once open a card shown in place can hang out of it. Every
+   browser with ::details-content unfolds it. One that cannot keep a closing panel's content on
+   screen for the length of the fold (content-visibility, allow-discrete; WebKit) shuts it at
+   once; one without ::details-content opens and shuts it at once. */
+.board details::details-content {
+  display: grid; grid-template-rows: 0fr; overflow: clip;
+  transition: grid-template-rows var(--b-fold) var(--b-fold-ease), content-visibility var(--b-fold) allow-discrete;
 }
+.board details[open]::details-content {
+  grid-template-rows: 1fr; overflow: visible;
+  transition: grid-template-rows var(--b-unfold) var(--ease), content-visibility var(--b-unfold) allow-discrete, overflow 0s var(--b-unfold) allow-discrete;
+}
+.board .svcs { min-height: 0; }   /* the grid row may shrink below the sub-rows' height */
 
-/* reduced motion: every state above, still */
+/* reduced motion: every state above, still. The site already stops every animation and
+   transition (preferences.css); the board says so for its own states too. */
 @media (prefers-reduced-motion: reduce) {
   .board .mark, .board .t, .board .svc, .board.reveal .rows > li { animation: none !important; }
-  .board .chev, .board summary.row, .board details::details-content, .board details[open]::details-content { transition: none; }
+  .board details, .board details::details-content, .board .chev, .board summary.row, .board summary .sig, .board summary .fresh, .board .under { transition: none !important; }
   /* it appears, it does not slide or fade; the hover wait stays, it is not motion */
   .board .pop { translate: 0 !important; opacity: 1 !important; }
   .board .pop[popover][popover]:popover-open { animation: none; }
@@ -448,8 +484,11 @@
   .board .ep > .mark { display: none; }
   .board .pop-btn, .board button.name, .board button.drift { text-decoration: none; }
   .board details[open] > summary.row::before { left: 5.5px; }
-  .board details::details-content { content-visibility: visible; block-size: auto; }
-  .board details[open] { margin: 0; padding: 0; }
+  .board details::details-content { content-visibility: visible; grid-template-rows: 1fr; overflow: visible; }
+  .board details { margin: 0; padding: 0; }
+  /* paper shows every panel as it ends, never on its way: a print pass that runs transitions
+     (WebKit, emulated) would otherwise catch a shut panel unfolding */
+  .board details, .board details::details-content { transition: none !important; }
   .board .row { margin: 0; padding: 8px 0; break-inside: avoid; }
   .board .proj { break-inside: avoid; }
   .board.reveal .rows > li, .board details[open] .svc { animation: none; }
