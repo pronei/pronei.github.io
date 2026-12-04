@@ -99,3 +99,6 @@ Theme swap: switching `background` to signal-dusk re-derived every accent to amb
   from Orpheus's snapshot at build time and brought up to date in the browser between
   builds (see Architecture). `data/now.json`, `data/ci.toml` and `scripts/update_now.py` are
   gone; the workflow keeps its 6-hourly schedule and keepalive commit.
+- 2026-12-04 — the board's projects unfold and fold (WebKit shuts them at once), and an open
+  one no longer drops 5px. Hover cards wait 0.3s, then rise and fade in, opaque and above the
+  rows under them (they were painted under those rows).
