@@ -1,0 +1,70 @@
+# Checks for the status board's refresh in the browser
+
+`assets/js/status-live.ts` brings the front page's status board up to date from Orpheus between
+builds. These checks build the site with Hugo against a fake Orpheus, serve each build from its
+own local origin, and drive it with Playwright. Nothing is installed into the repository, and
+every build goes to a scratch directory (`$STATUS_LIVE_TMP`, else the system's temp directory).
+
+## Running them
+
+You need Hugo 0.166.0 extended, Node 20 or later, and Playwright's client with its browsers.
+Install the client outside the repository, at the version that matches the browsers in
+`~/Library/Caches/ms-playwright` (1.65.2 for Chromium 1255; 1.64.1 for Firefox 1555 and
+WebKit 2370), and point `NODE_PATH` at it:
+
+```sh
+npm install --prefix ~/.cache/pw165 playwright-core@1.65.2
+npm install --prefix ~/.cache/pw164 playwright-core@1.64.1
+
+HUGO=/path/to/hugo-0.166.0 NODE_PATH=~/.cache/pw165/node_modules node tests/status-live/run.cjs
+HUGO=/path/to/hugo-0.166.0 NODE_PATH=~/.cache/pw164/node_modules node tests/status-live/run.cjs --browser firefox
+HUGO=/path/to/hugo-0.166.0 NODE_PATH=~/.cache/pw164/node_modules node tests/status-live/run.cjs --browser webkit --checks 1,2
+```
+
+`--browser` is `chromium` (the default), `firefox` or `webkit`; `--checks` picks among 1 to 5.
+A run takes about 20 seconds. It prints one line per check and exits with 1 if any fails.
+
+Hugo 0.166 refuses to fetch from localhost. Each run writes a one-line override that allows it
+(`[security.http] urls`) to its scratch directory and passes it with `--config`; the
+repository's own configuration never allows it.
+
+## What they check
+
+All builds and pages run at the same fixed clock (`hugo --clock`, Playwright's `page.clock`),
+half an hour after the samples' `generatedAt`. The fixtures are Orpheus's samples, copied from
+the design folder's `samples/`. A board is compared as its DOM, one line per node, attributes
+sorted, the `<details>` `open` attribute left out (the visitor's, never the script's), and any
+difference is printed.
+
+1. **Equivalence.** A page built from one sample, after the script applies another sample
+   dated five minutes later, against two builds of Hugo's: (a) the applied sample itself, in
+   every part the script owns (`lib.cjs`'s `NOT_OWNED` lists the parts left out: percentiles,
+   "shipped", drift, repository facts, build chips); (b) the page's own document with the
+   script's fields taken from the applied one (`lib.cjs`'s `merged` and `OWNED`), the whole
+   board, which also shows that nothing the script does not own has moved. Cases: each of the
+   five samples, a silent service days old, a page built from the repository's sample (the
+   "everything unknown" state) taken out by a fresh document, and a document that lacks a
+   project and a service the page has and has others the page lacks.
+2. **Byte for byte.** A 503 with Retry-After, a 404, a dead port, an older document, an equal
+   `generatedAt`, `schemaVersion: 2`, a body that does not parse, and a document with no
+   projects on a board with rows: after the script's first attempt the board's `outerHTML`
+   equals the one parsed before it ran. On an empty board, a document with projects changes
+   nothing, and a newer empty one moves the "checked" line only, as Hugo would draw it.
+3. **The visitor's clock.** A fresh build viewed 13 and 30 hours later with every fetch
+   failing equals Hugo's build at that clock ("everything unknown", its notice, "last known"
+   times with their date after a day); then a newer document that is still old is drawn in that
+   state, and a fresh one takes the board out of it. Relative times ("shipped 3d ago") are the
+   page's build's, so these compare the parts the script owns.
+4. **JavaScript off, cadence, guest row.** Without JavaScript the board is complete and equals
+   Hugo's. Attempts: one at idle after load, none again before 60 s, none while the tab is
+   hidden, one at once when it shows again after 60 s or more, and no cookie or header of the
+   script's own. The guest document is never fetched without the Belladonna skin or after it is
+   turned off; with the skin on, a newer guest document turns the guest row into Hugo's
+   fragment for that document.
+5. **Skins.** In the default look and the four skins, the board the script drew and Hugo's
+   build of the same document are pixel for pixel the same (screenshots with reduced motion,
+   which stops the board's animations), and the only requests the script adds are the script
+   itself and Orpheus's document: no font.
+
+The files: `run.cjs` (the checks), `lib.cjs` (the fake Orpheus, the static server, the Hugo
+build, the comparison) and `fixtures/` (the samples).

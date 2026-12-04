@@ -1,0 +1,436 @@
+#!/usr/bin/env node
+// The checks of the status board's refresh in the browser (assets/js/status-live.ts).
+// How to run them: README.md. Each build is Hugo's, at a fixed clock (--clock), against a fake
+// Orpheus; each page is served from its own origin and driven by Playwright with the page's
+// clock set to the same time. Exit status 1 when a check fails.
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const L = require("./lib.cjs");
+const pw = require("playwright-core");
+
+// ── options ──
+const opt = { browser: "chromium", checks: [1, 2, 3, 4, 5] };
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i];
+  if (a === "--browser") opt.browser = process.argv[++i];
+  else if (a === "--checks") opt.checks = process.argv[++i].split(",").map(Number);
+  else throw new Error(`unknown argument ${a} (use --browser chromium|firefox|webkit, --checks 1,2,3,4,5)`);
+}
+
+// ── times: the samples are all generated at T0; Hugo and the page both run at clock C ──
+const T0 = "2026-12-02T14:15:00Z";
+const T1 = L.shift(T0, 5); // a newer document
+const C = L.shift(T0, 30); // the build's clock and the page's: the samples are half an hour old
+const H13 = L.shift(C, 13 * 60); // 13 h later: more than two six-hour slots
+const H30 = L.shift(C, 30 * 60); // 30 h later: a service's "last known" reads its date
+
+const F = (name, at) => (at ? L.dated(L.fixture(name), at) : L.fixture(name));
+const SAMPLES = ["all-up", "one-down", "degraded", "stale", "endpoints"];
+
+// stale, with its silent service's last probe three days before the snapshot
+function staleDays(at) {
+  const d = F("stale", at);
+  d.projects.find((p) => p.name === "slug-mcp").services[0].checkedAt = L.shift(T0, -3 * 24 * 60 - 155);
+  return d;
+}
+
+// all-up, without caltrip's "live" or slug-mcp, with a project and a service the page lacks
+function mismatched(at) {
+  const d = F("all-up", at);
+  const caltrip = d.projects.find((p) => p.name === "caltrip");
+  caltrip.services = caltrip.services.filter((s) => s.name !== "live");
+  d.projects = d.projects.filter((p) => p.name !== "slug-mcp");
+  const g = d.projects.find((p) => p.name === "grepthink2");
+  g.services.push({ ...g.services[1], name: "worker", status: "down", latencyMs: null });
+  d.projects.push({ ...g, name: "not-on-the-page", status: "down" });
+  return d;
+}
+
+// a guest document whose one service went down, newer than the one the row was built from
+function guestDown(at) {
+  const d = F("belladonna", at);
+  const s = d.project.services[0];
+  d.project.status = "down";
+  s.status = "down";
+  s.latencyMs = null;
+  s.history = [...s.history.slice(0, -2), "down", "down"];
+  return d;
+}
+
+// ── report ──
+let failures = 0;
+function report(name, problem) {
+  if (problem) {
+    failures++;
+    console.log(`FAIL ${name}\n${problem}`);
+  } else console.log(`ok   ${name}`);
+}
+
+// ── the page: an init script that keeps count of the script's attempts and lets the check
+// hide and show the tab ──
+function pageHook(skin) {
+  if (skin) sessionStorage.setItem("chaos3", JSON.stringify({ skin }));
+  window.__before = null;
+  document.addEventListener("DOMContentLoaded", () => {
+    const b = document.querySelector(".board");
+    window.__before = b ? b.outerHTML : null;
+  });
+  let hidden = false;
+  Object.defineProperty(Document.prototype, "visibilityState", { configurable: true, get: () => (hidden ? "hidden" : "visible") });
+  Object.defineProperty(Document.prototype, "hidden", { configurable: true, get: () => hidden });
+  window.__setHidden = (h) => {
+    hidden = h;
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  // an attempt is settled once its answer has been read in full (the script reads the same
+  // body), and 50 ms more for the script to draw
+  window.__live = { started: 0, settled: 0, times: [] };
+  const f = window.fetch;
+  window.fetch = function (input, init) {
+    const p = f.call(this, input, init);
+    if (/\/v1\/public\/status/.test(String((input && input.url) || input))) {
+      window.__live.started++;
+      window.__live.times.push(Date.now());
+      p.then((r) => r.clone().text()).catch(() => {}).finally(() => setTimeout(() => window.__live.settled++, 50));
+    }
+    return p;
+  };
+}
+
+(async () => {
+  const orf = await L.fakeOrpheus();
+  const tmp = L.scratchDir();
+  const browser = await pw[opt.browser].launch();
+  console.log(`status-live checks: ${opt.browser} ${browser.version()}, hugo ${L.HUGO}, scratch ${tmp}`);
+
+  // ── builds, each once ──
+  const builds = new Map();
+  function site(key, main, { clock = C, guest = F("belladonna"), base = orf.base, deployed = null } = {}) {
+    if (!builds.has(key)) {
+      builds.set(key, (async () => {
+        await (builds.last || Promise.resolve()).catch(() => {});
+        orf.answers.main = main ? { body: main } : null;
+        orf.answers.guest = guest ? { body: guest } : null;
+        orf.answers.deployed = deployed ? { body: deployed } : null;
+        return L.build(tmp, { clock, base, deployed: `${orf.base}/status.json` });
+      })());
+      builds.last = builds.get(key);
+    }
+    return builds.get(key);
+  }
+
+  async function open(dir, { clock = C, script = true, skin = null, js = true, still = false } = {}) {
+    const srv = await L.serveDir(dir);
+    const ctx = await browser.newContext({ javaScriptEnabled: js, viewport: { width: 1280, height: 900 }, reducedMotion: still ? "reduce" : "no-preference" });
+    if (!script) await ctx.route(/\/js\/status-live\.[0-9a-f]+\.js$/, (r) => r.abort());
+    if (js) await ctx.addInitScript(pageHook, skin);
+    const page = await ctx.newPage();
+    const requests = [];
+    page.on("request", (r) => requests.push(r.url()));
+    if (js) await page.clock.install({ time: new Date(clock) });
+    await page.goto(srv.url, { waitUntil: "load" });
+    return {
+      page,
+      requests,
+      settled: (n) => page.waitForFunction((k) => window.__live.settled >= k, n, { timeout: 10_000 }),
+      board: (skip = "", sel = ".board") => page.evaluate(L.serializeInPage, { sel, skip }),
+      close: async () => { await ctx.close(); await srv.close(); },
+    };
+  }
+
+  // Hugo's board for a build: the page with the script blocked (nothing else changes the board)
+  async function hugoBoard(dir, clock = C, skip = "") {
+    const p = await open(dir, { clock, script: false });
+    const b = await p.board(skip);
+    await p.close();
+    return b;
+  }
+
+  // the board after the script's first attempt, the main route answering `answer`: whole, and
+  // without the parts it does not own
+  async function afterFirst(dir, answer, clock = C) {
+    orf.answers.main = answer;
+    const p = await open(dir, { clock });
+    await p.settled(1);
+    const b = { whole: await p.board(), owned: await p.board(L.NOT_OWNED),
+      changed: await p.page.evaluate(() => window.__before !== document.querySelector(".board").outerHTML) };
+    await p.close();
+    return b;
+  }
+
+  // check 1's two comparisons: (a) with Hugo's build of the document, in every part the script
+  // owns; (b) with Hugo's build of the page's document with the script's fields taken from the
+  // new one (L.merged), the whole board: the parts it does not own are as built
+  async function equivalence(name, pageDoc, pageDir, doc, { plain = true } = {}) {
+    const got = await afterFirst(pageDir, { body: doc });
+    if (!got.changed) report(`${name}: the script changed the board`, "  the board is as built");
+    if (plain) report(`${name}: = Hugo's build of it, in the parts the script owns`, L.difference(await hugoBoard(await site(`hugo:${name}`, doc), C, L.NOT_OWNED), got.owned));
+    report(`${name}: = Hugo's build of the page's document with its fields, whole board`, L.difference(await hugoBoard(await site(`merged:${name}`, L.merged(pageDoc, doc))), got.whole));
+  }
+
+  try {
+    // ── 1. equivalence: a page built from one snapshot, after the script applies X, has the board
+    // Hugo builds from X ──
+    if (opt.checks.includes(1)) {
+      console.log("\n1. equivalence: the script's board = Hugo's board for the same document and clock");
+      for (const x of [...SAMPLES, "stale-days"]) {
+        const from = x === "all-up" ? "one-down" : "all-up";
+        const doc = x === "stale-days" ? staleDays(T1) : F(x, T1);
+        await equivalence(`${from} page, ${x} applied`, F(from, T0), await site(`page:${from}`, F(from, T0)), doc);
+      }
+      // built from the repository's sample (everything unknown), taken out by a fresh document
+      await equivalence("sample page (unknown), one-down applied", F("all-up"), await site("page:sample", null), F("one-down", T1));
+      // a document that lacks a project and a service the page has, and has ones it lacks: the
+      // rows it has are drawn from it, the others stay as built, and the header counts the rows
+      await equivalence("one-down page, a document with other projects and services", F("one-down", T0),
+        await site("page:one-down", F("one-down", T0)), mismatched(T1), { plain: false });
+    }
+
+    // ── 2. byte for byte: nothing applicable leaves the board exactly as built ──
+    if (opt.checks.includes(2)) {
+      console.log("\n2. byte for byte: the board's HTML after the first attempt = before the script ran");
+      const pageDir = await site("page:all-up", F("all-up", T0));
+      const one = F("one-down", T1);
+      const cases = [
+        ["503 with Retry-After", { code: 503 }],
+        ["404", null],
+        ["an older document", { body: F("one-down", L.shift(T0, -5)) }],
+        ["an equal generatedAt", { body: F("one-down", T0) }],
+        ["schemaVersion 2", { body: { ...one, schemaVersion: 2 } }],
+        ["a body that does not parse", { body: "{ not json" }],
+        ["no projects, on a board with rows", { body: { ...one, projects: [] } }],
+      ];
+      const byteForByte = async (dir, answer) => {
+        orf.answers.main = answer;
+        const p = await open(dir);
+        await p.settled(1);
+        const [before, after] = await p.page.evaluate(() => [window.__before, document.querySelector(".board").outerHTML]);
+        await p.close();
+        return before && before === after ? "" : `  the board changed:\n${L.difference(before, after)}`;
+      };
+      for (const [name, answer] of cases) report(name, await byteForByte(pageDir, answer));
+      // a dead port: the page is built from the deployed copy, with base at a port nothing serves
+      {
+        const dead = `http://127.0.0.1:${await L.deadPort()}`;
+        const deadDir = await site("page:dead", null, { base: dead, deployed: F("all-up", T0), guest: null });
+        report("a dead port", await byteForByte(deadDir, null));
+      }
+      // an empty board: a document with projects is left for the next build; an empty newer one
+      // moves its "checked" line only, as Hugo would draw it
+      {
+        const emptyDir = await site("page:empty", { ...F("all-up", T0), projects: [] });
+        report("empty board, a document with projects", await byteForByte(emptyDir, { body: one }));
+        const want = await hugoBoard(await site("hugo:empty", { ...F("all-up", T1), projects: [] }));
+        const got = await afterFirst(emptyDir, { body: { ...one, projects: [] } });
+        report("empty board, a newer empty document: its \"checked\" line moves (= Hugo's build)", got.changed ? L.difference(want, got.whole) : "  the board is as built");
+      }
+    }
+
+    // ── 3. the visitor's clock ──
+    if (opt.checks.includes(3)) {
+      console.log("\n3. clock: \"everything unknown\" by the visitor's clock");
+      const pageDir = await site("page:all-up", F("all-up", T0));
+      // a newer document still older than two slots by the 13 h clock, then a fresh one
+      const stillOld = F("one-down", T1);
+      const fresh = F("degraded", L.shift(H13, -5));
+      // Hugo builds each at the page's clock then; "shipped 3d ago" and the other relative times
+      // are the page's build's, so the parts the script does not own are left out on both sides
+      const at = (doc, key, clock) => site(key, doc, { clock }).then((dir) => hugoBoard(dir, clock, L.NOT_OWNED));
+      const want = {
+        "13 h": await at(F("all-up", T0), "hugo:all-up@13 h", H13),
+        "30 h": await at(F("all-up", T0), "hugo:all-up@30 h", H30),
+        old: await at(stillOld, "hugo:one-down@13 h", L.shift(H13, 1)),
+        fresh: await at(fresh, "hugo:degraded@13 h", L.shift(H13, 2)),
+      };
+      for (const [label, clock] of [["13 h", H13], ["30 h", H30]]) {
+        orf.answers.main = { code: 503 };
+        const p = await open(pageDir, { clock });
+        await p.settled(1);
+        report(`fresh build viewed ${label} later, every fetch failing = Hugo's build at that clock`, L.difference(want[label], await p.board(L.NOT_OWNED)));
+        if (label === "13 h") {
+          orf.answers.main = { body: stillOld };
+          await p.page.clock.fastForward(60_000);
+          await p.settled(2);
+          report("then a newer document that is still old: drawn, still unknown", L.difference(want.old, await p.board(L.NOT_OWNED)));
+          orf.answers.main = { body: fresh };
+          await p.page.clock.fastForward(60_000);
+          await p.settled(3);
+          report("then a fresh document takes it out", L.difference(want.fresh, await p.board(L.NOT_OWNED)));
+        }
+        await p.close();
+      }
+    }
+
+    // ── 4. JavaScript off, cadence, guest ──
+    if (opt.checks.includes(4)) {
+      console.log("\n4. JavaScript off, cadence, guest row");
+      const pageDir = await site("page:all-up", F("all-up", T0));
+      {
+        const off = await open(pageDir, { js: false });
+        const noScript = await off.board();
+        const parts = await off.page.evaluate(() => {
+          const b = document.querySelector(".board");
+          return {
+            headline: b.querySelector(".state")?.textContent,
+            tally: b.querySelector(".tally")?.textContent,
+            rows: b.querySelectorAll(".rows > .proj").length,
+            services: b.querySelectorAll(".svc:not(.repo)").length,
+            marks: [...b.querySelectorAll(".svc .trace .strip")].map((s) => s.children.length).join(","),
+            checked: b.querySelector(".foot-when > span")?.textContent,
+          };
+        });
+        await off.close();
+        const want = await hugoBoard(pageDir);
+        const complete = parts.headline === "all systems operational" && parts.rows === 7 && parts.services === 5
+          && parts.marks === "28,28,28,28,28" && parts.checked === "checked 2026-12-02 14:15 UTC" && /all up/.test(parts.tally);
+        report(`JavaScript off: the board is complete (${JSON.stringify(parts)})`, complete ? L.difference(want, noScript) : "  something is missing");
+      }
+      {
+        orf.answers.main = { body: F("all-up", T0) };
+        const before = orf.count("main");
+        const p = await open(pageDir);
+        const n = () => orf.count("main") - before;
+        const steps = [];
+        const step = async (what, ms, want) => {
+          if (ms) await p.page.clock.fastForward(ms);
+          await p.page.waitForTimeout(400); // real time, for a request to reach the fake Orpheus
+          steps.push(`${what}: ${n()}${n() === want ? "" : ` (want ${want})`}`);
+          return n() === want;
+        };
+        let ok = true;
+        await p.settled(1);
+        // from here the page's time moves only when the check moves it
+        const first = await p.page.evaluate(() => window.__live.times[0]);
+        await p.page.clock.pauseAt(new Date((await p.page.evaluate(() => Date.now())) + 1));
+        const since = async (ms) => ms - ((await p.page.evaluate(() => Date.now())) - first);
+        ok = (await step("first attempt at idle", 0, 1)) && ok;
+        ok = (await step("30 s after it", await since(30_000), 1)) && ok;
+        ok = (await step("59 s after it", await since(59_000), 1)) && ok;
+        ok = (await step("60 s after it ended (+1.5 s)", 1_500, 2)) && ok;
+        await p.page.evaluate(() => window.__setHidden(true));
+        ok = (await step("hidden, +5 min", 300_000, 2)) && ok;
+        await p.page.evaluate(() => window.__setHidden(false));
+        ok = (await step("visible again after >= 60 s: at once", 0, 3)) && ok;
+        await p.page.evaluate(() => window.__setHidden(true));
+        await p.page.clock.fastForward(10_000);
+        await p.page.evaluate(() => window.__setHidden(false));
+        ok = (await step("hidden 10 s, visible: nothing yet", 0, 3)) && ok;
+        ok = (await step("+49 s (59 s since the last)", 49_000, 3)) && ok;
+        ok = (await step("+1.5 s (60.5 s since the last)", 1_500, 4)) && ok;
+        const times = await p.page.evaluate(() => window.__live.times);
+        const gaps = times.slice(1).map((t, i) => t - times[i]);
+        ok = ok && gaps.every((g) => g >= 60_000);
+        steps.push(`seconds between attempts: ${gaps.map((g) => (g / 1000).toFixed(1)).join(", ")}`);
+        const sent = orf.log.filter((r) => r.route === "main").slice(-1)[0].headers;
+        const extra = Object.keys(sent).filter((h) => !/^(host|connection|accept|accept-encoding|accept-language|user-agent|origin|referer|if-none-match|sec-|cache-control|pragma|priority)/i.test(h));
+        ok = ok && !sent.cookie && extra.length === 0;
+        steps.push(`request headers: ${Object.keys(sent).sort().join(" ")}`);
+        await p.close();
+        report(`cadence and request\n       ${steps.join("\n       ")}`, ok ? "" : "  see above");
+      }
+      {
+        const guestBefore = () => orf.count("guest");
+        const twoTicks = async (skin) => {
+          orf.answers.main = { body: F("all-up", T0) };
+          orf.answers.guest = { body: guestDown(T1) };
+          const g0 = guestBefore();
+          const p = await open(pageDir, { skin });
+          await p.settled(1);
+          await p.page.clock.fastForward(60_000);
+          await p.settled(2);
+          await p.close();
+          return guestBefore() - g0;
+        };
+        report("no skin: no guest request over two attempts", (await twoTicks(null)) ? "  the guest document was fetched" : "");
+        report("grepthink skin: no guest request", (await twoTicks("grepthink")) ? "  the guest document was fetched" : "");
+        // Belladonna: the row chaos.ts adds is brought up to a newer guest document. First the
+        // guest route answers the document the row was built from (nothing to do), then a newer one.
+        const newer = guestDown(T1);
+        const wantDir = await site("hugo:guest-down", F("all-up", T1), { guest: newer });
+        const frag = fs.readdirSync(path.join(wantDir, "status")).find((f) => f.endsWith(".html"));
+        orf.answers.main = { body: F("all-up", T0) };
+        orf.answers.guest = { body: F("belladonna") };
+        const p = await open(pageDir, { skin: "belladonna" });
+        await p.page.waitForSelector(".board .rows > .guest", { state: "attached", timeout: 10_000 });
+        await p.settled(1);
+        const idle = async () => {
+          const n = await p.page.evaluate(() => window.__live.started);
+          await p.page.clock.fastForward(60_000);
+          await p.page.waitForFunction((k) => window.__live.started > k && window.__live.settled >= window.__live.started, n);
+          await p.page.waitForTimeout(100);
+        };
+        await idle(); // the row is in the page by now: its document is fetched, and is not newer
+        const asBuilt = await p.board("", ".board .rows > .guest");
+        const g1 = guestBefore();
+        orf.answers.guest = { body: newer };
+        await idle();
+        const got = await p.board("", ".board .rows > .guest");
+        const want = await p.page.evaluate(L.serializeInPage, { html: fs.readFileSync(path.join(wantDir, "status", frag), "utf8") });
+        report(`belladonna skin: a newer guest document updates the guest row (= Hugo's fragment for it; ${guestBefore() - g1} guest request)`,
+          asBuilt === got ? "  the row did not change" : L.difference(want, got));
+        // the skin taken off (✕): no guest request after
+        await p.page.click("#chaos-off");
+        const g0 = guestBefore();
+        await p.page.clock.fastForward(60_000);
+        await p.page.waitForTimeout(400);
+        const left = await p.page.evaluate(() => document.querySelector(".board .rows > .guest") === null);
+        report("skin off: no guest request after", guestBefore() - g0 || !left ? `  ${guestBefore() - g0} guest request(s), row gone: ${left}` : "");
+        await p.close();
+      }
+    }
+
+    // ── 5. skins: the same look with and without the script, and no font fetched by it ──
+    if (opt.checks.includes(5)) {
+      console.log("\n5. skins: a board the script drew looks like Hugo's (pixels), and it fetches no font");
+      // Screenshots are taken with reduced motion, which the site honours by stopping every
+      // animation and transition (preferences.css): in motion, two screenshots of the same page
+      // differ by a few hundred pixels of text.
+      const pageDir = await site("page:all-up", F("all-up", T0));
+      // the reference: Hugo's build of the page's document with the script's fields from the new
+      // one, the board check 1 found equal to the script's, element for element
+      const doc = F("degraded", T1);
+      const hugoDir = await site("merged:all-up page, degraded applied", L.merged(F("all-up", T0), doc));
+      const shot = async (dir, skin, script) => {
+        orf.answers.main = { body: doc };
+        orf.answers.guest = { body: F("belladonna") };
+        const p = await open(dir, { skin, script, still: true });
+        if (script) await p.settled(1);
+        if (skin) await p.page.waitForFunction((s) => document.documentElement.classList.contains(`skin-${s}`), skin);
+        if (skin === "belladonna") await p.page.waitForSelector(".board .rows > .guest", { state: "attached" });
+        await p.page.clock.fastForward(2_000); // the skin's 1.5 s wait for its fonts
+        await p.page.evaluate(async () => {
+          await document.fonts.ready;
+          document.querySelectorAll(".board details").forEach((d) => { d.open = true; });
+        });
+        await p.page.waitForTimeout(300);
+        const png = await p.page.locator(".board").screenshot({ animations: "disabled" });
+        const requests = p.requests.slice();
+        await p.close();
+        return { png, requests };
+      };
+      for (const skin of [null, "belladonna", "grepthink", "caltrip", "manteion"]) {
+        const a = await shot(hugoDir, skin, false);
+        const b = await shot(pageDir, skin, true);
+        const name = skin || "default";
+        fs.writeFileSync(path.join(tmp, `skin-${name}-hugo.png`), a.png);
+        fs.writeFileSync(path.join(tmp, `skin-${name}-script.png`), b.png);
+        report(`${skin || "default look"}: pixels equal (${b.png.length} bytes)`, a.png.equals(b.png) ? "" : `  the screenshots differ: ${path.join(tmp, `skin-${name}-*.png`)}`);
+      }
+      // fonts: the requests a page makes with the script, less those it makes without it
+      const withScript = (await shot(pageDir, null, true)).requests;
+      const without = new Set((await shot(pageDir, null, false)).requests.map((u) => u.replace(/^http:\/\/127\.0\.0\.1:\d+/, "")));
+      const added = withScript.map((u) => u.replace(/^http:\/\/127\.0\.0\.1:\d+/, "")).filter((u) => !without.has(u));
+      const unexpected = added.filter((u) => !/^\/js\/status-live\.[0-9a-f]+\.js$/.test(u) && !/^\/v1\/public\/status$/.test(u));
+      report(`requests the script adds: ${[...new Set(added)].join(", ")}`, unexpected.length ? `  unexpected: ${unexpected.join(", ")}` : "");
+    }
+  } finally {
+    await browser.close();
+    await orf.close();
+  }
+  console.log(failures ? `\n${failures} check(s) failed` : "\nall checks passed");
+  process.exit(failures ? 1 : 0);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
