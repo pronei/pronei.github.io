@@ -80,26 +80,28 @@ then set `oracleEndpoint = "https://oracle.pranayrs.workers.dev"` in
 [hugo.toml](hugo.toml) and rebuild. Until then the chat shows a polite offline notice.
 Deploy notes, limits, and the research behind the choice (why duck.ai is a dead end): [workers/oracle/README.md](workers/oracle/README.md).
 
-**Live status board.** The homepage workloads are real:
-[scripts/update_now.py](scripts/update_now.py) reads [data/ci.toml](data/ci.toml), asks
-the GitHub API for each repo's head commit, push time, and Actions conclusion, and writes
-[data/now.json](data/now.json) — absolute facts only; "3d ago" is rendered by Hugo at
-build time ([rel-time.html](layouts/_partials/rel-time.html)). CI failure → `degraded`;
-a failed probe keeps the previous row flagged *(last known)* instead of blanking it.
+**Live status board.** The homepage board is built from Orpheus's public snapshot, which
+Hugo fetches at build time ([status-data.html](layouts/_partials/status-data.html); the
+address is `[params.orpheus]` in [hugo.toml](hugo.toml), no token). Orpheus probes each
+service every 5 minutes and reads each repository every 6 hours. When it gives nothing
+usable, the build uses the copy the site last published (`/status.json`), then the sample
+in [data/status.fallback.json](data/status.fallback.json), drawn as "status unknown"; a
+failed fetch never fails the build. The same snapshot writes the status lines in
+`/llms.txt` and `/llms-full.txt`, with absolute dates; "3d ago" on the board is rendered at
+build time ([rel-time.html](layouts/_partials/rel-time.html)).
 
-How it stays fresh — there are no push hooks by default, it's polling:
+How the built page stays fresh:
 
 | trigger | when |
 |---|---|
-| `schedule` | every 6h — re-polls the API, redeploys |
-| `repository_dispatch` | instantly, if a project repo installs [docs/notify-portfolio.yml](docs/notify-portfolio.yml) (needs one fine-grained PAT) |
+| `schedule` | every 6h — rebuilds from Orpheus's latest snapshot, redeploys |
+| `repository_dispatch` | at once, if a project repo installs [docs/notify-portfolio.yml](docs/notify-portfolio.yml) (needs one fine-grained PAT); the push itself shows once Orpheus has read the repo |
 | `push` / `workflow_dispatch` | you |
 
 The gotcha that froze the board in Aug 2026: **GitHub auto-disables `schedule` triggers
-after 60 days with no commits to the repo.** The workflow now commits `data/now.json` back
-whenever it changes (real activity) and adds an empty keepalive commit after 45 idle days,
-so the schedule can't lapse. Those bot commits are expected — `git pull` before you edit.
-If it ever shows `disabled_inactivity` again: `gh workflow enable deploy`.
+after 60 days with no commits to the repo.** The workflow adds an empty keepalive commit
+after 45 idle days, so the schedule can't lapse. That bot commit is expected — `git pull`
+before you edit. If it ever shows `disabled_inactivity` again: `gh workflow enable deploy`.
 
 **Share cards.** Every page gets its own 1200×630 `og:image`, rendered at build time by
 [og-card.html](layouts/_partials/og-card.html) from pure Hugo image filters — the page's
@@ -115,7 +117,7 @@ optional, both picked up automatically at build.
 
 | What | Where |
 |---|---|
-| status board rows | [data/ci.toml](data/ci.toml) — `data/now.json` is generated, don't edit it |
+| status board rows | Orpheus's config, not this repo; the fallback sample is [data/status.fallback.json](data/status.fallback.json) (Orpheus's own all-up sample, not hand-edited) |
 | CV (page + corpus) | [data/cv.yaml](data/cv.yaml) — keep `static/cv/pranay-mundra-cv.pdf` in sync |
 | projects | one markdown file each in [content/projects/](content/projects/); front matter takes `stack`, `metrics`, `links.github` / `links.live` / `links.note`, `connector`, and `status` (shown as a chip, e.g. `in progress`); `mark: {svg, href, title}` puts a linked logo from `assets/` in the page header (it spins on hover) |
 | about / contact | [content/about.md](content/about.md), [content/contact.md](content/contact.md) |

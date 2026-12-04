@@ -1,10 +1,13 @@
-# Optional "hook" for instant status-board updates.
+# Optional hook: rebuild the portfolio when a project repo is pushed.
 #
 # Copy this file to .github/workflows/notify-portfolio.yml in any project repo
 # (microfaults/atropos-go, zeus-go, manteion-go, pronei/slug-mcp, ...). On every
 # push it fires a repository_dispatch at the portfolio, whose deploy workflow
-# listens for `project-push`, re-polls the GitHub API, and redeploys — the board
-# reflects the commit within ~2 minutes instead of waiting for the 6-hourly cron.
+# listens for `project-push` and rebuilds and redeploys the site at once. The
+# page reads its status board from Orpheus, though, and Orpheus reads the
+# repositories every 6 hours, so a push shows on the board on Orpheus's schedule
+# (once Orpheus has read it and the page has been rebuilt since), not within
+# minutes.
 #
 # One-time setup per project repo:
 #   1. Create a fine-grained PAT: https://github.com/settings/personal-access-tokens/new
@@ -13,7 +16,7 @@
 #      - Expiration: 1 year; put a reminder in your calendar
 #   2. gh secret set PORTFOLIO_DISPATCH_TOKEN --repo microfaults/atropos-go   # paste the PAT
 #
-# Without this file everything still works — the cron catches up within 6h.
+# Without this file everything still works: the portfolio rebuilds from Orpheus every 6h.
 name: notify portfolio
 
 on:
