@@ -35,9 +35,10 @@ function staleDays(at) {
   return d;
 }
 
-// all-up, without caltrip's "live" or slug-mcp, with a project and a service the page lacks
-function mismatched(at) {
-  const d = F("all-up", at);
+// a sample (all-up unless named), without caltrip's "live" or slug-mcp, with a project and a
+// service the page lacks
+function mismatched(at, base = "all-up") {
+  const d = F(base, at);
   const caltrip = d.projects.find((p) => p.name === "caltrip");
   caltrip.services = caltrip.services.filter((s) => s.name !== "live");
   d.projects = d.projects.filter((p) => p.name !== "slug-mcp");
@@ -328,6 +329,43 @@ function pageHook({ skin, noTimeout, throwOnce }) {
           await p.settled(3);
           report("then a fresh document takes it out", L.difference(want.fresh, await p.board(L.NOT_OWNED)));
         }
+        await p.close();
+      }
+      // a document that lacks a project and a service the page has (slug-mcp, caltrip's "live"),
+      // then the clock 13 h on with every fetch failing: those rows go unknown with the others, as
+      // in Hugo's build at that clock; a fresh document that still lacks them gives them back the
+      // look they had before (here, the build's)
+      {
+        const page = F("all-up", T0);
+        const lacks = mismatched(T1);
+        const back = mismatched(L.shift(H13, -5), "degraded");
+        const wantLacks = {
+          unknown: await at(L.merged(page, lacks), "hugo:merged lacks@13 h", L.shift(H13, 1)),
+          back: await at(L.merged(page, back), "hugo:merged lacks, fresh@13 h", L.shift(H13, 2)),
+        };
+        // the marks of slug-mcp's row, its service (mark and sub-row) and caltrip's "live"
+        const marks = (p) => p.page.evaluate(() => {
+          const name = (el) => el.querySelector(".name")?.firstChild?.textContent;
+          const slug = [...document.querySelectorAll(".board .rows > .proj")].find((li) => name(li) === "slug-mcp");
+          const live = [...document.querySelectorAll(".board .rows > .proj .svcs > .svc")].find((li) => name(li) === "live");
+          return [slug, ...slug.querySelectorAll(".pip, .svc:not(.repo)"), live].map((el) => el.dataset.status);
+        });
+        const all = (got, k) => (got.every((x) => x === k) ? "" : `  slug-mcp, its service, caltrip's live: ${got.join(", ")} (want ${k})`);
+        orf.answers.main = { body: lacks };
+        const p = await open(pageDir);
+        await p.settled(1);
+        orf.answers.main = { code: 503 };
+        await p.page.clock.fastForward(13 * 3_600_000);
+        await p.settled(2);
+        let got = await marks(p);
+        report(`a document lacking a project and a service the page has, then 13 h later, every fetch failing: those rows read ${got.join(", ")} = Hugo's build at that clock`,
+          [all(got, "unknown"), L.difference(wantLacks.unknown, await p.board(L.NOT_OWNED))].filter(Boolean).join("\n"));
+        orf.answers.main = { body: back };
+        await p.page.clock.fastForward(60_000);
+        await p.settled(3);
+        got = await marks(p);
+        report(`then a fresh document that still lacks them: they read ${got.join(", ")} again, as built = Hugo's build at that clock`,
+          [all(got, "operational"), L.difference(wantLacks.back, await p.board(L.NOT_OWNED))].filter(Boolean).join("\n"));
         await p.close();
       }
     }

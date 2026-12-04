@@ -57,8 +57,11 @@ difference is printed.
 3. **The visitor's clock.** A fresh build viewed 13 and 30 hours later with every fetch
    failing equals Hugo's build at that clock ("everything unknown", its notice, "last known"
    times with their date after a day); then a newer document that is still old is drawn in that
-   state, and a fresh one takes the board out of it. Relative times ("shipped 3d ago") are the
-   page's build's, so these compare the parts the script owns.
+   state, and a fresh one takes the board out of it. After a document that lacks a project and
+   a service the page has, 13 hours on with every fetch failing, those rows read unknown with
+   the rest (= Hugo's build of check 1's merged document at that clock), and a fresh document
+   that still lacks them gives them back the look they had before, here the build's. Relative
+   times ("shipped 3d ago") are the page's build's, so these compare the parts the script owns.
 4. **JavaScript off, cadence, guest row.** Without JavaScript the board is complete and equals
    Hugo's. Attempts: one at idle after load, none again before 60 s, none while the tab is
    hidden, one at once when it shows again after 60 s or more, a 20 s timeout asked for each,

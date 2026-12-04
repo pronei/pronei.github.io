@@ -10,13 +10,15 @@
 // the next attempt still comes a minute later.
 //
 // What it writes, for the projects and services the page already has, matched by name (rows the
-// document lacks stay as built; ones the page lacks are ignored): each service's and endpoint's
-// status, word, latency, history strip and summary, errors, stale marks and "last known" time;
-// each project's status and roll-up word ("1 of 2 down"); then, from the rows as they now stand,
-// the headline and the tally's bits, and the "checked … UTC" line. "Everything unknown" is judged
-// against the visitor's clock on every attempt, for whichever document is drawn: one older than
-// two slots puts the board in that state (as the build does by Hugo's clock), a newer one takes
-// it out. Never touched: which rows exist, repository facts and build chips (the tally's
+// document lacks keep the look they last had; ones the page lacks are ignored): each service's
+// and endpoint's status, word, latency, history strip and summary, errors, stale marks and "last
+// known" time; each project's status and roll-up word ("1 of 2 down"); then, from the rows as they
+// now stand, the headline and the tally's bits, and the "checked … UTC" line. "Everything
+// unknown" is judged against the visitor's clock on every attempt, for whichever document is
+// drawn: one older than two slots puts the board in that state (as the build does by Hugo's
+// clock), a newer one takes it out. The state takes in every row, those the document lacks too,
+// and a row the next document still lacks gets back the look it had before the state.
+// Never touched: which rows exist, repository facts and build chips (the tally's
 // "N builds failing" counts the chips as built), drift, shipped, release, the percentiles, the
 // tally's counts (chaos.ts's, which add the guest row), and whether a row is open.
 //
@@ -178,9 +180,26 @@ function drawStatus(cell: Element | null, word: string, stale: boolean): Element
   return w;
 }
 
+// A row's look: its status, and a service's stale mark. While the clock has the board in the
+// unknown state, each row's look before it is kept here, from the last document that named the
+// row (the build's included): when the board leaves the state with a document that does not name
+// the row, it gets that look back.
+type Look = { status: string; stale: boolean };
+const looks = new WeakMap<HTMLElement, Look>();
+
+// the look el takes out of the unknown state: the document's (doc), else the one kept, else the
+// one it has; kept while unknown, forgotten after
+function lookOf(el: HTMLElement, doc: Look | null, unknown: boolean): Look {
+  const look = doc ?? looks.get(el) ?? { status: el.dataset.status ?? "", stale: el.hasAttribute("data-stale") };
+  if (unknown) looks.set(el, look);
+  else looks.delete(el);
+  return look;
+}
+
 // A service's mark in a project's row (.pip) or its sub-row (.svc). With s, everything is drawn
-// from it; with none (the build's document), only the unknown state's overrides, from the row
-// itself. In that state every service reads "unknown" and stale (status-project.html).
+// from it; with none (the build's document, or one that does not name the service), only its
+// look: the unknown state's overrides, from the row itself, or out of that state the look it had
+// before. In that state every service reads "unknown" and stale (status-project.html).
 function drawService(el: HTMLElement, s: Service | null, unknown: boolean, now: number): void {
   const pip = el.classList.contains("pip");
   const sig = pip ? el : el.querySelector(":scope > .sig > .trace");
@@ -217,8 +236,9 @@ function drawService(el: HTMLElement, s: Service | null, unknown: boolean, now: 
       drawStatus(li.querySelector(":scope > .status"), st, false);
     }
   }
-  const k = unknown ? "unknown" : s ? markOf(s) : el.dataset.status ?? "";
-  const stale = unknown || (s ? !!s.stale : el.hasAttribute("data-stale"));
+  const look = lookOf(el, s && { status: markOf(s), stale: !!s.stale }, unknown);
+  const k = unknown ? "unknown" : look.status;
+  const stale = unknown || look.stale;
   el.dataset.status = k;
   setStale(el, stale);
   if (pip) {
@@ -240,11 +260,11 @@ function drawService(el: HTMLElement, s: Service | null, unknown: boolean, now: 
 
 // A project's row: its status, then its roll-up from its sub-rows as they now stand
 // (status-rollup.html): "K of N down" or "degraded", the state alone with one service, or the
-// project's status when none is down or degraded or the project is unknown.
+// project's status when none is down or degraded or the project is unknown. With no p, its
+// status is its look, as a service's (its stale mark is always its sub-rows').
 function drawProject(li: HTMLElement, p: Project | null, unknown: boolean): void {
-  if (unknown) li.dataset.status = "unknown";
-  else if (p) li.dataset.status = text(p.status);
-  const status = li.dataset.status ?? "";
+  const look = lookOf(li, p && { status: text(p.status), stale: false }, unknown);
+  const status = (li.dataset.status = unknown ? "unknown" : look.status);
   const svcs = [...li.querySelectorAll<HTMLElement>(":scope > details > .svcs > .svc:not(.repo)")];
   const down = svcs.filter((s) => s.dataset.status === "down").length;
   const deg = svcs.filter((s) => s.dataset.status === "degraded").length;
@@ -260,16 +280,21 @@ function drawProject(li: HTMLElement, p: Project | null, unknown: boolean): void
 
 // Rows with services (a library's build is its status, and is left alone). ps: the document's
 // projects; null for the build's document, whose rows only take the unknown state's overrides.
+// A project or service the document does not name (a project it names with no services
+// included) is drawn only into the unknown state, which takes in every row, and back out of it
+// to the look it had; otherwise it is left as it is.
 function drawRows(rows: Iterable<HTMLElement>, ps: Project[] | null, unknown: boolean, now: number): void {
+  const leave = (el: HTMLElement) => ps !== null && !unknown && !looks.has(el);
   for (const li of rows) {
     const summary = li.querySelector(":scope > details > summary");
     if (!summary) continue;
-    const p = ps ? named(ps, nameOf(summary.querySelector(":scope > .ident > .name"))) : undefined;
-    if (ps && !(p && list(p.services).length)) continue;
+    const q = ps ? named(ps, nameOf(summary.querySelector(":scope > .ident > .name"))) : undefined;
+    const p = q && list(q.services).length ? q : undefined;
+    if (!p && leave(li)) continue;
     const svcs = list<Service>(p?.services);
     for (const el of li.querySelectorAll<HTMLElement>(":scope > details > summary > .sig > .pip, :scope > details > .svcs > .svc:not(.repo)")) {
       const s = p ? named(svcs, nameOf(el.querySelector(el.classList.contains("pip") ? ":scope > .pip-name" : ":scope > .ident > .name"))) : undefined;
-      if (p && !s) continue;
+      if (!s && leave(el)) continue;
       drawService(el, s ?? null, unknown, now);
     }
     drawProject(li, p ?? null, unknown);
