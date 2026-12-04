@@ -1,0 +1,22 @@
+{{- /* The time in a "last known …" phrase: when Orpheus last probed a stale service, or last read a
+     stale repository. "15:04 UTC" while it is less than a day before the build (Hugo's now);
+     from a day on, "2006-01-02 15:04 UTC", so a probe silent for days does not read as today's.
+     The dated form is one unbreakable unit, so a narrow line wraps before the date and never
+     inside it: non-breaking hyphens (U+2011) in the date, no-break spaces (U+00A0) around the
+     time. Every look draws U+2011 at the width of "-".
+     Called with the RFC 3339 time; returns "" when the time is absent or does not parse (the
+     caller then leaves the time out). */ -}}
+{{- $out := "" -}}
+{{- with . -}}
+  {{- with try (time .) -}}
+    {{- if not .Err -}}
+      {{- $t := .Value.UTC -}}
+      {{- if gt (now.Sub $t).Seconds 86400.0 -}}
+        {{- $out = printf "%s UTC" ($t.Format "2006‑01‑02 15:04") -}}
+      {{- else -}}
+        {{- $out = printf "%s UTC" ($t.Format "15:04") -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}
