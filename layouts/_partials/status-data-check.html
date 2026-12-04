@@ -3,7 +3,11 @@
      in messages. Returns "" when the document is usable, else why it is not.
 
      Usable: a JSON object with schemaVersion 1 and its key, "projects" an array (the snapshot)
-     or "project" an object (a guest document).
+     or "project" an object (a guest document); a generatedAt string that parses as a time (the
+     board dates itself and judges its age by it); and every project, or the guest's one, an
+     object with a name. That is as deep as the check goes: a project's other fields may be
+     absent, and the row templates draw that (status-project.html).
+     A document that is not usable is a reason, never a warning: the next source is tried.
      The one loud case: a document that says it is an Orpheus document of another version
      (a schemaVersion other than 1, or the key with no schemaVersion) stops the build with
      errorf. The site already deployed stays up, and nothing is drawn from a shape this site
@@ -25,6 +29,23 @@
     {{- $why = "schemaVersion" -}}
   {{- else if not $shaped -}}
     {{- $why = printf "no %s %s" $key (cond (eq $key "projects") "array" "object") -}}
+  {{- else -}}
+    {{- $at := index $doc "generatedAt" -}}
+    {{- if or (ne (printf "%T" $at) "string") (try (time $at)).Err -}}
+      {{- $why = "no generatedAt that parses as a time" -}}
+    {{- else -}}
+      {{- $items := cond (eq $key "projects") (index $doc $key) (slice (index $doc $key)) -}}
+      {{- range $i, $p := $items -}}
+        {{- if not $why -}}
+          {{- $which := cond (eq $key "projects") (printf "project %d" (add $i 1)) "its project" -}}
+          {{- if not (reflect.IsMap $p) -}}
+            {{- $why = printf "%s is not an object" $which -}}
+          {{- else if or (ne (printf "%T" (index $p "name")) "string") (not (index $p "name")) -}}
+            {{- $why = printf "%s has no name" $which -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- return $why -}}

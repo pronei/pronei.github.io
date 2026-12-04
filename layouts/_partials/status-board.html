@@ -18,7 +18,11 @@
 {{- $d := $data.d -}}
 {{- $ps := $d.projects -}}
 {{- $nSvc := 0 -}}{{- $nDown := 0 -}}{{- $nDeg := 0 -}}{{- $nUnk := 0 -}}{{- $nFail := 0 -}}{{- $nNoisy := 0 -}}
-{{- $rate := int ($d.probeIntervalSeconds | default 300) -}}{{- $slot := int ($d.slotSeconds | default 21600) -}}
+{{- /* the cadence: Orpheus sends both as whole seconds. Absent, not a number, or not above zero,
+     each reads as today's (a probe every 5 min, one mark per 6 h) rather than stop the build. */ -}}
+{{- $rate := 300 -}}{{- $slot := 21600 -}}
+{{- with try (int ($d.probeIntervalSeconds | default 0)) }}{{ if not .Err }}{{ if gt .Value 0 }}{{ $rate = .Value }}{{ end }}{{ end }}{{ end -}}
+{{- with try (int ($d.slotSeconds | default 0)) }}{{ if not .Err }}{{ if gt .Value 0 }}{{ $slot = .Value }}{{ end }}{{ end }}{{ end -}}
 {{- range $ps -}}
   {{- range .services -}}
     {{- $nSvc = add $nSvc 1 -}}
