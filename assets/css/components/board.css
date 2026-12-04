@@ -108,7 +108,7 @@
 .board-key .strip { padding: 0 3px; }
 .board-key .strip .t { animation: none; }
 
-/* board-level notice (everything unknown) */
+/* board-level notice: everything unknown, or an empty board ("orpheus reports no projects") */
 .board-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 0; border-bottom: 1px solid var(--hairline); font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; color: var(--ink-mute); }
 .board-note::before { content: ""; flex: none; width: 6px; height: 9px; margin-top: 4px; border: 1px dashed var(--ink-mute); }
 /* an empty board ("orpheus reports no projects") has no rows: the note meets the foot, whose rule is the
