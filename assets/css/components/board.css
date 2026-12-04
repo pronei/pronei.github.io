@@ -442,6 +442,7 @@
      sentence under the repository's push */
   .board .svc > .pop[popover], .board .fresh > .pop[popover] { display: grid !important; position: static; opacity: 1; translate: 0; margin: 6px 0 0; padding: 4px 0 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; box-shadow: none; background: none; max-width: none; }
   .board .svc > .pop[popover] { grid-column: 2 / -1; }
+  .board .fresh > .pop[popover] { width: auto; }   /* the drift card wraps in its cell, not at its longest line */
   .board .svc > .pop .pop-head { padding-left: 0; }
   .board .ep { grid-template-columns: var(--col-ident) minmax(0, 1fr) var(--col-status); grid-template-areas: "ident sig status"; }
   .board .ep > .mark { display: none; }
