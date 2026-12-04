@@ -163,7 +163,7 @@
 .board summary.row:hover { background: color-mix(in oklab, var(--c-accent) var(--tint-1), transparent); }
 .board summary.row:focus-visible { outline: 2px solid var(--c-accent-text); outline-offset: -2px; }
 
-.board .row > .mark, .board .svc > .mark, .board .ep > .mark { grid-area: mark; justify-self: center; }
+.board .row > .mark, .board .svc > .mark { grid-area: mark; justify-self: center; }
 .board .ident { grid-area: ident; display: grid; justify-items: start; gap: 1px; min-width: 0; }
 .board .name { font-family: var(--font-display); font-size: 12.5px; line-height: 1.5; color: var(--ink); }
 .board .row .name { white-space: nowrap; }
@@ -313,7 +313,8 @@
    Native popover, no script. The trigger is a <button popovertarget>: click, tap, Enter and
    Space open it in the top layer; Escape, a tap outside or the button again close it.
    A mouse also gets it on hover (after the 0.3s wait) by showing the same element in place,
-   so moving onto the card keeps it open.
+   so moving onto the card keeps it open. The endpoint card follows its button in the name's
+   span (.ep-trig), so the name and the card are its hover target and nothing else in the row is.
    Inside a <summary> nothing may be interactive, so the collapsed row's drift copy is
    hover only and aria-hidden; its sentence is in the summary as hidden text.
    The card is opaque and stands off the board: a firmer accent edge, a dark ring and a drop
@@ -332,36 +333,45 @@
      fade out in place after it was closed from the top layer */
   transition: none;
 }
-/* where it sits in place: the endpoint card spans its service row, 8px proud like an open
-   project, so its rows stand on the service row's columns; the drift card hangs under its cell */
-.board .svc > .pop { top: calc(100% - 4px); left: -8px; right: -8px; }
+/* where it sits in place: the endpoint card hangs from its service's name, left edges aligned,
+   as wide as its rows need and never wider than the board; the drift card hangs under its cell */
+.board .ep-trig { position: relative; }
+.board .eps-card { top: 100%; left: 0; width: max-content; max-width: min(440px, 92cqi); }
 .board .fresh { position: relative; }
 .board .drift { position: relative; }
 .board .fresh .pop, .board .drift > .pop { top: 100%; left: -10px; width: max-content; max-width: min(300px, 86cqi); }
 .board .pop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; font-family: var(--font-display); font-size: 10.5px; letter-spacing: 0.06em; color: var(--ink-dim); }
-.board .svc > .pop .pop-head { padding: 0 10px 0 calc(12px + 14px); }
+/* the endpoint card's head is its window ("7 days · 2,016 probes"), over the labels. The card
+   hangs from its service's name, so it does not repeat it, or the count beside it: its title is
+   seen only on the sheet a browser without anchor positioning opens it as, away from its row */
+.board .eps-card .pop-head { padding-left: calc(12px + 10px); }
+.board .eps-card .pop-title { display: none; }
 .board .pop-title { color: var(--ink-mute); }
 .board .pop-win { font-family: var(--font-mono); letter-spacing: 0; }
 .board .pop-line { margin: 0; font-size: 13px; color: var(--ink); white-space: normal; }
 .board .pop-line b { font-family: var(--font-mono); font-size: 12px; font-weight: 400; }
 .board .pop-note { margin: 0; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-dim); white-space: normal; }
-.board .eps { list-style: none; margin: 0; padding: 0; }
-.board .ep {
-  display: grid; align-items: center; column-gap: 14px; padding: 5px 0; --mark: 8px;
-  grid-template-columns: 12px var(--col-ident) minmax(0, 1fr) var(--col-fresh) var(--col-status) 12px;
-  grid-template-areas: "mark ident sig . status .";
-  border-top: 1px solid var(--hairline);
-}
-.board .ep .sig { display: flex; align-items: baseline; gap: 14px; }
-.board .ep .name { font-family: var(--font-mono); font-size: 11.5px; }
+/* the list owns the columns: mark, label, latency, percentiles, status. Each row takes them as a
+   subgrid, so the figures line up down the card; a label longer than the card allows ends in an
+   ellipsis, and the other columns keep their width. The gaps are the narrow board's, a card being
+   a small table; the percentiles drop their "ms" where the latency beside them says it */
+.board .eps { display: grid; grid-template-columns: 12px minmax(0, max-content) max-content max-content max-content; column-gap: 10px; list-style: none; margin: 0; padding: 0; }
+.board .ep { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding: 5px 0; border-top: 1px solid var(--hairline); --mark: 8px; }
+.board .ep > .mark { grid-area: 1 / 1; justify-self: center; }
+.board .ep > .ident { grid-area: 1 / 2; }
+.board .ep > .sig { display: contents; }   /* the latency and the percentiles take a column each */
+.board .ep .lat { justify-self: end; }
+.board .ep > .status { grid-area: 1 / -2; }
+.board .ep .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 11.5px; }
+.board .ep:has(.lat > .u) .pct > .u { display: none; }
 
 /* shown: by hover in place, or open in the top layer */
-/* the hover target is the whole service row, the collapsed row's drift, or the repository's
+/* the hover target is the service's name, the collapsed row's drift, or the repository's
    fresh cell; each touches its card, so the pointer can cross onto it without a gap. The
    collapsed row's drift copy shows only while its row is shut: a click on it opens the row,
    and it goes at once, not left over the panel where it would still take the pointer */
 @media (hover: hover) {
-  .board .svc:hover > .pop, .board details:not([open]) > summary .drift:hover > .pop, .board .fresh:has(> .pop-btn):hover > .pop {
+  .board .ep-trig:hover > .pop, .board details:not([open]) > summary .drift:hover > .pop, .board .fresh:has(> .pop-btn):hover > .pop {
     display: grid; opacity: 1; visibility: visible; translate: 0;
     transition: opacity var(--b-peek) var(--b-peek-ease), translate var(--b-peek) var(--b-peek-ease), visibility var(--b-peek), display var(--b-peek) allow-discrete;
     transition-delay: var(--b-peek-wait);
@@ -376,26 +386,29 @@
 @keyframes pop-in { from { opacity: 0; translate: 0 var(--b-peek-rise); } }
 /* where it starts from: each selector is its hover rule's own, so it weighs as much and wins */
 @starting-style {
-  .board .svc:hover > .pop, .board details:not([open]) > summary .drift:hover > .pop, .board .fresh:has(> .pop-btn):hover > .pop { opacity: 0; visibility: hidden; translate: 0 var(--b-peek-rise); }
+  .board .ep-trig:hover > .pop, .board details:not([open]) > summary .drift:hover > .pop, .board .fresh:has(> .pop-btn):hover > .pop { opacity: 0; visibility: hidden; translate: 0 var(--b-peek-rise); }
 }
 /* the row under the pointer stands above its neighbours, so its card does too while a row
    below it is still rising into place */
 .board .svc:hover, .board summary.row:hover { z-index: 1; }
-/* in the top layer it is placed against its button and the board's edges, and flips above
-   the row near the bottom of the window. Every trigger is named --trig and every service row
-   --row, scoped to the row, so each card finds its own with no per-row names: the endpoint
-   card hangs from its row as it does on hover, the drift card from its button. Without anchor positioning
-   (or its scoping) it opens as a sheet in the middle of the window, the popover's default. */
+/* in the top layer each card is placed against its button: the endpoint card under it, left
+   edges aligned, as it hangs on hover; the drift card just below. Near the bottom of the window
+   it flips above the button, near the right edge to the button's other side. Every trigger is
+   named --trig and every service row --row, scoped to the row, so each card finds its own with
+   no per-row names (the narrow board's sheet hangs from its row). Without anchor positioning (or
+   its scoping) it opens as a sheet in the middle of the window, the popover's default; away from
+   its row, the endpoint card names its service there. */
 @supports (anchor-scope: --a) {
   .board { anchor-name: --board; }
   .board .svc { anchor-name: --row; anchor-scope: --trig, --row; }
   .board .pop-btn { anchor-name: --trig; }
   .board .pop:popover-open { position-anchor: --trig; }
-  .board .svc > .pop:popover-open { position: fixed; position-anchor: --row; top: calc(anchor(bottom) - 4px); bottom: auto; left: calc(anchor(--board left) + 10px); right: calc(anchor(--board right) + 10px); position-try-fallbacks: flip-block; }
+  .board .eps-card:popover-open { position: fixed; top: anchor(bottom); left: anchor(left); bottom: auto; right: auto; position-try-fallbacks: flip-block, flip-inline; }
   .board .fresh > .pop:popover-open { position: fixed; top: calc(anchor(bottom) + 4px); left: anchor(left); bottom: auto; right: auto; position-try-fallbacks: flip-block, flip-inline; }
 }
 @supports not (anchor-scope: --a) {
   .board .pop:popover-open { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 32px)); height: max-content; }
+  .board .eps-card:popover-open .pop-title { display: inline; }
 }
 
 /* words for screen readers only (the pips' status, "errors", "no response") */
@@ -524,7 +537,7 @@
 /* the hover wait stays: it is not motion. The card is laid out, hidden, for the wait, then seen.
    A card opened by a click during the wait is not waited for: it is answered at once. */
 @media (prefers-reduced-motion: reduce) and (hover: hover) {
-  .board .svc:hover > .pop:not(:popover-open), .board details:not([open]) > summary .drift:hover > .pop, .board .fresh:has(> .pop-btn):hover > .pop:not(:popover-open) {
+  .board .ep-trig:hover > .pop:not(:popover-open), .board details:not([open]) > summary .drift:hover > .pop, .board .fresh:has(> .pop-btn):hover > .pop:not(:popover-open) {
     transition: opacity 0s var(--b-peek-wait), visibility 0s var(--b-peek-wait), display 0s var(--b-peek-wait) allow-discrete !important;
   }
 }
@@ -548,10 +561,18 @@
   .board .svc .ident { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
   .board .svc .fresh { display: flex; flex-wrap: wrap; gap: 2px 14px; }
   .board .svc .trace { justify-content: space-between; }
-  /* the endpoint card becomes a sheet across the board card; its rows fold like a sub-row */
-  .board .svc > .pop .pop-head { padding: 0 2px 0 calc(12px + 10px); flex-wrap: wrap; }
-  .board .ep { grid-template-columns: 12px minmax(0, 1fr) max-content; grid-template-areas: "mark ident status" ". sig sig"; column-gap: 10px; row-gap: 3px; }
-  .board .ep .sig { flex-wrap: wrap; gap: 2px 12px; }
+  /* the endpoint card is a sheet across the board card; its rows fold like a sub-row. In place
+     it spans its service row and starts where it would stand in flow, under the name, so the
+     pointer still crosses onto it; in the top layer it hangs from the row */
+  .board .ep-trig { position: static; }
+  .board .eps-card { top: auto; left: -8px; right: -8px; width: auto; max-width: none; }
+  .board .eps-card .pop-head { flex-wrap: wrap; }
+  .board .eps { grid-template-columns: 12px minmax(0, 1fr) max-content; }
+  .board .ep { row-gap: 3px; }
+  .board .ep > .sig { grid-area: 2 / 2 / auto / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+  @supports (anchor-scope: --a) {
+    .board .eps-card:popover-open { position-anchor: --row; top: calc(anchor(bottom) - 4px); left: calc(anchor(--board left) + 10px); right: calc(anchor(--board right) + 10px); position-try-fallbacks: flip-block; }
+  }
   /* 14 marks, the most recent half of the week, at a size a thumb can read */
   .board .svc .strip { --tick-w: 9px; --tick-gap: 3px; --tick-day: 4px; }
   .board .svc .strip .t:nth-child(-n + 14) { display: none; }
@@ -568,14 +589,21 @@
   .board .mark, .board .t, .board .strip::after, .board .drift-g, .board .err::before, .board .svc::before, .board .svc::after { print-color-adjust: exact; -webkit-print-color-adjust: exact; animation: none !important; }
   /* paper is narrower than the strip: the sentence beside it ("28 checks · 26 ok · 2 down") carries it */
   .board .chev, .board .under, .board-key, .board .strip, .board summary .sig, .board summary .fresh { display: none; }
-  /* every card's content is part of the table: endpoints under their service, the drift
-     sentence under the repository's push */
-  .board .svc > .pop[popover], .board .fresh > .pop[popover] { display: grid !important; position: static; opacity: 1; visibility: visible; translate: 0; margin: 6px 0 0; padding: 4px 0 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; box-shadow: none; background: none; max-width: none; }
-  .board .svc > .pop[popover] { grid-column: 2 / -1; }
+  /* every card's content is part of the table: endpoints under their service, across its
+     signal-to-status columns; the drift sentence under the repository's push */
+  .board .eps-card[popover], .board .fresh > .pop[popover] { display: grid !important; position: static; opacity: 1; visibility: visible; translate: 0; margin: 6px 0 0; padding: 4px 0 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; box-shadow: none; background: none; max-width: none; }
   .board .fresh > .pop[popover] { width: auto; }   /* the drift card wraps in its cell, not at its longest line */
-  .board .svc > .pop .pop-head { padding-left: 0; }
-  .board .ep { grid-template-columns: var(--col-ident) minmax(0, 1fr) var(--col-status); grid-template-areas: "ident sig status"; }
-  .board .ep > .mark { display: none; }
+  /* the endpoint card leaves the name's span for a grid row of its own under the row; the name
+     and host stand one over the other in the two rows above it, as a project row's status and
+     build do. Each width of board places them on its own columns */
+  .board .svc > .ident:has(> .ep-trig), .board .ep-trig { display: contents; }
+  .board .ep-trig > .name { grid-area: ident; align-self: end; justify-self: start; }
+  .board .ep-trig ~ .chip { grid-area: host; align-self: start; justify-self: start; }
+  .board .eps-card[popover] { grid-area: eps; justify-self: start; width: auto; }   /* as wide as its table */
+  .board .svc:has(> .ident > .ep-trig) { row-gap: 4px; grid-template-areas: "mark ident sig fresh status ." "mark host sig fresh status ." ". . eps eps eps ."; }
+  @container board (max-width: 612px) {
+    .board .svc:has(> .ident > .ep-trig) { grid-template-areas: "mark ident status" ". host host" ". sig sig" ". fresh fresh" ". eps eps"; }
+  }
   .board .pop-btn, .board button.name, .board button.drift { text-decoration: none; }
   .board details[open] > summary.row::before { left: 5.5px; }
   .board details::details-content { content-visibility: visible; grid-template-rows: 1fr; overflow: visible; }

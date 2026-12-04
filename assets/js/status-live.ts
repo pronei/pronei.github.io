@@ -278,7 +278,7 @@ function drawService(el: HTMLElement, s: Service | null, unknown: boolean, now: 
     }
     // the endpoint card's rows, matched by label (status-endpoints.html)
     const eps = list<Endpoint>(s.endpoints);
-    for (const li of el.querySelectorAll<HTMLElement>(":scope > .eps-card .ep")) {
+    for (const li of el.querySelectorAll<HTMLElement>(":scope > .ident > .ep-trig > .eps-card .ep")) {
       const e = eps.find((x) => x != null && typeof x === "object" && x.label === nameOf(li.querySelector(":scope > .ident > .name")));
       if (!e) continue;
       const st = text(e.status) || "unknown";
@@ -344,7 +344,7 @@ function drawRows(rows: Iterable<HTMLElement>, ps: Project[] | null, unknown: bo
     if (!p && leave(li)) continue;
     const svcs = list<Service>(p?.services);
     for (const el of li.querySelectorAll<HTMLElement>(":scope > details > summary > .sig > .pip, :scope > details > .svcs > .svc:not(.repo)")) {
-      const s = p ? named(svcs, nameOf(el.querySelector(el.classList.contains("pip") ? ":scope > .pip-name" : ":scope > .ident > .name"))) : undefined;
+      const s = p ? named(svcs, nameOf(el.querySelector(el.classList.contains("pip") ? ":scope > .pip-name" : ":scope > .ident > .name, :scope > .ident > .ep-trig > .name"))) : undefined;
       if (!s && leave(el)) continue;
       drawService(el, s ?? null, unknown, now);
     }
