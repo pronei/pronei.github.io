@@ -134,18 +134,140 @@
   /* ── surfaces: square vitrines with a hairline, no frosting showing through ── */
   :root.skin-belladonna .card { border-color: var(--bd-line-strong); box-shadow: var(--bd-shadow-md); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 
-  /* ── the status board as a dispatch ledger: Bodoni titles, mono metadata ── */
+  /* ── the status board as a dispatch ledger ──────────────────────────────────
+     Replaces the old board block (.row .dot, .state, .row .status …) and the phone block at
+     the end of this file. Same markup as the default board: this section only re-points it.
+
+     Written in ink. What is well is off-white, what is slow, noisy or failing to build is the
+     one gold, and only a service that is down is entered in red. Oxblood itself appears once:
+     on the rule drawn under a new entry. Marks are square-cut because every radius is 0 here:
+     a diamond for a live service, a square for a build. */
+  :root.skin-belladonna .board {
+    --b-ok: var(--ink-mute);
+    --b-ok-text: var(--ink-dim);
+    --b-warn: var(--warn);
+    --b-down: var(--down);
+    --b-quiet: var(--ink-dim);
+    --b-rule: var(--bd-line-strong);
+    --b-plate: color-mix(in oklab, var(--ink) 3%, transparent);
+    --bd-dolly: cubic-bezier(0.45, 0, 0.2, 1);                              /* DS --ease-dolly */
+    --bd-arrival-wash: color-mix(in srgb, var(--c-accent) 14%, transparent); /* DS --arrival-wash-bg */
+    /* the check strip as tally marks: thin strokes, four to a day */
+    --tick-w: 2px; --tick-gap: 4px; --tick-h: 14px; --tick-dip: 5px; --tick-day: 5px;
+    --col-ident: 196px; --col-fresh: 150px; --col-status: 120px;
+    padding: 6px 22px 10px;
+  }
+
+  /* status: a diamond for a service that is up, in ink; the word stays quiet */
+  :root.skin-belladonna .board [data-status="operational"],
+  :root.skin-belladonna .board .state.ok { --s: var(--ink-dim); --s-fill: var(--ink); --mark-shape: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  :root.skin-belladonna .board [data-status="passing"] { --s: var(--ink-mute); --s-fill: var(--ink-mute); }
+  :root.skin-belladonna .board .row > .mark { --mark: 11px; }
+
+  /* header: the state as a title card line, the rest as instrument labels */
   :root.skin-belladonna .label { font-family: var(--bd-mono); font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--c-accent-text); }
-  :root.skin-belladonna .state,
-  :root.skin-belladonna .row .status { font-family: var(--bd-mono); font-size: 9.5px; letter-spacing: 0.22em; text-transform: uppercase; }
-  :root.skin-belladonna .state.ok,
-  :root.skin-belladonna .row .status { color: var(--ink-dim); }
-  :root.skin-belladonna .row[data-status="degraded"] .status { color: var(--warn); }
-  :root.skin-belladonna .row[data-status="down"] .status { color: var(--down); }
-  :root.skin-belladonna .row { font-size: 14px; }
-  :root.skin-belladonna .row .dot { width: 7px; height: 7px; }
-  :root.skin-belladonna .row .name { font-family: var(--bd-display); font-size: 1.12rem; letter-spacing: -0.01em; }
+  :root.skin-belladonna .board-head { padding: 18px 0 16px; }
+  :root.skin-belladonna .board .state { gap: 14px; font-family: var(--bd-display); font-style: italic; font-size: 2rem; line-height: 1.05; letter-spacing: -0.01em; --mark: 13px; }
+  :root.skin-belladonna .board .state.ok { color: var(--ink); }
+  :root.skin-belladonna .board .tally { font-family: var(--bd-mono); font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase; }
+  :root.skin-belladonna .board-key { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+  :root.skin-belladonna .board-note { font-size: 10px; letter-spacing: 0.04em; }
+
+  /* entries: a Bodoni title, mono metadata */
+  :root.skin-belladonna .board .row { padding-block: 12px; font-size: 14px; }
+  :root.skin-belladonna .board .name { font-family: var(--bd-display); font-size: 1.12rem; line-height: 1.25; letter-spacing: -0.01em; }
+  :root.skin-belladonna .board .gloss, :root.skin-belladonna .board .subject { font-size: 13.5px; }
+  :root.skin-belladonna .board .status,
+  :root.skin-belladonna .board .under { font-family: var(--bd-mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
+  :root.skin-belladonna .board .under { letter-spacing: 0.22em; }
+  :root.skin-belladonna .board .pip-name,
+  :root.skin-belladonna .board .svc .name { font-family: var(--bd-mono); font-size: 10px; letter-spacing: 0.02em; }
+  :root.skin-belladonna .board .svc .name { color: var(--ink); }
+  :root.skin-belladonna .board .svc.repo .name { color: var(--ink-dim); }
+  :root.skin-belladonna .board .lat { font-size: 10.5px; }
+  :root.skin-belladonna .board .lat .u { font-size: 9px; }
+  :root.skin-belladonna .board .fresh,
+  :root.skin-belladonna .board .facts { font-size: 9.5px; line-height: 1.6; }
+  :root.skin-belladonna .board .sha,
+  :root.skin-belladonna .board .rel code { font-size: 9.5px; }
+  :root.skin-belladonna .board .last-known,
+  :root.skin-belladonna .board .missed { font-size: 9px; letter-spacing: 0.04em; }
+  :root.skin-belladonna .board .more { font-family: var(--bd-mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
+
+  /* tally marks: strokes on the ledger's rule; the mini strip in a collapsed row is closer set */
+  :root.skin-belladonna .board .t { background: var(--b-ok); opacity: 0.6; }
+  :root.skin-belladonna .board .t:last-child { background: var(--ink); opacity: 1; }
+  :root.skin-belladonna .board .t.slow, :root.skin-belladonna .board .t.down, :root.skin-belladonna .board .t.none { opacity: 1; }
+  :root.skin-belladonna .board .t.slow { background: var(--b-warn); }
+  :root.skin-belladonna .board .t.down { background: var(--b-down); }
+  :root.skin-belladonna .board .t.none { background: radial-gradient(circle, var(--b-quiet) 1px, transparent 1.4px); }
+  :root.skin-belladonna .board .pip .strip { --tick-w: 2px; --tick-gap: 2px; --tick-h: 10px; --tick-dip: 3px; --tick-day: 3px; }
+
+  /* rows open on a hairline box, not a wash; the caret takes the ink */
+  :root.skin-belladonna .board summary.row { transition: box-shadow 0.16s var(--bd-ease); }
+  :root.skin-belladonna .board summary.row:hover { background: transparent; box-shadow: inset 0 0 0 1px var(--bd-line-strong); }
+  :root.skin-belladonna .board summary.row:hover .chev { border-color: var(--ink); }
+  :root.skin-belladonna .board .chip.build { font-size: 9px; letter-spacing: 0.08em; }
   :root.skin-belladonna .board-foot { font-family: var(--bd-mono); font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase; }
+
+  /* ── round 2: the fifth mark, the card, the percentiles ──
+     noisy is entered in the ledger's gold, as everything noisy is, but drawn, not filled: the
+     live diamond in outline, so it reads as "up" first and stays apart from the filled
+     triangle of degraded. The card is the DS Popover: a square strong-glass panel on a
+     hairline, set in the instrument voice. */
+  :root.skin-belladonna .board { --b-noisy: color-mix(in oklab, var(--warn) 72%, var(--ink-dim)); }
+  :root.skin-belladonna .board [data-status="noisy"] { --mark-shape: polygon(evenodd, 50% 0, 100% 50%, 50% 100%, 0 50%, 50% 0, 50% 30%, 30% 50%, 50% 70%, 70% 50%, 50% 30%); --mark-scale: 1.3; }
+  :root.skin-belladonna .board .pop {
+    padding: 12px 10px 10px; border: 1px solid var(--bd-line-strong); background: color-mix(in oklab, var(--bd-solid) 94%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.15); backdrop-filter: blur(20px) saturate(1.15); box-shadow: var(--bd-shadow-lg);
+  }
+  :root.skin-belladonna .board .pop-head { font-family: var(--bd-mono); font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--c-accent-text); }
+  :root.skin-belladonna .board .pop-win { letter-spacing: 0.08em; color: var(--ink-dim); }
+  :root.skin-belladonna .board .pop-line { font-family: var(--bd-display); font-size: 1.05rem; font-style: italic; line-height: 1.35; }
+  :root.skin-belladonna .board .pop-line b { font-family: var(--bd-mono); font-size: 10px; font-style: normal; letter-spacing: 0.04em; }
+  :root.skin-belladonna .board .pop-note { font-size: 9px; letter-spacing: 0.06em; }
+  :root.skin-belladonna .board .ep { border-top-color: var(--bd-line); }
+  :root.skin-belladonna .board .ep .name { font-family: var(--bd-mono); font-size: 10px; }
+  :root.skin-belladonna .board .pct { font-size: 9.5px; }
+  :root.skin-belladonna .board button.name, :root.skin-belladonna .board .svc .name { font-family: var(--bd-mono); font-size: 10px; text-decoration-color: color-mix(in oklab, var(--c-accent) 75%, transparent); }
+  :root.skin-belladonna .board .ep-n { font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; }
+  :root.skin-belladonna .board button.name:hover, :root.skin-belladonna .board button.drift:hover { color: var(--c-accent-text); }
+  :root.skin-belladonna .board button.drift { font-family: var(--bd-mono); font-size: 9.5px; text-decoration-color: color-mix(in oklab, var(--c-accent) 75%, transparent); }
+  :root.skin-belladonna .board .pop-btn:focus-visible { outline: 1px solid var(--c-accent-text); outline-offset: 3px; }
+
+  /* ── the guest entry ──
+     Mxx Belladonna's own site is entered in the ledger while this skin is on. chaos.ts
+     fetches status.belladonna.json with this stylesheet and appends the row as the last
+     <li class="proj guest">; it adds "arriving" only when the title card plays. The entry
+     lands as the card clears (2.6s): its rule is drawn in oxblood on the dolly, the row
+     opens, and the entry racks into focus (DS rack focus: 0.32s, 4px) under a passing wash.
+     Rolling back removes the <li>. */
+  :root.skin-belladonna .board .guest { position: relative; }
+  :root.skin-belladonna .board .guest .row .name { font-style: italic; text-transform: capitalize; }
+  :root.skin-belladonna .board .guest.arriving { animation: bd-entry-open 0.6s var(--bd-dolly) 2.3s backwards, bd-entry-wash 1.6s var(--bd-ease) 2.3s backwards; }
+  :root.skin-belladonna .board .guest.arriving > * { animation: bd-entry-rack 0.32s var(--bd-ease) 2.8s backwards; }
+  :root.skin-belladonna .board .guest.arriving::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--c-accent); transform-origin: left; animation: bd-entry-rule 1.6s var(--bd-dolly) 2.3s both; }
+  @keyframes bd-entry-open { from { max-height: 0; overflow: clip; } to { max-height: 5rem; overflow: clip; } }
+  @keyframes bd-entry-rack { from { opacity: 0; filter: blur(4px); transform: translateY(10px); } }
+  @keyframes bd-entry-rule { from { transform: scaleX(0); opacity: 1; } 38%, 75% { transform: none; opacity: 1; } to { transform: none; opacity: 0; } }
+  @keyframes bd-entry-wash { from, 40% { background-color: var(--bd-arrival-wash); } to { background-color: transparent; } }
+  /* reduced motion: the entry is simply there */
+  @media (prefers-reduced-motion: reduce) {
+    :root.skin-belladonna .board .guest.arriving,
+    :root.skin-belladonna .board .guest.arriving > *,
+    :root.skin-belladonna .board .guest.arriving::before { animation: none; }
+    :root.skin-belladonna .board .guest.arriving::before { content: none; }
+  }
+
+  /* narrow board: wide-tracked caps would crowd the name, so they tighten */
+  @container board (max-width: 612px) {
+    :root.skin-belladonna .board { padding-inline: 16px; }
+    :root.skin-belladonna .board .state { font-size: 1.6rem; --mark: 11px; }
+    :root.skin-belladonna .board .name { font-size: 1.02rem; }
+    :root.skin-belladonna .board .status { grid-auto-flow: row; gap: 2px; letter-spacing: 0.08em; }
+    :root.skin-belladonna .board .tally { letter-spacing: 0.1em; }
+    :root.skin-belladonna .board .svc .strip { --tick-w: 3px; --tick-gap: 8px; --tick-day: 9px; }
+  }
 
   /* ── project plaques ── */
   :root.skin-belladonna .plaque { transition: border-color 0.16s var(--bd-ease), transform 0.16s var(--bd-ease); }
@@ -201,14 +323,6 @@
   }
   :root.skin-belladonna .skin-titlecard .s { font-family: var(--bd-mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-mute); }
   @keyframes bd-titlecard { 0% { opacity: 0; } 18%, 70% { opacity: 1; } 100% { opacity: 0; } }
-
-  /* phones: wide-tracked caps and a bigger display name would squeeze the board's note column */
-  @media (max-width: 640px) {
-    :root.skin-belladonna .row { font-size: 13px; }
-    :root.skin-belladonna .row .name { font-size: 1rem; }
-    :root.skin-belladonna .state,
-    :root.skin-belladonna .row .status { letter-spacing: 0.1em; }
-  }
 
   @media (prefers-reduced-transparency: reduce) {
     :root.skin-belladonna .card { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--bd-elev); }

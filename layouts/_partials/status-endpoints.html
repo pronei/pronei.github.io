@@ -1,0 +1,16 @@
+{{- /* A service's endpoint card: a native popover opened by the service's name (a
+     <button popovertarget>, status-project.html), and shown in place on mouse hover over the
+     row. One row per endpoint: its mark, label, latest latency and percentiles, and status
+     word, on the service row's own columns. Labels only: Orpheus never exports URLs or paths.
+     Called with (dict "p" project "s" service); draws nothing when the service has no endpoints.
+     The probe count comes from the service's latency; with no count there, the card says "7 days". */ -}}
+{{- $s := .s -}}
+{{- with $s.endpoints -}}
+{{- $n := len . -}}
+<div class="pop eps-card" id="{{ printf "ep-%s-%s" (anchorize $.p.name) (anchorize $s.name) }}" popover><p class="pop-head"><span class="pop-title">{{ $s.name }} · {{ $n }} {{ cond (eq $n 1) "endpoint" "endpoints" }}</span><span class="pop-win">7 days{{ with $s.latency }}{{ with .samples }} · {{ lang.FormatNumber 0 . }} probes{{ end }}{{ end }}</span></p><ul class="eps">
+  {{- range . -}}
+  {{- $st := default "unknown" .status -}}
+  <li class="ep" data-status="{{ $st }}"><span class="mark" aria-hidden="true"></span><span class="ident"><span class="name">{{ .label }}</span></span><span class="sig">{{ partial "status-latency.html" . }}{{ partial "status-pct.html" .latency }}</span><span class="status"><span class="word">{{ $st }}</span></span></li>
+  {{- end -}}
+</ul></div>
+{{- end -}}

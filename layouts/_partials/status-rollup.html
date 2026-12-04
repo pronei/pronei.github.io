@@ -1,0 +1,24 @@
+{{- /* A project's roll-up, from its services: the board's row and the files for AI agents
+     (status-ai.html) both read it here. A service counts when it is down or degraded; a noisy
+     one moves neither the project's status nor its word. Called with a project that has
+     services (after status-project.html's overrides, on the board). Returns (dict
+       "word"  the row's word: "1 of 2 down", "2 of 3 degraded", or, with one service or none
+               counted, the status alone ("down", "degraded", "operational", "unknown"). A
+               project whose status is "unknown" keeps that word.
+       "state" "down" or "degraded" when a service counts, else the project's status
+       "count" how many services are in that state (0 when none counts)
+       "n"     how many services the project has
+       "down"  how many are down
+       "stale" whether any is stale) */ -}}
+{{- $svcs := .services | default slice -}}
+{{- $n := len $svcs -}}{{- $down := 0 -}}{{- $deg := 0 -}}{{- $stale := false -}}
+{{- range $svcs -}}
+  {{- if eq .status "down" }}{{ $down = add $down 1 }}{{ else if eq .status "degraded" }}{{ $deg = add $deg 1 }}{{ end -}}
+  {{- if .stale }}{{ $stale = true }}{{ end -}}
+{{- end -}}
+{{- $word := .status -}}{{- $state := .status -}}{{- $count := 0 -}}
+{{- if ne .status "unknown" -}}
+  {{- if gt $down 0 }}{{ $state = "down" }}{{ $count = $down }}{{ else if gt $deg 0 }}{{ $state = "degraded" }}{{ $count = $deg }}{{ end -}}
+  {{- if gt $count 0 }}{{ $word = cond (gt $n 1) (printf (partialCached "status-words.html" "words").rollup $count $n $state) $state }}{{ end -}}
+{{- end -}}
+{{- return dict "word" $word "state" $state "count" $count "n" $n "down" $down "stale" $stale -}}

@@ -1,0 +1,88 @@
+{{- /* The status board under the hero: "at a glance". Rendered at build time from Orpheus's
+     public snapshot (status-data.html: fetched from Orpheus, else the copy last deployed, else the
+     sample in data/). No JavaScript: rows open with <details>.
+     Styles: assets/css/components/board.css; each skin re-points it, adding no markup.
+
+     The headline follows services only. A failing build is counted beside it, never as
+     "degraded", and so is a noisy service, which stays operational. The board's usual
+     probe rate and slot length are said once, in the foot.
+
+     "Everything unknown" is decided once, in status-state.html, for the board and the files for
+     AI agents alike, and has three ways in: no service has a status; the snapshot's generatedAt
+     is older than two slots (2 × slotSeconds) at build time, by Hugo's clock; or the build fell
+     back to the sample. The board then says when Orpheus last reported (for the sample: that it
+     did not), and every row is drawn as if each of its services were unknown and stale
+     (status-project.html applies that; a library keeps its build).
+     With no projects at all, the board is its header, one notice and its foot: no headline,
+     tally, key or rows. */ -}}
+{{- $data := partialCached "status-data.html" . -}}
+{{- $st := partialCached "status-state.html" $data -}}
+{{- $w := partialCached "status-words.html" "words" -}}
+{{- $d := $data.d -}}
+{{- $ps := $d.projects -}}
+{{- $rate := $st.rate -}}{{- $slot := $st.slot -}}
+{{- $checked := $st.checked -}}{{- $sample := $st.sample -}}{{- $unknown := $st.unknown -}}
+{{- $nSvc := 0 -}}{{- $nDown := 0 -}}{{- $nDeg := 0 -}}{{- $nFail := 0 -}}{{- $nNoisy := 0 -}}
+{{- range $ps -}}
+  {{- range .services -}}
+    {{- $nSvc = add $nSvc 1 -}}
+    {{- if eq .status "down" -}}{{- $nDown = add $nDown 1 -}}
+    {{- else if eq .status "degraded" -}}{{- $nDeg = add $nDeg 1 -}}
+    {{- else if and (eq .status "operational") (eq (default "" .errors) "noisy") -}}{{- $nNoisy = add $nNoisy 1 -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with .repo -}}{{- if eq .ci "failure" -}}{{- $nFail = add $nFail 1 -}}{{- end -}}{{- end -}}
+{{- end -}}
+{{- $cls := "ok" -}}
+{{- if $unknown -}}{{- $cls = "unknown" -}}
+{{- else if gt $nDown 0 -}}{{- $cls = "down" -}}
+{{- else if gt $nDeg 0 -}}{{- $cls = "degraded" -}}
+{{- end -}}
+{{- $word := index $w.state $cls -}}
+{{- $head := printf "%d projects · %d services" (len $ps) $nSvc -}}
+<section class="card board reveal" aria-label="project status at a glance"{{ if $unknown }} data-state="unknown"{{ end }}>
+<div class="board-head">
+<div class="board-title">
+<span class="label">at a glance</span>
+{{ if $ps -}}
+<p class="state {{ $cls }}"><span class="mark" aria-hidden="true"></span>{{ $word }}</p>
+<p class="tally"><span class="tally-head" data-projects="{{ len $ps }}" data-services="{{ $nSvc }}">{{ $head }}</span>{{ $w.tally.sep }}{{ if $unknown -}}
+  {{ $w.tally.known }}
+{{- else -}}
+  {{- $bits := slice -}}
+  {{- if gt $nDown 0 }}{{ $bits = $bits | append (printf `<span data-status="down">%s</span>` (printf $w.tally.down $nDown)) }}{{ end -}}
+  {{- if gt $nDeg 0 }}{{ $bits = $bits | append (printf `<span data-status="degraded">%s</span>` (printf $w.tally.degraded $nDeg)) }}{{ end -}}
+  {{- if not $bits }}{{ $bits = $bits | append $w.tally.up }}{{ end -}}
+  {{- /* noisy is up, with something to look at: counted on its own, never as degraded */ -}}
+  {{- if gt $nNoisy 0 }}{{ $bits = $bits | append (printf `<span data-status="noisy">%s</span>` (printf $w.tally.noisy $nNoisy)) }}{{ end -}}
+  {{- if gt $nFail 0 }}{{ $bits = $bits | append (printf `<span data-status="failing">%s</span>` (printf $w.tally.failing $nFail (cond (eq $nFail 1) $w.tally.build $w.tally.builds))) }}{{ end -}}
+  {{- delimit $bits $w.tally.sep | safeHTML -}}
+{{- end }}</p>
+{{ end -}}
+</div>
+{{ if $ps -}}
+<div class="board-key" aria-hidden="true">
+  {{- range slice (slice "ok" "ok") (slice "slow" "slow") (slice "down" "down") (slice "none" "no check") -}}
+  <span class="key"><span class="strip"><i class="t {{ index . 0 }}"></i></span>{{ index . 1 }}</span>
+  {{- end -}}
+</div>
+{{ end -}}
+</div>
+{{ if not $ps -}}
+<p class="board-note">orpheus reports no projects</p>
+{{ else if $unknown -}}
+<p class="board-note">{{ if $sample }}no report from orpheus · showing sample data{{ else }}{{ printf $w.since $checked }}{{ end }}</p>
+{{ end -}}
+{{ if $ps -}}
+<ul class="rows">
+{{ range $ps }}{{ partial "status-project.html" (dict "p" . "guest" false "rate" $rate "unknown" $unknown) }}
+{{ end -}}
+</ul>
+{{ end -}}
+<div class="board-foot">
+{{- $every := printf "%d min" (div $rate 60) -}}{{- if eq (mod $rate 3600) 0 }}{{ $every = printf "%d h" (div $rate 3600) }}{{ end -}}
+<span class="foot-when"><span>{{ printf $w.checked $checked }}</span>{{ if $ps }}<span class="cadence">probed every {{ $every }} · one mark per {{ div $slot 3600 }} h · 7 days</span>{{ end }}</span>
+{{ with site.GetPage "/projects/orpheus" }}<a class="orpheus" href="{{ .RelPermalink }}">powered by <b>orpheus</b></a>{{ else }}<span class="orpheus">powered by <b>orpheus</b></span>{{ end }}
+<a href="{{ "projects/" | relURL }}">project details →</a>
+</div>
+</section>

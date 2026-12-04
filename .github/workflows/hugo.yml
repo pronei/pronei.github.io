@@ -1,16 +1,28 @@
 # Build and deploy to GitHub Pages.
 #
+# The front page's status board, and the status lines in /llms.txt and /llms-full.txt, are
+# built from Orpheus's public snapshot, which Hugo fetches during the build
+# (layouts/_partials/status-data.html; the address is [params.orpheus] in hugo.toml). Orpheus
+# probes the services every 5 minutes and reads the project repositories every 6 hours;
+# nothing about the board is committed here. When Orpheus gives nothing usable, the build uses
+# the copy this site last published (/status.json), then the sample in
+# data/status.fallback.json; a failed fetch never fails the build.
+#
 # Triggers, and why there are four:
 #   push               — you changed the site
-#   schedule           — poll the project repos (GitHub API) so the status board tracks reality
-#   repository_dispatch — a project repo pinged us on push (see docs/notify-portfolio.yml); instant
+#   schedule           — rebuild from Orpheus's latest snapshot every 6 h; nothing commits data
+#                        any more, so this is what keeps the built page at most 6 h behind
+#   repository_dispatch — a project repo pinged us on push (see docs/notify-portfolio.yml); it
+#                        rebuilds at once, but the page reads Orpheus, so the push shows once
+#                        Orpheus has read that repository (every 6 h) and a build has run
+#                        since, not within minutes
 #   workflow_dispatch  — manual
 #
 # Gotcha this file is built around: GitHub silently DISABLES schedule triggers after 60 days
-# without a commit to this repo (that froze the board in Aug 2026). So the "persist" step
-# commits data/now.json back whenever it changed — real activity — and drops a keepalive
-# commit if nothing has landed in 45 days. Bot pushes with GITHUB_TOKEN never retrigger
-# this workflow, so there is no loop.
+# without a commit to this repo (that froze the board in Aug 2026). So the "keepalive" step
+# drops an empty commit if nothing has landed in 45 days, and the job keeps contents: write
+# for that push. Bot pushes with GITHUB_TOKEN never retrigger this workflow, so there is no
+# loop.
 #
 # Gates (a failure here stops the deploy): TypeScript type-check (Hugo's esbuild strips types
 # without checking them), worker syntax, and a --panicOnWarning build — which is what turns
@@ -29,7 +41,7 @@ on:
     - cron: "17 */6 * * *"  # every 6h, offset from the :00 stampede
 
 permissions:
-  contents: write   # persist step commits data/now.json
+  contents: write   # the keepalive step pushes an empty commit
   pages: write
   id-token: write
 
@@ -54,7 +66,7 @@ jobs:
           sudo dpkg -i /tmp/hugo.deb
       - uses: actions/checkout@v7
         with:
-          persist-credentials: true   # needed for the persist step's push
+          persist-credentials: true   # needed for the keepalive step's push
       - id: pages
         uses: actions/configure-pages@v6
 
@@ -63,28 +75,17 @@ jobs:
       - name: worker syntax
         run: node --check workers/oracle/src/index.js
 
-      - name: refresh status board from live repos
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 scripts/update_now.py
-
-      - name: persist status board (keeps the repo active; cron auto-disables after 60 idle days)
+      - name: keepalive (cron auto-disables after 60 idle days)
         run: |
+          last=$(git log -1 --format=%ct)
+          age=$(( ( $(date +%s) - last ) / 86400 ))
+          if [ "$age" -lt "$KEEPALIVE_DAYS" ]; then
+            echo "last commit ${age}d ago (< ${KEEPALIVE_DAYS}) — no keepalive needed"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/now.json
-          if ! git diff --cached --quiet; then
-            git commit -m "status: board refresh from repo activity (${{ github.event_name }}) [skip ci]"
-          else
-            last=$(git log -1 --format=%ct)
-            age=$(( ( $(date +%s) - last ) / 86400 ))
-            if [ "$age" -ge "$KEEPALIVE_DAYS" ]; then
-              git commit --allow-empty -m "chore: keepalive after ${age} idle days so the schedule stays enabled [skip ci]"
-            else
-              echo "board unchanged, last commit ${age}d ago (< ${KEEPALIVE_DAYS}) — nothing to persist"
-              exit 0
-            fi
-          fi
+          git commit --allow-empty -m "chore: keepalive after ${age} idle days so the schedule stays enabled [skip ci]"
           git pull --rebase --quiet origin main || true
           git push origin HEAD:main
         continue-on-error: true   # a push race must never block the deploy

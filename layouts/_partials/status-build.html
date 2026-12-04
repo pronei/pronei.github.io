@@ -1,0 +1,12 @@
+{{- /* A repository's build, as the board shows it: its state (the chip's data-status, and a
+     library row's) and its words. The build chip (status-project.html, status-repo-facts.html)
+     and the files for AI agents (status-ai.html) read it here. Called with repo, or nil when
+     the project has none: that reads as ci "none". Returns (dict "ci" "state" "word"):
+       success  passing  "build passing"
+       failure  failing  "build failing"
+       running  running  "build running"
+       none     unknown  "no build" */ -}}
+{{- $ci := "none" -}}{{- with . }}{{ $ci = default "none" .ci }}{{ end -}}
+{{- $state := dict "success" "passing" "failure" "failing" "running" "running" "none" "unknown" -}}
+{{- $word := dict "success" "build passing" "failure" "build failing" "running" "build running" "none" "no build" -}}
+{{- return dict "ci" $ci "state" (index $state $ci) "word" (index $word $ci) -}}

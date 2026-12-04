@@ -1,0 +1,345 @@
+/* ─── skin: manteion ───────────────────────────────────────────────────────
+   A theme takeover: the site wears the Manteion design system (the faults-lab operator
+   console, microfaults/manteion-ui): a dark control room. Low-contrast charcoal surfaces,
+   soft text that is never white, hairline borders, one blue that means "actionable", and a
+   green → amber → red ramp that means health. Inter for the interface, JetBrains Mono for
+   every identifier and figure, tabular and with a slashed zero.
+
+   Loaded on demand by assets/js/chaos.ts (registered in data/chaos.yaml) and scoped to
+   :root.skin-manteion, so it is inert until that theme rolls. Fonts arrive through the
+   FontFace API from the same registry, so there are no @font-face rules here. It has no
+   title card: chaos.yaml gives it no title, so chaos.ts shows none.
+
+   Two departures from the design system's tokens, both for contrast on the card:
+   - "unknown" text uses --muted-foreground (5.4:1); --status-unknown (3.7:1) stays for marks.
+   - text on --primary-muted uses --foreground; --primary on it measures 4.0:1. */
+
+@media screen {
+  :root.skin-manteion {
+    /* design-system tokens, dark (the default), verbatim from tokens/*.css */
+    --mt-background: #0a0a0c;
+    --mt-foreground: #e3e3e7;
+    --mt-card: #131316;
+    --mt-popover: #161619;
+    --mt-primary: #3b82f6;
+    --mt-primary-foreground: #0a0a0c;
+    --mt-primary-muted: #1d2740;
+    --mt-secondary: #1c1c20;
+    --mt-muted: #18181b;
+    --mt-muted-foreground: #8a8a93;
+    --mt-accent: #202024;
+    --mt-border: #26262b;
+    --mt-border-strong: #34343b;
+    --mt-input: #2a2a30;
+    --mt-ring: #3b82f6;
+    --mt-sidebar: #08080a;
+    --mt-sidebar-accent: #18181c;
+    --mt-sidebar-border: #1e1e22;
+    --mt-status-healthy: #3fb950;
+    --mt-status-degraded: #d29922;
+    --mt-status-down: #f85149;
+    --mt-status-unknown: #6e6e77;
+    --mt-status-healthy-muted: #11231a;
+    --mt-status-degraded-muted: #2a2110;
+    --mt-status-down-muted: #2c1513;
+    --mt-surface-sunken: #0d0d10;
+    --mt-text-mono: #c8c8d0;
+    --mt-font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mt-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --mt-font-feature-ui: "cv02", "cv03", "cv04", "cv11";
+    --mt-font-feature-mono: "tnum", "zero";
+    --mt-edge-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.03);
+    --mt-shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.5);
+    --mt-shadow-popover: 0 12px 32px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    --mt-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --mt-duration-fast: 120ms;
+    --mt-duration-base: 150ms;
+
+    /* the site's own variables, re-pointed at the design system */
+    --c-accent: var(--mt-primary);
+    --c-accent-text: var(--mt-primary);
+    --c-accent-ink: var(--mt-primary-foreground);
+    --c-tint: var(--mt-background);
+    --ink: var(--mt-foreground);
+    --ink-mute: var(--mt-text-mono);
+    --ink-dim: var(--mt-muted-foreground);
+    --warn: var(--mt-status-degraded);
+    --down: var(--mt-status-down);
+    --glass: var(--mt-card);
+    --glass-border: var(--mt-border);
+    --hairline: var(--mt-border);
+    --scrim-top: 100%;
+    --scrim-mid: 100%;
+    --scrim-bot: 100%;
+    --font-display: var(--mt-font-sans);
+    --font-body: var(--mt-font-sans);
+    --font-mono: var(--mt-font-mono);
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+    --radius: 8px;
+    --dur-fast: var(--mt-duration-fast);
+    --dur: var(--mt-duration-base);
+    --ease: var(--mt-ease-standard);
+    color-scheme: dark;
+  }
+
+  :root.skin-manteion body { font-size: 14px; line-height: 20px; font-feature-settings: var(--mt-font-feature-ui); -webkit-font-smoothing: antialiased; }
+  :root.skin-manteion code, :root.skin-manteion kbd, :root.skin-manteion .lat, :root.skin-manteion .chip { font-feature-settings: var(--mt-font-feature-mono); }
+  :root.skin-manteion :focus-visible { outline: 2px solid var(--mt-ring); outline-offset: 2px; border-radius: 4px; }
+  :root.skin-manteion ::selection { background: rgba(59, 130, 246, 0.3); color: var(--mt-foreground); }
+  :where(:root.skin-manteion) a { color: var(--mt-primary); border-bottom: none; }
+  :where(:root.skin-manteion) a:hover { text-decoration: underline; }
+
+  /* ── no photography: flat charcoal ── */
+  :root.skin-manteion .bg img { visibility: hidden; }
+
+  /* ── header: the console's topbar, on the sidebar's deepest charcoal the full width of the
+        page. Nav items are sidebar rows laid flat: 72 % foreground, a raised row on hover, and
+        for the current page a raised row with the 2px blue accent bar along its foot. ── */
+  :root.skin-manteion .top {
+    min-height: 56px; padding: 6px 0 8px; margin-bottom: 4px;
+    background: var(--mt-sidebar);
+    box-shadow: 0 0 0 100vmax var(--mt-sidebar), 0 1px 0 100vmax var(--mt-sidebar-border);
+    clip-path: inset(-40px -100vmax -1px);
+  }
+  :root.skin-manteion .brand { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; color: var(--mt-foreground); }
+  :root.skin-manteion .brand .at { color: var(--mt-muted-foreground); font-weight: 500; }
+  :root.skin-manteion .top nav { gap: 2px 4px; font-size: 14px; }
+  :root.skin-manteion .top nav a {
+    position: relative; padding: 8px 12px; border: none; border-radius: var(--radius-md);
+    color: color-mix(in srgb, var(--mt-foreground) 72%, transparent);
+    transition: background var(--mt-duration-fast), color var(--mt-duration-fast);
+  }
+  :root.skin-manteion .top nav a:hover { color: var(--mt-foreground); background: var(--mt-sidebar-accent); text-decoration: none; }
+  :root.skin-manteion .top nav a[aria-current="page"] { color: var(--mt-foreground); background: var(--mt-sidebar-accent); }
+  :root.skin-manteion .top nav a[aria-current="page"]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--mt-primary); }
+
+  /* buttons: shadcn. Outline for search; the theme button is the screen's one primary, in blue. */
+  :root.skin-manteion .btn {
+    height: 36px; padding: 0 16px; border-radius: var(--radius-md); font-family: var(--mt-font-sans); font-size: 14px; font-weight: 500;
+    transition: background var(--mt-duration-fast) var(--mt-ease-standard), border-color var(--mt-duration-fast);
+  }
+  :root.skin-manteion .btn:active { transform: none; }
+  :root.skin-manteion .btn-ghost { color: var(--mt-foreground); background: transparent; border-color: var(--mt-input); }
+  :root.skin-manteion .btn-ghost:hover { background: var(--mt-accent); }
+  :root.skin-manteion .breaker, :root.skin-manteion .btn-solid { color: var(--mt-primary-foreground); background: var(--mt-primary); border-color: transparent; }
+  :root.skin-manteion .breaker:hover, :root.skin-manteion .btn-solid:hover,
+  :root.skin-manteion .breaker[aria-pressed="true"] { color: var(--mt-primary-foreground); background: color-mix(in srgb, var(--mt-primary) 88%, #000); border-color: transparent; filter: none; }
+  :root.skin-manteion kbd { font-family: var(--mt-font-mono); font-size: 11px; border-color: color-mix(in srgb, currentColor 30%, transparent); border-radius: 4px; }
+
+  /* ── display type: a page title, extrabold and tight ── */
+  :root.skin-manteion h1, :root.skin-manteion .pagetitle { font-weight: 700; letter-spacing: -0.02em; }
+  :root.skin-manteion .hero h1 { font-size: clamp(1.875rem, 1.4rem + 2vw, 2.5rem); line-height: 1.15; }
+  :root.skin-manteion .pagetitle { font-size: 1.5rem; line-height: 2rem; }
+  :root.skin-manteion .hero h1, :root.skin-manteion .hero .sub, :root.skin-manteion .pagetitle { text-shadow: none; }
+  :root.skin-manteion .sub, :root.skin-manteion .hero .sub { font-size: 15px; line-height: 22px; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .logo-cycle .logo img { filter: grayscale(1) brightness(1.6); }
+  :root.skin-manteion .portrait { box-shadow: 0 0 0 1px var(--mt-border-strong); filter: grayscale(0.3); }
+  :root.skin-manteion .page-portrait { border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--mt-border-strong); }
+
+  /* ── surfaces: flat cards on the canvas, a hairline and the 1px top edge highlight ── */
+  :root.skin-manteion .card { background: var(--mt-card); border: 1px solid var(--mt-border); border-radius: var(--radius-lg); box-shadow: var(--mt-edge-highlight); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+  /* ── primitives: the eyebrow label; chips are mono identifiers in a bordered well ── */
+  :root.skin-manteion .label { font-family: var(--mt-font-sans); font-size: 10px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .label-accent, :root.skin-manteion .steps .label { color: var(--mt-foreground); }
+  :root.skin-manteion .tile { border-color: var(--mt-border); border-radius: var(--radius-lg); }
+  :root.skin-manteion .tile-hover:hover { transform: none; border-color: var(--mt-border-strong); }
+  :root.skin-manteion .tile.tile-hover:hover { background: var(--mt-accent); }
+  :root.skin-manteion .chip { padding: 1px 6px; font-size: 11.5px; line-height: 16px; color: var(--mt-muted-foreground); background: transparent; border-color: var(--mt-border); border-radius: var(--radius-md); }
+  :root.skin-manteion .chip-accent { color: var(--mt-foreground); background: var(--mt-primary-muted); border-color: transparent; }
+
+  /* ── the status board, as the dashboard's services panel ───────────────────
+     Same markup as the default board.
+     - the card carries a StatCard's 3px accent bar on top, in the colour of the headline,
+       and the headline is a StatCard value: 30px, extrabold, tight.
+     - rows are ServiceRows; status words are status Badges (a dot, a soft tint, a 25 % border);
+       an open project's services sit in the sunken well the console uses for tables and code.
+     - the check strip is MiniBars: each bar fades up from 45 % for the oldest to full for the
+       newest; ok is green, slow amber, down red, as latency-good / warn / bad.
+     - a running build is a phase in progress: blue. The only loop is the operational dot's
+       opacity pulse, 1.4s, as the console pulses a live run. */
+  :root.skin-manteion .board {
+    --b-ok: var(--mt-status-healthy);
+    --b-ok-text: var(--mt-status-healthy);
+    --b-warn: var(--mt-status-degraded);
+    --b-down: var(--mt-status-down);
+    --b-quiet: var(--mt-muted-foreground);
+    --b-rule: var(--mt-border-strong);
+    --b-plate: var(--mt-surface-sunken);
+    --tick-w: 5px; --tick-gap: 2px; --tick-h: 16px; --tick-dip: 5px; --tick-day: 3px;
+    --col-ident: 196px; --col-fresh: 152px; --col-status: 132px;
+    position: relative; padding: 8px 20px 10px;   /* no overflow clip: a card may hang past the board's edge */
+  }
+  :root.skin-manteion .board::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; --acc: var(--mt-status-healthy); background: linear-gradient(90deg, var(--acc), color-mix(in srgb, var(--acc) 40%, transparent)); }
+  :root.skin-manteion .board:has(.state.degraded)::before { --acc: var(--mt-status-degraded); }
+  :root.skin-manteion .board:has(.state.down)::before { --acc: var(--mt-status-down); }
+  :root.skin-manteion .board:has(.state.unknown)::before { --acc: var(--mt-status-unknown); }
+  :root.skin-manteion .board [data-status] { --s-soft: transparent; }
+  :root.skin-manteion .board [data-status="operational"] { --s-soft: var(--mt-status-healthy-muted); }
+  :root.skin-manteion .board [data-status="degraded"], :root.skin-manteion .board [data-status="failing"] { --s-soft: var(--mt-status-degraded-muted); }
+  :root.skin-manteion .board [data-status="down"] { --s-soft: var(--mt-status-down-muted); }
+  :root.skin-manteion .board [data-status="unknown"], :root.skin-manteion .board .state.unknown { --s: var(--mt-muted-foreground); --s-fill: var(--mt-status-unknown); --s-soft: var(--mt-secondary); }
+  :root.skin-manteion .board [data-status="running"] { --s: var(--mt-foreground); --s-fill: var(--mt-primary); --s-soft: var(--mt-primary-muted); }
+  :root.skin-manteion .board [data-status="passing"] { --s: var(--mt-foreground); --s-soft: transparent; }
+  :root.skin-manteion .board[data-state="unknown"] { --b-ok: var(--mt-status-unknown) !important; --b-ok-text: var(--mt-muted-foreground) !important; --b-warn: var(--mt-status-unknown) !important; --b-down: var(--mt-status-unknown) !important; }
+  :root.skin-manteion .board[data-state="unknown"] [data-status] { --s-soft: var(--mt-secondary); }
+
+  /* the live dot pulses opacity, faster than the site's breathing */
+  :root.skin-manteion .board .row > .mark, :root.skin-manteion .board .state > .mark { animation-duration: 1.4s; animation-timing-function: var(--mt-ease-standard); }
+
+  /* header: eyebrow, then the value, then the meta line */
+  :root.skin-manteion .board-head { padding: 18px 0 16px; border-bottom-color: var(--mt-border); }
+  :root.skin-manteion .board .state { gap: 12px; font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -0.02em; color: var(--mt-foreground); --mark: 12px; }
+  :root.skin-manteion .board .tally { font-family: var(--mt-font-mono); font-size: 11.5px; line-height: 16px; letter-spacing: 0; color: var(--mt-muted-foreground); font-feature-settings: var(--mt-font-feature-mono); }
+  :root.skin-manteion .board .tally [data-status] { color: var(--s); }
+  :root.skin-manteion .board-key { font-family: var(--mt-font-sans); font-size: 11.5px; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board .board-key .t { opacity: 1; }
+  /* the unknown notice: the console's error banner, with no alarm colour */
+  :root.skin-manteion .board-note { margin: 12px 0 6px; padding: 10px 14px; border: 1px solid var(--mt-border-strong); border-radius: var(--radius-md); background: var(--mt-muted); font-family: var(--mt-font-sans); font-size: 13px; line-height: 20px; color: var(--mt-foreground); }
+  :root.skin-manteion .board-note::before { margin-top: 5px; border-color: var(--mt-muted-foreground); }
+
+  /* rows */
+  :root.skin-manteion .board .row { padding-block: 10px; border-radius: var(--radius-md); }
+  :root.skin-manteion .board .name { font-size: 14px; line-height: 20px; font-weight: 500; }
+  :root.skin-manteion .board a.name { color: var(--mt-foreground); }
+  :root.skin-manteion .board a.name:hover { color: var(--mt-primary); text-decoration: none; }
+  :root.skin-manteion .board .gloss { font-size: 11.5px; line-height: 16px; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board .subject { font-size: 12.5px; line-height: 18px; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board .pip-name, :root.skin-manteion .board .svc .name { font-family: var(--mt-font-mono); font-size: 12px; font-weight: 500; color: var(--mt-text-mono); }
+  :root.skin-manteion .board .svc.repo .name { font-family: var(--mt-font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board .fresh, :root.skin-manteion .board .facts { font-family: var(--mt-font-sans); font-size: 12px; line-height: 18px; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board .under { font-family: var(--mt-font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board summary.row:hover { background: var(--mt-accent); }
+  :root.skin-manteion .board summary.row:hover .chev { border-color: var(--mt-foreground); }
+  :root.skin-manteion .board summary.row:focus-visible { outline: 2px solid var(--mt-ring); outline-offset: -2px; }
+  /* the open project's edge: a border open or closed (transparent when closed), its 1px taken back
+     by the margin, so opening a project moves nothing */
+  :root.skin-manteion .board details { border: 1px solid transparent; margin: -1px -9px; }
+  :root.skin-manteion .board details[open] { border-color: var(--mt-border); }
+  :root.skin-manteion .board details[open] > summary.row { background: var(--mt-card); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  :root.skin-manteion .board details[open] > summary.row:hover { background: var(--mt-accent); }
+
+  /* the status word as a status Badge */
+  :root.skin-manteion .board .status { gap: 4px; }
+  :root.skin-manteion .board .status .word {
+    padding: 2px 9px; border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--s-fill, var(--s)) 25%, transparent); background: var(--s-soft);
+    font-family: var(--mt-font-sans); font-size: 11px; line-height: 16px; font-weight: 600; color: var(--s); white-space: nowrap;
+  }
+  :root.skin-manteion .board .last-known, :root.skin-manteion .board .missed { font-family: var(--mt-font-mono); font-size: 11px; color: var(--mt-muted-foreground); }
+
+  /* figures in mono, the unit muted */
+  :root.skin-manteion .board .lat { font-size: 13px; font-weight: 500; color: var(--mt-foreground); }
+  :root.skin-manteion .board .lat .u { font-size: 11px; color: var(--mt-muted-foreground); }
+
+  /* MiniBars */
+  :root.skin-manteion .board .t { border-radius: 2px 2px 0 0; opacity: calc(0.45 + var(--i, 0) / 27 * 0.55); }
+  :root.skin-manteion .board .t.slow, :root.skin-manteion .board .t.down { opacity: 1; }
+  :root.skin-manteion .board .t.down { border-radius: 0 0 2px 2px; }
+  :root.skin-manteion .board .t:not(.slow, .down, .none) { background: var(--b-ok); }
+  :root.skin-manteion .board .pip .strip { --tick-w: 3px; --tick-gap: 1px; --tick-h: 11px; --tick-dip: 3px; --tick-day: 2px; }
+
+  /* host: a mono identifier in a well. build: a Badge. */
+  :root.skin-manteion .board .chip.host { font-size: 11px; color: var(--mt-muted-foreground); background: var(--mt-surface-sunken); }
+  :root.skin-manteion .board .chip.build {
+    gap: 6px; padding: 2px 9px; border-radius: var(--radius-md); border: 1px solid var(--mt-border-strong); background: var(--s-soft);
+    font-family: var(--mt-font-sans); font-size: 11px; line-height: 16px; font-weight: 600; color: var(--s); --mark: 6px;
+  }
+  :root.skin-manteion .board .chip.build[data-status="failing"] { border-color: color-mix(in srgb, var(--mt-status-degraded) 25%, transparent); }
+  :root.skin-manteion .board .chip.build[data-status="running"] { border-color: color-mix(in srgb, var(--mt-primary) 35%, transparent); }
+  :root.skin-manteion .board .chip.build[data-status="unknown"] { border-style: dashed; }
+
+  :root.skin-manteion .board .drift { font-family: var(--mt-font-sans); color: var(--mt-text-mono); }
+  :root.skin-manteion .board .rel code { font-size: 11.5px; color: var(--mt-text-mono); font-feature-settings: var(--mt-font-feature-mono); }
+  :root.skin-manteion .board .count b { font-family: var(--mt-font-mono); font-weight: 500; color: var(--mt-text-mono); font-feature-settings: var(--mt-font-feature-mono); }
+  :root.skin-manteion .board .ext, :root.skin-manteion .board .more { font-size: 12.5px; font-weight: 500; color: var(--mt-primary); }
+
+  /* footer: the sidebar's version line */
+  :root.skin-manteion .board-foot { font-family: var(--mt-font-mono); font-size: 11px; line-height: 16px; color: var(--mt-muted-foreground); border-top-color: var(--mt-border); }
+  :root.skin-manteion .board-foot a { color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board-foot a:hover { color: var(--mt-primary); text-decoration: none; }
+  :root.skin-manteion .board-foot .orpheus b { font-weight: 600; letter-spacing: 0; color: var(--mt-foreground); }
+
+  /* ── round 2: the fifth mark, the card, the percentiles ──
+     noisy is a diamond between healthy and degraded, with its own muted tint: still a
+     healthy badge's weight, never the triangle's. The card is the HoverCard: popover
+     surface, border, radius-lg, shadow-popover, 150ms in. Percentiles name themselves first,
+     "p95 640", as the console writes latency. */
+  :root.skin-manteion .board { --b-noisy: color-mix(in oklab, var(--mt-status-healthy) 50%, var(--mt-status-degraded)); }
+  :root.skin-manteion .board[data-state="unknown"] { --b-noisy: var(--mt-status-unknown) !important; }
+  :root.skin-manteion .board [data-status="noisy"] { --s-soft: color-mix(in oklab, var(--mt-status-healthy-muted) 50%, var(--mt-status-degraded-muted)); }
+  :root.skin-manteion .board .pop { padding: 12px 12px 10px; border: 1px solid var(--mt-border); border-radius: var(--radius-lg); background: var(--mt-popover); box-shadow: var(--mt-shadow-popover); }
+  :root.skin-manteion .board .svc > .pop { padding-inline: 12px; }
+  :root.skin-manteion .board .svc > .pop:not(:popover-open) { left: -12px; right: -12px; }
+  :root.skin-manteion .board .pop-head { font-family: var(--mt-font-sans); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board .pop-title { color: var(--mt-foreground); }
+  :root.skin-manteion .board .pop-win { font-family: var(--mt-font-mono); letter-spacing: 0; text-transform: none; font-feature-settings: var(--mt-font-feature-mono); }
+  :root.skin-manteion .board .pop-line { font-family: var(--mt-font-sans); font-size: 14px; line-height: 20px; color: var(--mt-foreground); }
+  :root.skin-manteion .board .pop-line b { font-family: var(--mt-font-mono); font-size: 13px; font-weight: 400; color: var(--mt-text-mono); }
+  :root.skin-manteion .board .pop-note { font-family: var(--mt-font-sans); font-size: 12px; line-height: 16px; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board .ep { border-top-color: var(--mt-border); }
+  :root.skin-manteion .board .ep .name { font-family: var(--mt-font-mono); font-size: 13px; color: var(--mt-text-mono); }
+  :root.skin-manteion .board .ep .status .word { font-size: 11px; }
+  :root.skin-manteion .board .pct { font-family: var(--mt-font-mono); font-size: 12px; color: var(--mt-text-mono); font-feature-settings: var(--mt-font-feature-mono); }
+  :root.skin-manteion .board .pct .q i, :root.skin-manteion .board .pct .u { color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board button.name { font-family: var(--mt-font-mono); font-size: 12px; font-weight: 500; color: var(--mt-text-mono); text-decoration-color: var(--mt-input); }
+  :root.skin-manteion .board .ep-n { font-family: var(--mt-font-sans); font-size: 11px; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board button.name:hover, :root.skin-manteion .board button.drift:hover { color: var(--mt-primary); }
+  :root.skin-manteion .board button.drift { font-family: var(--mt-font-sans); font-size: 12px; color: var(--mt-text-mono); text-decoration-color: var(--mt-input); }
+  :root.skin-manteion .board .pop-btn:focus-visible { outline: 2px solid var(--mt-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+  :root.skin-manteion .board .sha { font-size: 11.5px; color: var(--mt-text-mono); font-feature-settings: var(--mt-font-feature-mono); }
+
+  @container board (max-width: 612px) {
+    :root.skin-manteion .board { padding-inline: 16px; }
+    :root.skin-manteion .board .state { font-size: 22px; line-height: 28px; --mark: 10px; }
+    :root.skin-manteion .board .svc .strip { --tick-w: 9px; --tick-gap: 3px; --tick-day: 4px; }
+    :root.skin-manteion .board .status { grid-auto-flow: row; justify-items: end; }
+  }
+
+  /* ── project plaques ── */
+  :root.skin-manteion .plaque { box-shadow: var(--mt-edge-highlight); }
+  :root.skin-manteion .plaque h2 { font-size: 1rem; font-weight: 600; }
+  :root.skin-manteion .plaque h2 a { color: var(--mt-foreground); }
+  :root.skin-manteion .plaque h2 a:hover { color: var(--mt-primary); text-decoration: none; }
+  :root.skin-manteion .glyph { color: color-mix(in srgb, var(--mt-foreground) 4%, transparent); }
+  :root.skin-manteion .glyph.big { color: color-mix(in srgb, var(--mt-primary) 40%, transparent); }
+  :root.skin-manteion .myth { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mt-muted-foreground); opacity: 1; }
+  :root.skin-manteion .summary { color: var(--mt-muted-foreground); }
+  :root.skin-manteion .metrics { font-size: 11.5px; color: var(--mt-text-mono); }
+  :root.skin-manteion .metrics li::before { content: "·"; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .links { font-size: 13px; font-weight: 500; }
+  :root.skin-manteion .connector code { color: var(--mt-text-mono); background: var(--mt-surface-sunken); }
+  :root.skin-manteion .projhead { border-bottom-color: var(--mt-border); }
+
+  /* ── content pages + cv ── */
+  :root.skin-manteion .prose { font-size: 14px; line-height: 22px; }
+  :root.skin-manteion .prose h2, :root.skin-manteion .prose h3 { font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; }
+  :root.skin-manteion .prose code { background: var(--mt-surface-sunken); color: var(--mt-text-mono); }
+  :root.skin-manteion .prose th { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mt-muted-foreground); background: var(--mt-surface-sunken); border-bottom-color: var(--mt-border-strong); }
+  :root.skin-manteion .prose td { border-bottom-color: var(--mt-border); }
+  :root.skin-manteion .rail-label, :root.skin-manteion .cvsec { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mt-muted-foreground); }
+  :root.skin-manteion .affil-meta b { font-size: 14px; font-weight: 500; }
+  :root.skin-manteion .cvtop strong { font-weight: 600; }
+
+  /* ── footer ── */
+  :root.skin-manteion .bottom { font-family: var(--mt-font-mono); font-size: 11px; color: var(--mt-muted-foreground); border-top-color: var(--mt-border); }
+  :root.skin-manteion .bottom a { color: var(--mt-muted-foreground); }
+  :root.skin-manteion .bottom a:hover { color: var(--mt-primary); text-decoration: none; }
+
+  /* ── ⌘K palette: the console's popover. Deep shadow with a faint ring, a 60 % black backdrop ── */
+  :root.skin-manteion dialog#palette { background: var(--mt-popover); border: 1px solid var(--mt-border); border-radius: var(--radius-xl); box-shadow: var(--mt-shadow-popover); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :root.skin-manteion dialog#palette::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
+  :root.skin-manteion #pal-q { font-family: var(--mt-font-mono); }
+  :root.skin-manteion .pal-item.sel { background: var(--mt-primary-muted); }
+  :root.skin-manteion .pal-title { font-size: 13.5px; font-weight: 500; }
+  :root.skin-manteion .pal-ask { border-color: var(--mt-border-strong); }
+  :root.skin-manteion .pal-ask:hover { background: var(--mt-accent); }
+  :root.skin-manteion .tty-line.q { color: var(--mt-primary); }
+
+  @media (max-width: 640px) {
+    :root.skin-manteion .top nav a { padding: 8px 9px; }
+    :root.skin-manteion .btn { padding: 0 12px; }
+  }
+}

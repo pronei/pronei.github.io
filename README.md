@@ -38,26 +38,29 @@ turns into CSS custom properties — zero theming JS at runtime. It's the only p
 engine: a background without an entry (or a stale entry, or a typo in
 `params.background`) fails the build, locally and in CI.
 
-**Chaos mode.** The "inject fault" breaker ([assets/js/chaos.ts](assets/js/chaos.ts),
-loaded on demand) corrupts the site: a random font set × either a color hijack or
-*adaptive* colors taken from a randomly swapped background image (cross-faded, its
-precomputed palette applied — theming stays coherent with whatever picture is up).
-Clicking faster escalates glitch intensity ×2/×3 (clip-path slicing, hue bursts, ambient
-flicker at ×3); a workload goes down on the board; ✕ or the toast rolls everything back.
-Reduced-motion visitors get the state changes without the seizure bait.
-The presets (8 font sets, 7 color hijacks) live in [data/chaos.yaml](data/chaos.yaml) and
-reach the TypeScript at build time through `js.Build`'s `@params`, together with the
-background catalog, so the page HTML carries none of it. A preset missing a field fails
-the build.
+**The theme button.** "fail over" in the nav ([assets/js/chaos.ts](assets/js/chaos.ts),
+loaded on demand) switches the whole site to another look. Each look is a **skin**: a whole
+design system that takes the site over. There are four, and each press picks one by its
+weight (`chance` in [data/chaos.yaml](data/chaos.yaml)), never the one already on:
 
-A quarter of rolls are a **skin** instead: a whole design system takes the site over. The one
-skin so far is **belladonna**, the Mxx Belladonna design system from minerva: Bodoni display,
-Cinzel caps nav, Jost body, Martian Mono labels, one oxblood accent on warm near-black,
-square edges, a tungsten-graded photo with film grain in a 2.39:1 letterbox, and an
-"Atropa belladonna" title card when it lands. A skin is one stylesheet scoped to
-`:root.skin-<name>` ([assets/css/skins/](assets/css/skins/)) plus its fonts
-([assets/fonts/belladonna/](assets/fonts/belladonna/), OFL), registered in `chaos.yaml` and
-fetched only when it rolls.
+- **belladonna**: the Mxx Belladonna design system from minerva. Bodoni display, Cinzel caps
+  nav, Jost body, Martian Mono labels, one oxblood accent on warm near-black, a
+  tungsten-graded photo in a 2.39:1 letterbox. While it is on, the status board gains a
+  guest row for mxxbelladonna.com.
+- **grepthink**: GrepThink 2.0 in Poppins and Fira Code, the one light look.
+- **caltrip**: Caltrip's Railroad Earth, in Archivo and Overpass Mono.
+- **manteion**: the faults-lab operator console, in Inter and JetBrains Mono.
+
+✕ ("fail back to the default look") returns the site to its own theme. The choice is kept
+per tab in `sessionStorage`, so a reload or another page keeps the skin. A press lands with
+a short title card drawn by the skin's stylesheet ("Atropa belladonna", a GrepThink welcome,
+a Caltrip route sheet; manteion has none). A restore never shows one, and neither does
+reduced motion. The button only changes the look: nothing on the board changes status.
+A skin is one stylesheet scoped to `:root.skin-<name>` ([assets/css/skins/](assets/css/skins/))
+plus its fonts ([assets/fonts/](assets/fonts/), all OFL), registered in `chaos.yaml`,
+fingerprinted, and fetched the first time it is chosen. The list reaches the TypeScript at
+build time through `js.Build`'s `@params`, so the page HTML carries none of it; a skin
+missing a field or a file fails the build.
 
 **⌘K palette + the oracle.** One soft dialog ([assets/js/palette.ts](assets/js/palette.ts)):
 fuzzy keyword search over the build-time [/searchindex.json](layouts/home.searchindex.json)
@@ -77,26 +80,57 @@ then set `oracleEndpoint = "https://oracle.pranayrs.workers.dev"` in
 [hugo.toml](hugo.toml) and rebuild. Until then the chat shows a polite offline notice.
 Deploy notes, limits, and the research behind the choice (why duck.ai is a dead end): [workers/oracle/README.md](workers/oracle/README.md).
 
-**Live status board.** The homepage workloads are real:
-[scripts/update_now.py](scripts/update_now.py) reads [data/ci.toml](data/ci.toml), asks
-the GitHub API for each repo's head commit, push time, and Actions conclusion, and writes
-[data/now.json](data/now.json) — absolute facts only; "3d ago" is rendered by Hugo at
-build time ([rel-time.html](layouts/_partials/rel-time.html)). CI failure → `degraded`;
-a failed probe keeps the previous row flagged *(last known)* instead of blanking it.
+**Live status board.** The homepage board is built from Orpheus's public snapshot, which
+Hugo fetches at build time ([status-data.html](layouts/_partials/status-data.html); the
+address is `[params.orpheus]` in [hugo.toml](hugo.toml), no token). Orpheus probes each
+service every 5 minutes and reads each repository every 6 hours. When it gives nothing
+usable, the build uses the copy the site last published (`/status.json`), then the sample
+in [data/status.fallback.json](data/status.fallback.json), drawn as "status unknown"; a
+failed fetch never fails the build, but a `schemaVersion` other than 1 does. A snapshot
+from Orpheus or the deployed copy is published unchanged at `/status.json`; the sample
+never is. A snapshot older than two of its slots (12 hours at Orpheus's 6-hour slots) is
+drawn as "status unknown" too. The same snapshot writes the status lines in `/llms.txt`
+and `/llms-full.txt`, with absolute dates; "3d ago" on the board is rendered at build time
+([rel-time.html](layouts/_partials/rel-time.html)).
 
-How it stays fresh — there are no push hooks by default, it's polling:
+The Belladonna skin's guest row comes from Orpheus as well
+(`/v1/public/status/belladonna`,
+[status-guest-data.html](layouts/_partials/status-guest-data.html)), only when that
+document is fresh at build time. It is built into one fingerprinted fragment under
+`/status/` that `chaos.ts` fetches with the skin, and appears nowhere else: not in the
+page, the search index, the files for AI agents or `/status.json`.
+
+Between builds the front page brings the board's numbers up to date itself
+([assets/js/status-live.ts](assets/js/status-live.ts), 4 KB gzipped, loaded on the front
+page only). Once the page is idle it fetches the snapshot again, then at most once a
+minute while the tab is visible and never while it is hidden. It applies a document only
+if the answer is a 200 that parses, has `schemaVersion` 1 and a newer `generatedAt`;
+anything else (an error, no answer within 20 s, an older document) leaves the board as it
+is. It sends no cookie and no referrer. It updates what already has a place on the
+board, matched by name: statuses and their words, latencies, the history strips and their
+summaries, "last known" times, each project's roll-up, the headline and the tally's status
+words (the counts before them are `chaos.ts`'s, and "N builds failing" stays as built), the
+"checked" line, and the "status unknown" state, judged by the visitor's clock. While the
+Belladonna skin is on it does the same for the guest row; it never fetches the guest
+document otherwise. Which projects and services exist, repository facts, drift, releases,
+percentiles and the files for AI agents wait for the next build. Its words come from Hugo
+([status-words.html](layouts/_partials/status-words.html), handed over through `@params`).
+Its checks, against Hugo's own builds in Chromium, Firefox and WebKit, are in
+[tests/status-live](tests/status-live/README.md) (Node and Playwright, installed outside
+the repository).
+
+How the built page stays fresh:
 
 | trigger | when |
 |---|---|
-| `schedule` | every 6h — re-polls the API, redeploys |
-| `repository_dispatch` | instantly, if a project repo installs [docs/notify-portfolio.yml](docs/notify-portfolio.yml) (needs one fine-grained PAT) |
+| `schedule` | every 6h — rebuilds from Orpheus's latest snapshot, redeploys |
+| `repository_dispatch` | at once, if a project repo installs [docs/notify-portfolio.yml](docs/notify-portfolio.yml) (needs one fine-grained PAT); the push itself shows once Orpheus has read the repo |
 | `push` / `workflow_dispatch` | you |
 
 The gotcha that froze the board in Aug 2026: **GitHub auto-disables `schedule` triggers
-after 60 days with no commits to the repo.** The workflow now commits `data/now.json` back
-whenever it changes (real activity) and adds an empty keepalive commit after 45 idle days,
-so the schedule can't lapse. Those bot commits are expected — `git pull` before you edit.
-If it ever shows `disabled_inactivity` again: `gh workflow enable deploy`.
+after 60 days with no commits to the repo.** The workflow adds an empty keepalive commit
+after 45 idle days, so the schedule can't lapse. That bot commit is expected — `git pull`
+before you edit. If it ever shows `disabled_inactivity` again: `gh workflow enable deploy`.
 
 **Share cards.** Every page gets its own 1200×630 `og:image`, rendered at build time by
 [og-card.html](layouts/_partials/og-card.html) from pure Hugo image filters — the page's
@@ -112,14 +146,14 @@ optional, both picked up automatically at build.
 
 | What | Where |
 |---|---|
-| status board rows | [data/ci.toml](data/ci.toml) — `data/now.json` is generated, don't edit it |
+| status board rows | Orpheus's config, not this repo; the fallback sample is [data/status.fallback.json](data/status.fallback.json) (Orpheus's own all-up sample, not hand-edited) |
 | CV (page + corpus) | [data/cv.yaml](data/cv.yaml) — keep `static/cv/pranay-mundra-cv.pdf` in sync |
 | projects | one markdown file each in [content/projects/](content/projects/); front matter takes `stack`, `metrics`, `links.github` / `links.live` / `links.note`, `connector`, and `status` (shown as a chip, e.g. `in progress`); `mark: {svg, href, title}` puts a linked logo from `assets/` in the page header (it spins on hover) |
 | about / contact | [content/about.md](content/about.md), [content/contact.md](content/contact.md) |
 | tagline, links, default background | [hugo.toml](hugo.toml) |
 | AI-agent depth notes (llms-full.txt) | [data/llm_extra.yaml](data/llm_extra.yaml) |
 | agent profile — the bullets in /llms.txt | [data/profile.yaml](data/profile.yaml) |
-| chaos-mode fonts, color hijacks and skins | [data/chaos.yaml](data/chaos.yaml); skin styles in [assets/css/skins/](assets/css/skins/) |
+| theme-button skins (weight, stylesheet, fonts, title card, guest row) | [data/chaos.yaml](data/chaos.yaml); skin styles in [assets/css/skins/](assets/css/skins/) |
 | styles | one file per component in [assets/css/components/](assets/css/components/); [assets/css/main.css](assets/css/main.css) is the ordered `@import` index. New UI starts from the five primitives in [primitives.css](assets/css/components/primitives.css) (`label`, `tile`, `chip`, `btn`, `steps`) and the scales in `tokens.css` (`--radius-*`, `--tint-*`, `--dur*`) |
 | a step list in a writeup | the `{{</* steps "title" */>}}` shortcode ([layouts/_shortcodes/steps.html](layouts/_shortcodes/steps.html)): a markdown list per lane, bold term first |
 
@@ -136,10 +170,11 @@ directory `public`, env var `HUGO_VERSION=0.166.0`.
 ## Performance posture
 
 Mobile Lighthouse: 100 performance / 100 accessibility on every main page, LCP 1.2–1.9s,
-~320–410KB per page. Zero JS until a visitor flips the breaker or opens the palette (tiny
-inline loaders gate the dynamic imports). One stylesheet (17 component files bundled and
-minified by Hugo's built-in `css.Build`, no npm; chaos skins fetch their own CSS and fonts
-only when rolled), one self-hosted display font
+~320–410KB per page (Dec 2026, with the status board). No JS runs until a visitor presses
+"fail over" or opens the palette (tiny inline loaders gate the dynamic imports), except
+the front page's board refresh above, a module that starts at idle. One stylesheet (18
+component files bundled and minified by Hugo's built-in `css.Build`, no npm; chaos skins
+fetch their own CSS and fonts only when rolled), one self-hosted display font
 (Departure Mono, 22KB woff2, OFL). The background is webp at 1280/1920w, q60, and is
 deliberately **not** preloaded and fetched at `fetchpriority=low`: Chrome excludes
 full-viewport images from LCP, so a high-priority background only starves the CSS and font

@@ -21,6 +21,21 @@ disableKinds = ["taxonomy", "term"]
   location = "San Francisco, CA"
   description = "Pranay Mundra — distributed systems engineer. Fault injection, tracing & observability, SDK design."
 
+# Orpheus, the status service the homepage board is built from (layouts/_partials/status-data.html).
+# Public endpoints, no token: GET <base>/v1/public/status and <base>/v1/public/status/belladonna.
+# An empty base skips Orpheus. deployed is the snapshot this site last published (/status.json),
+# the fallback when Orpheus gives nothing usable; it is its own param, not derived from baseURL,
+# because the Lighthouse job builds with baseURL http://localhost/.
+[params.orpheus]
+  base = "https://orpheus-live.fly.dev"
+  deployed = "https://pronei.github.io/status.json"
+
+# resources.GetRemote's cache (the status snapshot). Hugo 0.166 keeps fetched files forever by
+# default (maxAge -1) and reuses them across builds. Orpheus sends max-age=60: no copy may be
+# reused for longer than that.
+[caches.getresource]
+  maxAge = "60s"
+
 [outputs]
   home = ["html", "llms", "corpus", "searchindex"]
 

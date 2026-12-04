@@ -1,0 +1,77 @@
+{{- /* The status board as text, for the files for AI agents: home.llms.txt ("Currently") and
+     home.corpus.txt ("CURRENT WORKLOADS"). Same snapshot and same rules as the board
+     (status-data.html, status-state.html, status-rollup.html, status-build.html), but with
+     absolute dates (YYYY-MM-DD): these files are read long after the build. Called with the
+     page; returns (dict "head" <the heading's parenthesis> "body" <the lines, no final newline>).
+
+     head: "Orpheus's status snapshot, generated 2026-12-02 14:15 UTC" (its generatedAt), or, when
+     the build fell back to the repository's sample, "no report from Orpheus at build time".
+
+     body, one line per project in the snapshot's order:
+       with services: the roll-up, every service, the build, and "shipped" (the project's own):
+         - caltrip (train trips across California): 1 of 2 services down — web operational, live down; build failing; shipped 2026-12-01
+         - grepthink2 (course team platform): all 2 services operational — frontend, backend; build passing; shipped 2026-11-19
+         - slug-mcp (campus MCP server): 1 service operational — mcp server; build passing; shipped 2026-11-18
+         "K of N services S" is the board's "K of N S" (status-rollup.html). With one service, or
+         none down or degraded but not all operational: "1 service <word>", "status <word>".
+         After a service's status: "(last known)" when it is stale, "(noisy errors)" for the
+         board's noisy mark (a noisy service is still operational).
+       a library: "- manteion (experiment oracle): library; build passing; pushed 2026-11-15";
+         before Orpheus has read its repository: "library; repository not read yet".
+     An absent gloss, repo (no build), shippedAt or pushedAt, or a time that does not parse,
+     leaves its part out. Above the lines, in the board's "everything unknown" state:
+     "status unknown since <generatedAt> UTC; last known:", and the lines give the snapshot's
+     own, last known, statuses; for the sample: "status unknown; the lines below are sample
+     data, not a real report:". No projects: one line, "Orpheus reports no projects."
+     The guest row is never here: the main snapshot never holds it. */ -}}
+{{- $data := partialCached "status-data.html" . -}}
+{{- $st := partialCached "status-state.html" $data -}}
+{{- $ps := $data.d.projects -}}
+{{- $head := printf "Orpheus's status snapshot, generated %s UTC" $st.checked -}}
+{{- if $st.sample }}{{ $head = "no report from Orpheus at build time" }}{{ end -}}
+{{- $lines := slice -}}
+{{- if not $ps -}}
+  {{- $lines = $lines | append "Orpheus reports no projects." -}}
+{{- else if $st.sample -}}
+  {{- $lines = $lines | append "status unknown; the lines below are sample data, not a real report:" -}}
+{{- else if $st.unknown -}}
+  {{- $lines = $lines | append (printf "status unknown since %s UTC; last known:" $st.checked) -}}
+{{- end -}}
+{{- range $p := $ps -}}
+  {{- $parts := slice -}}
+  {{- with $p.services -}}
+    {{- $r := partial "status-rollup.html" $p -}}
+    {{- $word := $r.word | default "unknown" -}}
+    {{- $allUp := true -}}{{- range . }}{{ if ne .status "operational" }}{{ $allUp = false }}{{ end }}{{ end -}}
+    {{- $lead := cond (eq $r.n 1) (printf "1 service %s" $word) (printf "status %s" $word) -}}
+    {{- if and (gt $r.count 0) (gt $r.n 1) -}}
+      {{- $lead = printf "%d of %d services %s" $r.count $r.n $r.state -}}
+    {{- else if $allUp -}}
+      {{- $lead = cond (eq $r.n 1) "1 service operational" (printf "all %d services operational" $r.n) -}}
+    {{- end -}}
+    {{- $each := slice -}}
+    {{- range . -}}
+      {{- $s := .name -}}
+      {{- if not $allUp }}{{ $s = printf "%s %s" $s (.status | default "unknown") }}{{ end -}}
+      {{- $notes := slice -}}
+      {{- if .stale }}{{ $notes = $notes | append "last known" }}{{ end -}}
+      {{- if eq (default "" .errors) "noisy" }}{{ $notes = $notes | append "noisy errors" }}{{ end -}}
+      {{- with $notes }}{{ $s = printf "%s (%s)" $s (delimit . ", ") }}{{ end -}}
+      {{- $each = $each | append $s -}}
+    {{- end -}}
+    {{- $parts = $parts | append (printf "%s — %s" $lead (delimit $each ", ")) -}}
+    {{- with $p.repo }}{{ $parts = $parts | append (partial "status-build.html" .).word }}{{ end -}}
+    {{- with $p.shippedAt }}{{ with try (time .) }}{{ if not .Err }}{{ $parts = $parts | append (printf "shipped %s" (.Value.UTC.Format "2006-01-02")) }}{{ end }}{{ end }}{{ end -}}
+  {{- else -}}
+    {{- $parts = $parts | append "library" -}}
+    {{- with $p.repo -}}
+      {{- $parts = $parts | append (partial "status-build.html" .).word -}}
+      {{- with .pushedAt }}{{ with try (time .) }}{{ if not .Err }}{{ $parts = $parts | append (printf "pushed %s" (.Value.UTC.Format "2006-01-02")) }}{{ end }}{{ end }}{{ end -}}
+    {{- else -}}
+      {{- $parts = $parts | append "repository not read yet" -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $name := $p.name -}}{{- with $p.gloss }}{{ $name = printf "%s (%s)" $name . }}{{ end -}}
+  {{- $lines = $lines | append (printf "- %s: %s" $name (delimit $parts "; ")) -}}
+{{- end -}}
+{{- return dict "head" $head "body" (delimit $lines "\n") -}}

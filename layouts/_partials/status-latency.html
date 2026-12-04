@@ -1,0 +1,7 @@
+{{- /* A figure and a unit, no gauge. No answer to the last check: a dash, and words for screen readers. */ -}}
+{{- $w := (partialCached "status-words.html" "words").lat -}}
+{{- with .latencyMs -}}
+<span class="lat">{{ . }}<span class="u">{{ $w.unit }}</span></span>
+{{- else -}}
+<span class="lat"><span aria-hidden="true">{{ $w.dash }}</span><span class="vh">{{ $w.none }}</span></span>
+{{- end -}}

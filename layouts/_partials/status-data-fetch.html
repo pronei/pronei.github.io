@@ -1,0 +1,32 @@
+{{- /* Fetch one of Orpheus's public documents and judge it (status-data-check.html). Called by
+     status-data.html and status-guest-data.html with (dict "url" URL "key" "projects"|"project"
+     "from" SOURCE), where SOURCE names the source in messages. Returns
+       (dict "doc" <the parsed document, or false> "res" <the fetched resource, or false>
+             "why" <why the document is not usable, or "">).
+     Usable: the request succeeded (no error, not a 404), the body parses, and the check passes.
+
+     A failed fetch is a value, never a warning or an error: the build runs with
+     --panicOnWarning and must not stop because Orpheus or the deployed copy does not answer.
+     Hugo itself retries a 408, 429, 500, 502, 503 or 504 (honouring Retry-After) for up to
+     the site's timeout, 60 s, before it gives up: an Orpheus 503 costs the build about 30 s. */ -}}
+{{- $url := .url -}}{{- $key := .key -}}{{- $from := .from -}}
+{{- $doc := false -}}{{- $res := false -}}{{- $why := "" -}}
+{{- with try (resources.GetRemote $url) -}}
+  {{- if .Err -}}
+    {{- $why = replaceRE `^.*error calling GetRemote: ` "fetch failed: " (printf "%s" .Err) -}}
+  {{- else if not .Value -}}
+    {{- $why = "404" -}}
+  {{- else -}}
+    {{- $r := .Value -}}
+    {{- with try (transform.Unmarshal $r.Content) -}}
+      {{- if .Err -}}
+        {{- $why = "the body does not parse" -}}
+      {{- else -}}
+        {{- $d := .Value -}}
+        {{- $why = partial "status-data-check.html" (dict "doc" $d "key" $key "from" (printf "the %s document at %s" $from $url)) -}}
+        {{- if not $why }}{{ $doc = $d }}{{ $res = $r }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "doc" $doc "res" $res "why" $why -}}

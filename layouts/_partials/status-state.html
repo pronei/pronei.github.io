@@ -1,0 +1,30 @@
+{{- /* The board's state, decided once for every reader of the snapshot: the board
+     (status-board.html) and the files for AI agents (status-ai.html). Called through
+     partialCached with status-data.html's dict, so every reader sees the same answer:
+       {{ $st := partialCached "status-state.html" (partialCached "status-data.html" .) }}
+     Returns (dict
+       "rate"    the probe rate and
+       "slot"    the slot length, in seconds. Orpheus sends both as whole seconds. Absent, not
+                 a number, or not above zero, each reads as today's (a probe every 5 min, one
+                 mark per 6 h) rather than stop the build.
+       "defaults" those two defaults, (dict "rate" 300 "slot" 21600), for the browser script,
+                 which judges a fetched snapshot's slotSeconds the same way
+       "checked" generatedAt as "2006-01-02 15:04", UTC (status-words.html's checkedAt)
+       "sample"  the build fell back to the repository's sample
+       "unknown" "everything unknown", which has three ways in: no service has a status; the
+                 snapshot's generatedAt is older than two slots (2 × slotSeconds) at build time,
+                 by Hugo's clock; or the build fell back to the sample. A snapshot with no
+                 projects is never in it.) */ -}}
+{{- $d := .d -}}
+{{- $ps := $d.projects -}}
+{{- $defaults := dict "rate" 300 "slot" 21600 -}}
+{{- $rate := $defaults.rate -}}{{- $slot := $defaults.slot -}}
+{{- with try (int ($d.probeIntervalSeconds | default 0)) }}{{ if not .Err }}{{ if gt .Value 0 }}{{ $rate = .Value }}{{ end }}{{ end }}{{ end -}}
+{{- with try (int ($d.slotSeconds | default 0)) }}{{ if not .Err }}{{ if gt .Value 0 }}{{ $slot = .Value }}{{ end }}{{ end }}{{ end -}}
+{{- $nSvc := 0 -}}{{- $nUnk := 0 -}}
+{{- range $ps }}{{ range .services }}{{ $nSvc = add $nSvc 1 }}{{ if eq .status "unknown" }}{{ $nUnk = add $nUnk 1 }}{{ end }}{{ end }}{{ end -}}
+{{- $at := time $d.generatedAt -}}
+{{- $sample := eq .source "sample" -}}
+{{- $old := gt (now.Sub $at).Seconds (float (mul 2 $slot)) -}}
+{{- $unknown := and (gt (len $ps) 0) (or (and (gt $nSvc 0) (eq $nUnk $nSvc)) $old $sample) -}}
+{{- return dict "rate" $rate "slot" $slot "defaults" $defaults "checked" ($at.UTC.Format (partialCached "status-words.html" "words").checkedAt) "sample" $sample "unknown" $unknown -}}

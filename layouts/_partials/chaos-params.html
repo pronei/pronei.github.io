@@ -1,30 +1,14 @@
 {{- /* Build-time data for assets/js/chaos.ts, injected as js.Build "@params" (types in
-     assets/js/params.d.ts). Validates data/chaos.yaml so a malformed preset or skin fails the build
-     instead of silently breaking the breaker at runtime. */ -}}
+     assets/js/params.d.ts). Validates data/chaos.yaml so a malformed skin fails the build
+     instead of silently breaking the theme button at runtime. */ -}}
 {{- $c := hugo.Data.chaos -}}
-{{- $colorVars := slice "--c-accent" "--c-accent-text" "--c-accent-ink" "--c-tint" "--ink" "--ink-mute" "--ink-dim" -}}
-{{- range $c.fonts -}}
-  {{- if not (and .name .display .body) -}}
-    {{- errorf "data/chaos.yaml: font %v needs name, display and body" . -}}
-  {{- end -}}
-{{- end -}}
-{{- range $c.colors -}}
-  {{- $preset := . -}}
-  {{- range $colorVars -}}
-    {{- if not (index $preset.vars .) -}}
-      {{- errorf "data/chaos.yaml: color preset %q is missing %s" $preset.name . -}}
-    {{- end -}}
-  {{- end -}}
-{{- end -}}
 {{- /* skins: build each stylesheet and fingerprint each font; chaos.ts fetches them on demand */ -}}
 {{- $skins := slice -}}
-{{- $chance := 0.0 -}}
 {{- range $c.skins -}}
   {{- $skin := . -}}
   {{- if not (and .name .stylesheet .chance) -}}
     {{- errorf "data/chaos.yaml: skin %v needs name, stylesheet and chance" . -}}
   {{- end -}}
-  {{- $chance = add $chance .chance -}}
   {{- $css := resources.Get .stylesheet -}}
   {{- if not $css -}}
     {{- errorf "data/chaos.yaml: skin %q: stylesheet %q not found under assets/" .name .stylesheet -}}
@@ -40,20 +24,27 @@
       {{- errorf "data/chaos.yaml: skin %q: font %q not found under assets/" $skin.name $face.file -}}
     {{- end -}}
   {{- end -}}
+  {{- /* guest: a template under assets/ rendered into an HTML fragment (the skin's entry on the
+       status board, Belladonna's) with the skin's guest document from Orpheus as its context
+       (status-guest-data.html). No usable, fresh document: no fragment, guest stays "" and
+       chaos.ts adds no row. */ -}}
+  {{- $guest := "" -}}
+  {{- with .guest -}}
+    {{- with resources.Get . -}}
+      {{- $tpl := . -}}
+      {{- with partialCached "status-guest-data.html" $skin.name $skin.name -}}
+        {{- $guest = ($tpl | resources.ExecuteAsTemplate (printf "status/%s.html" $skin.name) . | fingerprint).RelPermalink -}}
+      {{- end -}}
+    {{- else -}}
+      {{- errorf "data/chaos.yaml: skin %q: guest template %q not found under assets/" $skin.name . -}}
+    {{- end -}}
+  {{- end -}}
   {{- $skins = $skins | append (dict
         "name" .name "chance" .chance "fonts" $faces
         "css" ($css | css.Build (dict "minify" true) | fingerprint).RelPermalink
-        "title" (default "" .title) "slate" (default "" .slate)) -}}
+        "title" (default "" .title) "slate" (default "" .slate) "guest" $guest) -}}
 {{- end -}}
-{{- if gt $chance 1.0 -}}
-  {{- errorf "data/chaos.yaml: skin chances add up to %v; they must leave room for ordinary rolls (≤ 1)" $chance -}}
+{{- if lt (len $skins) 2 -}}
+  {{- errorf "data/chaos.yaml: the theme button needs at least two skins to move between" -}}
 {{- end -}}
-{{- /* every processed background + its palette, so chaos can swap backgrounds client-side */ -}}
-{{- $bgs := slice -}}
-{{- range $name, $pal := hugo.Data.palettes -}}
-  {{- with resources.Get (printf "backgrounds/%s" $name) -}}
-    {{- $w := (partial "bg-images.html" .).w1920 -}}
-    {{- $bgs = $bgs | append (merge (dict "name" $name "url" $w.RelPermalink) $pal) -}}
-  {{- end -}}
-{{- end -}}
-{{- return dict "fonts" $c.fonts "colors" $c.colors "skins" $skins "backgrounds" $bgs -}}
+{{- return dict "skins" $skins -}}

@@ -1,0 +1,86 @@
+# Checks for the status board's refresh in the browser
+
+`assets/js/status-live.ts` brings the front page's status board up to date from Orpheus between
+builds. These checks build the site with Hugo against a fake Orpheus, serve each build from its
+own local origin, and drive it with Playwright. Nothing is installed into the repository, and
+every build goes to a scratch directory (`$STATUS_LIVE_TMP`, else the system's temp directory).
+
+## Running them
+
+You need Hugo 0.166.0 extended, Node 20 or later, and Playwright's client (`playwright-core`)
+with its browsers. Each Playwright version drives the browser builds it was released with, so
+install the client outside the repository at a version whose builds are the ones installed on
+your machine, and point `NODE_PATH` at it. To see the builds a version wants, run
+`npx -y playwright-core@<version> install --dry-run`: for each browser it prints the folder it
+looks in, named after the build (`chromium-<build>`, `firefox-<build>`, `webkit-<build>`); the
+browsers whose folders exist are installed for that version. With none that match, install the
+ones a version wants with `npx -y playwright-core@<version> install chromium firefox webkit`.
+One version may serve all three browsers, or each browser its own.
+
+For example, where these checks were written the installed Chromium matched 1.65.2 and the
+installed Firefox and WebKit matched 1.64.1:
+
+```sh
+npm install --prefix ~/.cache/pw165 playwright-core@1.65.2
+npm install --prefix ~/.cache/pw164 playwright-core@1.64.1
+
+HUGO=/path/to/hugo-0.166.0 NODE_PATH=~/.cache/pw165/node_modules node tests/status-live/run.cjs
+HUGO=/path/to/hugo-0.166.0 NODE_PATH=~/.cache/pw164/node_modules node tests/status-live/run.cjs --browser firefox
+HUGO=/path/to/hugo-0.166.0 NODE_PATH=~/.cache/pw164/node_modules node tests/status-live/run.cjs --browser webkit --checks 1,2
+```
+
+`--browser` is `chromium` (the default), `firefox` or `webkit`; `--checks` picks among 1 to 5.
+A run takes about 20 seconds. It prints one line per check and exits with 1 if any fails.
+
+Hugo 0.166 refuses to fetch from localhost. Each run writes a one-line override that allows it
+(`[security.http] urls`) to its scratch directory and passes it with `--config`; the
+repository's own configuration never allows it.
+
+## What they check
+
+All builds and pages run at the same fixed clock (`hugo --clock`, Playwright's `page.clock`),
+half an hour after the samples' `generatedAt`. The fixtures are Orpheus's samples, copied from
+the design folder's `samples/`. A board is compared as its DOM, one line per node, attributes
+sorted, the `<details>` `open` attribute left out (the visitor's, never the script's), and any
+difference is printed.
+
+1. **Equivalence.** A page built from one sample, after the script applies another sample
+   dated five minutes later, against two builds of Hugo's: (a) the applied sample itself, in
+   every part the script owns (`lib.cjs`'s `NOT_OWNED` lists the parts left out: percentiles,
+   "shipped", drift, repository facts, build chips); (b) the page's own document with the
+   script's fields taken from the applied one (`lib.cjs`'s `merged` and `OWNED`), the whole
+   board, which also shows that nothing the script does not own has moved. Cases: each of the
+   five samples, a silent service days old, a page built from the repository's sample (the
+   "everything unknown" state) taken out by a fresh document, and a document that lacks a
+   project and a service the page has and has others the page lacks.
+2. **Byte for byte.** A 503 with Retry-After, a 404, a dead port, an older document, an equal
+   `generatedAt`, `schemaVersion: 2`, a body that does not parse, and a document with no
+   projects on a board with rows: after the script's first attempt the board's `outerHTML`
+   equals the one parsed before it ran. Two attempts that fail other than by their answer, an
+   answer that never comes (the script gives up after 20 s) and a throw in the script after
+   its answer is read, leave it so too, and the next attempt, a minute later, still applies a
+   document. Without `AbortSignal.timeout` (Safari before 16) a document still applies. On an
+   empty board, a document with projects changes nothing, and a newer empty one moves the
+   "checked" line only, as Hugo would draw it.
+3. **The visitor's clock.** A fresh build viewed 13 and 30 hours later with every fetch
+   failing equals Hugo's build at that clock ("everything unknown", its notice, "last known"
+   times with their date after a day); then a newer document that is still old is drawn in that
+   state, and a fresh one takes the board out of it. After a document that lacks a project and
+   a service the page has, 13 hours on with every fetch failing, those rows read unknown with
+   the rest (= Hugo's build of check 1's merged document at that clock), and a fresh document
+   that still lacks them gives them back the look they had before, here the build's. Relative
+   times ("shipped 3d ago") are the page's build's, so these compare the parts the script owns.
+4. **JavaScript off, cadence, guest row.** Without JavaScript the board is complete and equals
+   Hugo's. Attempts: one at idle after load, none again before 60 s, none while the tab is
+   hidden, one at once when it shows again after 60 s or more, a 20 s timeout asked for each,
+   and no header of the script's own: no Referer, and no Cookie although the jar has one for
+   Orpheus's host (a request with credentials, the control, carries it). The guest document is
+   never fetched without the Belladonna skin or after it is turned off; with the skin on, a
+   newer guest document turns the guest row into Hugo's fragment for that document.
+5. **Skins.** In the default look and the four skins, the board the script drew and Hugo's
+   build of the same document are pixel for pixel the same (screenshots with reduced motion,
+   which stops the board's animations), and the only requests the script adds are the script
+   itself and Orpheus's document: no font.
+
+The files: `run.cjs` (the checks), `lib.cjs` (the fake Orpheus, the static server, the Hugo
+build, the comparison) and `fixtures/` (the samples).

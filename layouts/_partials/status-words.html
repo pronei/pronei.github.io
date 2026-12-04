@@ -1,0 +1,45 @@
+{{- /* The status board's words that the browser script (assets/js/status-live.ts) writes too, in
+     one place: the templates read them here, and status-live-params.html hands the same dict to
+     the script, so no word is written twice. Called anywhere with
+       {{ $w := partialCached "status-words.html" "words" }}
+     "%d" and "%s" are filled in order: by printf here, by the script's own fill there. The time
+     layouts are Go's (2006 01 02 15 04, always UTC); the script reads those five fields only.
+     The board's other words (the notice for the sample and for an empty board, the cadence, the
+     repository facts, drift) are not here: the script never writes them.
+
+     state    the headline, by its class: ok, down, degraded, unknown
+     tally    the header's bits after the counts; build/builds name the failing ones; known is
+              the bit in the "everything unknown" state; sep joins the bits
+     since    the notice in that state, with the snapshot's generatedAt ("checkedAt" layout)
+     checked  the foot's "checked … UTC" line
+     rollup   a project's word when K of its N services are down or degraded
+     lastKnown, missed, missedAt   a stale service's marks: "last known" by its word, and its
+              sub-row's "orpheus did not probe · last known <time>"
+     lkTime, lkDate   that time while under a day old, and from a day on: one unbreakable unit,
+              plain hyphens each between WORD JOINERs (U+2060, "\u2060") and NO-BREAK SPACEs
+              (U+00A0, "\u00a0"), written as escapes so they can be seen here
+              (status-last-known.html says why)
+     errors   the hidden label before a service's errors value
+     lat      a latency figure's unit, and the dash and words for no response (status-latency.html)
+     strip    the sub-row strip's label and its counts (status-strip.html)
+     sum      the strip's summary line and its counts (status-strip-sum.html)
+     slow     what "slow" means, from slowMs (status-slow.html): milliseconds under a second,
+              else seconds to a tenth; a NO-BREAK SPACE ("\u00a0") joins the figure to its unit */ -}}
+{{- return dict
+  "state" (dict "ok" "all systems operational" "down" "partial outage" "degraded" "degraded performance" "unknown" "status unknown")
+  "tally" (dict "down" "%d down" "degraded" "%d degraded" "up" "all up" "noisy" "%d noisy" "failing" "%d %s failing" "build" "build" "builds" "builds" "known" "last known" "sep" " · ")
+  "since" "orpheus has not reported since %s UTC · everything below is the last known state"
+  "checked" "checked %s UTC"
+  "checkedAt" "2006-01-02 15:04"
+  "rollup" "%d of %d %s"
+  "lastKnown" "last known"
+  "missed" "orpheus did not probe"
+  "missedAt" " · last known %s"
+  "lkTime" "15:04 UTC"
+  "lkDate" "2006\u2060-\u206001\u2060-\u206002\u00a015:04\u00a0UTC"
+  "errors" "errors "
+  "lat" (dict "unit" "ms" "dash" "—" "none" "no response")
+  "strip" (dict "label" "%d six-hour slots over the last 7 days: %s. Latest slot, still filling: %s." "sep" ", " "ok" "%d ok" "slow" "%d slow" "down" "%d down" "none" "%d with no probe" "yet" "no probe yet")
+  "sum" (dict "all" "%d slots · all ok" "slots" "%d slots" "sep" " · " "ok" "%d ok" "slow" "%d slow" "down" "%d down" "none" "%d no probe")
+  "slow" (dict "p95" "(p95 over %s)" "ms" "%d\u00a0ms" "s" "%d\u00a0s" "tenths" "%d.%d\u00a0s")
+-}}

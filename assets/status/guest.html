@@ -1,0 +1,7 @@
+{{- /* The guest entry (Mxx Belladonna's row while that skin is on) as an HTML fragment, built by
+     Hugo with resources.ExecuteAsTemplate (layouts/_partials/chaos-params.html). Its context is the
+     skin's guest document, which Orpheus serves at <base>/v1/public/status/<skin>
+     (layouts/_partials/status-guest-data.html); with no usable, fresh document no fragment is
+     built. The row has one source of markup: the same partial as every other row. It is never part
+     of the page, the search index or the llms files; chaos.ts fetches it with the skin's stylesheet. */ -}}
+{{- partial "status-project.html" (dict "p" .project "guest" true) -}}

@@ -1,5 +1,7 @@
-{{- /* RFC3339 timestamp -> "today" | "yesterday" | "Nd ago" | "Nmo ago", computed at
-     build time. Keeping this in the template (not in data/now.json) means the data
-     file only changes when a repo really changes. */ -}}
-{{- $days := int (math.Floor (div (now.Sub (time .)).Hours 24)) -}}
-{{- if le $days 0 }}today{{ else if eq $days 1 }}yesterday{{ else if lt $days 30 }}{{ $days }}d ago{{ else }}{{ div $days 30 }}mo ago{{ end -}}
+{{- /* RFC3339 timestamp -> "<1h ago" | "Nh ago" | "yesterday" | "Nd ago" | "Nmo ago", computed at
+     build time: hours under a day, days after. Builds run every 6 h, so minutes would be false
+     precision. Keeping this in the template (not in the data) means Orpheus's snapshot holds
+     plain timestamps, which only change when something really changes. */ -}}
+{{- $hours := (now.Sub (time .)).Hours -}}
+{{- $days := int (math.Floor (div $hours 24)) -}}
+{{- if lt $hours 1 }}&lt;1h ago{{ else if le $days 0 }}{{ int (math.Floor $hours) }}h ago{{ else if eq $days 1 }}yesterday{{ else if lt $days 30 }}{{ $days }}d ago{{ else }}{{ div $days 30 }}mo ago{{ end -}}

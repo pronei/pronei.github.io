@@ -1,0 +1,40 @@
+{{- /* The guest document for one skin of the theme button: Orpheus's
+     GET <base>/v1/public/status/<skin>, { schemaVersion, generatedAt, slotSeconds, project }.
+     Called with partialCached, the skin's name as context and as variant, by
+     layouts/_partials/chaos-params.html (the guest fragment) and status-live-params.html (the
+     browser refresh's guest entry), so both read the same document:
+       {{ partialCached "status-guest-data.html" "belladonna" "belladonna" }}
+     Returns the document, or nil when there is no guest row to draw: an empty base, a 404, any
+     failed fetch, a body that is not usable (status-data-check.html: it does not parse, or has
+     no project with a name, or no generatedAt that parses), a slotSeconds that is not a
+     number above zero, or a generatedAt older than two of the document's own slots
+     (2 × slotSeconds) at build time. No fallback and no warning;
+     the reason is logged at info level (hugo --logLevel info) through debug.Timer's names, as in
+     status-data.html. A schemaVersion other than 1 stops the build.
+     The document is never published as a site file: the guest fragment built from it is enough. */ -}}
+{{- $skin := . -}}
+{{- $doc := false -}}
+{{- $o := site.Params.orpheus | default dict -}}
+{{- with $o.base -}}
+  {{- $url := printf "%s/v1/public/status/%s" (strings.TrimSuffix "/" .) $skin -}}
+  {{- $got := partial "status-data-fetch.html" (dict "url" $url "key" "project" "from" (printf "%s guest" $skin)) -}}
+  {{- with $got.doc -}}
+    {{- /* a slotSeconds that is not a number reads as none: the document cannot be judged */ -}}
+    {{- $slot := 0 -}}
+    {{- with try (int (.slotSeconds | default 0)) }}{{ if not .Err }}{{ $slot = .Value }}{{ end }}{{ end -}}
+    {{- $at := try (time .generatedAt) -}}
+    {{- if or $at.Err (le $slot 0) -}}
+      {{- (debug.Timer (printf "status: no %s guest row: %s has no generatedAt or slotSeconds to judge its age by" $skin $url)).Stop -}}
+    {{- else if gt (now.Sub $at.Value).Seconds (float (mul 2 $slot)) -}}
+      {{- (debug.Timer (printf "status: no %s guest row: %s was generated at %s, more than two slots ago" $skin $url .generatedAt)).Stop -}}
+    {{- else -}}
+      {{- $doc = . -}}
+      {{- (debug.Timer (printf "status: %s guest row from %s, generated at %s" $skin $url .generatedAt)).Stop -}}
+    {{- end -}}
+  {{- else -}}
+    {{- (debug.Timer (printf "status: no %s guest row: nothing usable from %s: %s" $skin $url $got.why)).Stop -}}
+  {{- end -}}
+{{- else -}}
+  {{- (debug.Timer (printf "status: no %s guest row: params.orpheus.base is empty" $skin)).Stop -}}
+{{- end -}}
+{{- return cond (reflect.IsMap $doc) $doc nil -}}

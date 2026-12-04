@@ -1,21 +1,13 @@
-// Shape of the build-time data Hugo's js.Build injects as "@params"
-// (built in layouts/_partials/chaos-params.html from data/chaos.yaml + data/palettes.yaml;
-// skin stylesheets and fonts arrive as fingerprinted URLs).
+// Shape of the build-time data Hugo's js.Build injects as "@params" into chaos.ts
+// (built in layouts/_partials/chaos-params.html from data/chaos.yaml; skin stylesheets, fonts
+// and the guest fragment arrive as fingerprinted URLs). status-live.ts has its own "@params"
+// (status-live-params.d.ts); tsc merges the two declarations, so each imports only its own name.
 declare module "@params" {
-  export type FontSet = { name: string; display: string; body: string };
-  export type ColorSet = { name: string; light?: boolean; vars: Record<string, string> };
-  export type Bg = {
-    name: string; url: string;
-    accent: string; accentText: string; accentInk: string; tint: string;
-    scrimTop: string; scrimMid: string; scrimBot: string; glassMix: string;
-  };
   export type SkinFont = { family: string; url: string; weight: string; style: string };
   export type Skin = {
     name: string; chance: number; css: string; fonts: SkinFont[];
     title: string; slate: string;
+    guest: string; // URL of an HTML fragment appended to the status board while the skin is on; "" for none
   };
-  export const fonts: FontSet[];
   export const skins: Skin[];
-  export const colors: ColorSet[];
-  export const backgrounds: Bg[];
 }

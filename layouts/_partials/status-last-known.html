@@ -1,0 +1,25 @@
+{{- /* The time in a "last known …" phrase: when Orpheus last probed a stale service, or last read a
+     stale repository. "15:04 UTC" while it is less than a day before the build (Hugo's now);
+     from a day on, "2006-01-02 15:04 UTC", so a probe silent for days does not read as today's.
+     The dated form is one unbreakable unit, so a narrow line wraps before the date and never
+     inside it: the hyphens are plain "-", each with a WORD JOINER (U+2060, "\u2060") on both
+     sides, and NO-BREAK SPACEs (U+00A0, "\u00a0") join the date, the time and "UTC" (both
+     layouts are status-words.html's lkTime and lkDate, written there as escapes).
+     Plain hyphens keep the date findable: the browser's find for "2026-11-25" matches it, which
+     non-breaking hyphens (U+2011) did not in Chromium or WebKit. A script searching the text
+     itself (textContent) sees the joiners. Measured on macOS in Chromium 159, Firefox 157 and
+     WebKit 27.2 (Playwright), five looks at 1280 and 375 px: the date never splits (without
+     the joiners, Chromium and WebKit split it at a hyphen), and the joiners add no width.
+     Called with the RFC 3339 time; returns "" when the time is absent or does not parse (the
+     caller then leaves the time out). */ -}}
+{{- $w := partialCached "status-words.html" "words" -}}
+{{- $out := "" -}}
+{{- with . -}}
+  {{- with try (time .) -}}
+    {{- if not .Err -}}
+      {{- $t := .Value.UTC -}}
+      {{- $out = $t.Format (cond (gt (now.Sub $t).Seconds 86400.0) $w.lkDate $w.lkTime) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

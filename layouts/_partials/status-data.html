@@ -1,0 +1,47 @@
+{{- /* The status snapshot: Orpheus's public document, which the board is built from. Every
+     reader of the snapshot goes through this partial; nothing reads it from data/ directly.
+     Called with partialCached, so it is fetched once per build:
+       {{ $s := partialCached "status-data.html" . }}
+     Returns (dict "d" <the snapshot> "source" "remote" | "deployed" | "sample").
+
+     The sources, each tried only when the one before gave nothing usable
+     (status-data-fetch.html; hugo.toml [params.orpheus]):
+       remote    GET <base>/v1/public/status; an empty base skips it
+       deployed  the copy this site last published as /status.json (param "deployed")
+       sample    data/status.fallback.json, Orpheus's all-up sample, in the repository
+     A failed fetch is never a warning. Which source won, and why the others did not, is logged
+     at info level (hugo --logLevel info) through debug.Timer's names: Hugo 0.166 has no infof.
+     A snapshot from any source with a schemaVersion other than 1 stops the build.
+     A remote or deployed snapshot is published again, byte for byte, as /status.json, so the
+     next build has a copy to fall back on even after a failed fetch; the sample never is.
+     Fetched files stay in Hugo's getresource cache for at most a minute (hugo.toml). */ -}}
+{{- $o := site.Params.orpheus | default dict -}}
+{{- $tries := slice -}}
+{{- with $o.base -}}
+  {{- $tries = $tries | append (dict "source" "remote" "url" (printf "%s/v1/public/status" (strings.TrimSuffix "/" .))) -}}
+{{- end -}}
+{{- with $o.deployed -}}
+  {{- $tries = $tries | append (dict "source" "deployed" "url" .) -}}
+{{- end -}}
+{{- $d := false -}}{{- $source := "sample" -}}{{- $res := false -}}
+{{- range $tries -}}
+  {{- if not $d -}}
+    {{- $got := partial "status-data-fetch.html" (dict "url" .url "key" "projects" "from" .source) -}}
+    {{- if $got.doc -}}
+      {{- $d = $got.doc }}{{ $source = .source }}{{ $res = $got.res -}}
+      {{- (debug.Timer (printf "status: snapshot from %s, %s" .source .url)).Stop -}}
+    {{- else -}}
+      {{- (debug.Timer (printf "status: nothing usable from %s, %s: %s" .source .url $got.why)).Stop -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if $d -}}
+  {{- ($res | resources.Copy "status.json").Publish -}}
+{{- else -}}
+  {{- $d = index hugo.Data "status.fallback" -}}
+  {{- with partial "status-data-check.html" (dict "doc" $d "key" "projects" "from" "data/status.fallback.json") -}}
+    {{- errorf "status: data/status.fallback.json is not a usable snapshot: %s" . -}}
+  {{- end -}}
+  {{- (debug.Timer "status: snapshot from sample, data/status.fallback.json (not published)").Stop -}}
+{{- end -}}
+{{- return dict "d" $d "source" $source -}}

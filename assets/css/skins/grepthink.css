@@ -1,0 +1,315 @@
+/* ─── skin: grepthink ──────────────────────────────────────────────────────
+   A theme takeover: the site wears the GrepThink design system (grepthink2.0/design):
+   flat and calm, a grey canvas, white cards, brand green, Poppins with Fira Code for ids
+   and figures, soft status badges. It is the one light skin: the photo steps back behind
+   an opaque canvas and nothing is glass.
+
+   Loaded on demand by assets/js/chaos.ts (registered in data/chaos.yaml) and scoped to
+   :root.skin-grepthink, so it is inert until that theme rolls. Fonts arrive through the
+   FontFace API from the same registry, so there are no @font-face rules here.
+
+   Two deliberate departures from the design system's tokens, both for contrast:
+   - links use blue-600 (#1B57D6, 6.2:1 on white), not --gt-text-link blue-500 (4.3:1);
+   - green text uses green-700 (#016547), as the system's own eyebrows now do; green-500
+     stays for fills, the header band and marks. */
+
+@media screen {
+  :root.skin-grepthink {
+    /* design-system tokens, verbatim from design/tokens/{colors,typography,spacing}.css */
+    --gt-green-50: #E6F4EF;
+    --gt-green-500: #018156;
+    --gt-green-700: #016547;
+    --gt-blue-50: #EAF1FF;
+    --gt-blue-500: #2771FF;
+    --gt-blue-600: #1B57D6;
+    --gt-blue-700: #1543A8;
+    --gt-gray-0: #FFFFFF;
+    --gt-gray-50: #FAFAFA;
+    --gt-gray-100: #EEEEEE;
+    --gt-gray-200: #E0E0E0;
+    --gt-gray-300: #DADADA;
+    --gt-gray-400: #BDBDBD;
+    --gt-gray-600: #616161;
+    --gt-gray-700: #424242;
+    --gt-gray-800: #303030;
+    --gt-border-control: #858585;
+    --gt-warning-soft: #FEF3C7;
+    --gt-warning-text: #8A5200;
+    --gt-error-soft: #FDECEA;
+    --gt-error-text: #B91C1C;
+    --gt-font-sans: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --gt-font-mono: 'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --gt-shadow-card: 0 0 2.61px rgba(0, 0, 0, 0.25);
+    --gt-shadow-hover: 0 2px 12px rgba(0, 0, 0, 0.1);
+    --gt-shadow-pop: 0 4px 12px rgba(0, 0, 0, 0.15);
+    --gt-shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.3);
+    --gt-focus-ring: 0 0 0 2px var(--gt-gray-0), 0 0 0 4px var(--gt-blue-500);
+    --gt-focus-ring-tight: 0 0 0 2px var(--gt-blue-500);
+
+    /* the site's own variables, re-pointed at the design system */
+    --c-accent: var(--gt-green-500);
+    --c-accent-text: var(--gt-green-700);
+    --c-accent-ink: var(--gt-gray-0);
+    --c-tint: var(--gt-gray-100);
+    --ink: var(--gt-gray-800);
+    --ink-mute: var(--gt-gray-700);
+    --ink-dim: var(--gt-gray-600);
+    --warn: var(--gt-warning-text);
+    --down: var(--gt-error-text);
+    --glass: var(--gt-gray-0);
+    --glass-border: transparent;
+    --hairline: var(--gt-gray-300);
+    --scrim-top: 100%;
+    --scrim-mid: 100%;
+    --scrim-bot: 100%;
+    --font-display: var(--gt-font-sans);
+    --font-body: var(--gt-font-sans);
+    --font-mono: var(--gt-font-mono);
+    --radius-sm: 7px;      /* the deliberately odd 7: never snap it to 8 */
+    --radius-md: 10px;
+    --radius-lg: 10px;
+    --radius-xl: 20px;
+    --radius: 10px;
+    --dur-fast: 0.2s;
+    --dur: 0.2s;
+    --ease: ease;
+    color-scheme: light;
+  }
+
+  :root.skin-grepthink body { line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  :root.skin-grepthink strong, :root.skin-grepthink b { font-weight: 600; }
+
+  /* focus: the always-visible 2px accent-blue ring */
+  :root.skin-grepthink :focus-visible { outline: none; box-shadow: var(--gt-focus-ring); border-radius: 4px; }
+
+  /* links: accent blue is for links, selection and focus only */
+  :where(:root.skin-grepthink) a { color: var(--gt-blue-600); border-bottom-color: transparent; transition: border-color 0.2s ease, color 0.2s ease; }
+  :where(:root.skin-grepthink) a:hover { border-bottom-color: currentColor; }
+
+  /* ── no photography: the canvas is a flat token colour ── */
+  :root.skin-grepthink .bg img { visibility: hidden; }
+
+  /* ── header: the green app bar. The band runs the full width of the page; the row keeps
+        the frame's measure. Items are the sidebar's: white, and a white pill with black text
+        for the current page. Hover darkens to green-700 instead of the sidebar's white-alpha
+        wash, which would take white text on green-500 from 4.9:1 down to 4.1:1. ── */
+  :root.skin-grepthink .top {
+    padding: 0 0 12px; margin-bottom: 4px; color: var(--gt-gray-0);
+    background: var(--gt-green-500); box-shadow: 0 0 0 100vmax var(--gt-green-500); clip-path: inset(-40px -100vmax 0);
+  }
+  :root.skin-grepthink .brand { color: var(--gt-gray-0); font-size: 17px; font-weight: 600; letter-spacing: 0; }
+  :root.skin-grepthink .brand .at { color: var(--gt-gray-0); font-weight: 400; }
+  :root.skin-grepthink .top nav { gap: 4px 6px; font-size: 14px; font-weight: 500; }
+  :root.skin-grepthink .top nav a { padding: 6px 12px; border: none; border-radius: 7px; color: var(--gt-gray-0); transition: background-color 0.2s ease; }
+  :root.skin-grepthink .top nav a:hover { color: var(--gt-gray-0); background: var(--gt-green-700); }
+  :root.skin-grepthink .top nav a[aria-current="page"] { color: #000000; background: var(--gt-gray-0); }
+  :root.skin-grepthink .top :focus-visible { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8); }
+
+  /* buttons: no scale on press, a half-pixel nudge */
+  :root.skin-grepthink .btn { font-weight: 500; border-radius: 7px; transition: background-color 0.2s ease, border-color 0.2s ease; }
+  :root.skin-grepthink .btn:active { transform: translateY(0.5px); }
+  :root.skin-grepthink .btn-ghost { font-size: 13px; padding: 6px 12px; color: var(--gt-gray-800); background: var(--gt-gray-0); border-color: var(--gt-gray-300); }
+  :root.skin-grepthink .btn-ghost:hover { background: var(--gt-gray-50); }
+  :root.skin-grepthink .top .btn-ghost { margin-left: 4px; color: var(--gt-gray-0); background: transparent; border-color: rgba(255, 255, 255, 0.55); }
+  :root.skin-grepthink .top .btn-ghost:hover { background: var(--gt-green-700); }
+  :root.skin-grepthink .breaker[aria-pressed="true"] { color: var(--gt-green-700); background: var(--gt-gray-0); border-color: var(--gt-gray-0); }
+  :root.skin-grepthink .breaker[aria-pressed="true"]:hover { background: var(--gt-green-50); }
+  :root.skin-grepthink .btn-solid { font-size: 14px; padding: 8px 16px; color: var(--gt-gray-0); background: var(--gt-green-500); border-color: var(--gt-green-500); }
+  :root.skin-grepthink .btn-solid:hover { filter: none; background: var(--gt-green-700); border-color: var(--gt-green-700); }
+  :root.skin-grepthink kbd { font-family: var(--gt-font-mono); border-color: var(--gt-gray-300); border-radius: 4px; }
+
+  /* ── display type: Poppins, bold, tight ── */
+  :root.skin-grepthink h1, :root.skin-grepthink .pagetitle { font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+  :root.skin-grepthink .hero h1 { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem); }
+  :root.skin-grepthink .pagetitle { font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2rem); }
+  :root.skin-grepthink .hero h1, :root.skin-grepthink .hero .sub, :root.skin-grepthink .pagetitle { text-shadow: none; }
+  :root.skin-grepthink .sub, :root.skin-grepthink .hero .sub { font-size: 16px; line-height: 1.5; color: var(--gt-gray-700); }
+  :root.skin-grepthink .logo-cycle .logo img { filter: none; }
+  :root.skin-grepthink .portrait { box-shadow: 0 0 0 4px var(--gt-gray-0), 0 0 0 5px var(--gt-gray-300), var(--gt-shadow-hover); }
+  :root.skin-grepthink .page-portrait { border-radius: 10px; box-shadow: var(--gt-shadow-card); }
+
+  /* ── surfaces: white cards on the canvas, the 2.61px signature shadow, nothing frosted ── */
+  :root.skin-grepthink .card { background: var(--gt-gray-0); border: none; border-radius: 10px; box-shadow: var(--gt-shadow-card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+  /* ── primitives ── */
+  :root.skin-grepthink .label { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--gt-gray-600); }
+  :root.skin-grepthink .label-accent, :root.skin-grepthink .steps .label { color: var(--gt-green-700); }
+  :root.skin-grepthink .tile { border-color: var(--gt-gray-300); border-radius: 10px; }
+  :root.skin-grepthink .tile-hover { transition: box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease; }
+  :root.skin-grepthink .tile-hover:hover { transform: none; border-color: var(--gt-gray-400); box-shadow: var(--gt-shadow-hover); }
+  :root.skin-grepthink .tile.tile-hover:hover { background: var(--gt-gray-50); }
+  :root.skin-grepthink .chip { font-size: 10px; font-weight: 500; line-height: 1.6; color: var(--gt-gray-700); background: var(--gt-gray-100); border-color: transparent; border-radius: 7px; padding: 2px 8px; }
+  :root.skin-grepthink .chip-accent { color: var(--gt-green-700); background: var(--gt-green-50); border-color: transparent; }
+  :root.skin-grepthink .steps li + li { border-top-color: var(--gt-gray-200); }
+  :root.skin-grepthink .steps strong { font-weight: 600; }
+
+  /* ── the status board: a white card of soft badges, after the scrum board's task cards ──
+     Same markup as the default board. Status keeps its three parts: the mark (shape), the
+     word (now a soft pill badge) and the colour. A build is a small square tag in mono so it
+     never reads as a status; a running build is blue, the system's "in progress". */
+  :root.skin-grepthink .board {
+    --b-ok: var(--gt-green-500);
+    --b-ok-text: var(--gt-green-700);
+    --b-warn: var(--gt-warning-text);
+    --b-down: var(--gt-error-text);
+    --b-quiet: var(--gt-border-control);   /* the "no check" dot: 3.7:1 on white */
+    --b-rule: var(--gt-gray-300);
+    --b-plate: var(--gt-gray-50);
+    --col-ident: 190px; --col-fresh: 156px; --col-status: 124px;
+    padding: 6px 20px 10px;
+  }
+  /* each status also names its soft fill, for the badge */
+  :root.skin-grepthink .board [data-status="operational"] { --s-soft: var(--gt-green-50); }
+  :root.skin-grepthink .board [data-status="degraded"],
+  :root.skin-grepthink .board [data-status="failing"] { --s-soft: var(--gt-warning-soft); }
+  :root.skin-grepthink .board [data-status="down"] { --s-soft: var(--gt-error-soft); }
+  :root.skin-grepthink .board [data-status="unknown"] { --s: var(--gt-gray-600); --s-fill: var(--gt-border-control); --s-soft: var(--gt-gray-100); }
+  :root.skin-grepthink .board [data-status="passing"] { --s: var(--gt-gray-700); --s-soft: var(--gt-gray-100); }
+  :root.skin-grepthink .board [data-status="running"] { --s: var(--gt-blue-700); --s-fill: var(--gt-blue-500); --s-soft: var(--gt-blue-50); }
+  :root.skin-grepthink .board[data-state="unknown"] [data-status] { --s: var(--gt-gray-600); --s-fill: var(--gt-border-control); --s-soft: var(--gt-gray-100); }
+
+  /* header: a Title Case heading, a caption for the tally */
+  :root.skin-grepthink .board-head { padding: 16px 0 14px; }
+  :root.skin-grepthink .board .state { gap: 10px; font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; --mark: 14px; }   /* lower case, as in every look */
+  :root.skin-grepthink .board .tally { font-size: 12px; letter-spacing: 0; color: var(--gt-gray-600); }
+  :root.skin-grepthink .board .tally [data-status] { font-weight: 500; }
+  :root.skin-grepthink .board-key { font-family: var(--gt-font-sans); font-size: 11px; color: var(--gt-gray-600); }
+  :root.skin-grepthink .board-note { margin: 10px 0; padding: 9px 12px; border: 1px solid var(--gt-gray-200); border-radius: 7px; background: var(--gt-gray-50); font-family: var(--gt-font-sans); font-size: 12.5px; color: var(--gt-gray-700); }
+
+  /* rows */
+  :root.skin-grepthink .board .row { padding-block: 11px; }
+  :root.skin-grepthink .board .name { font-size: 14px; font-weight: 500; line-height: 1.4; }
+  :root.skin-grepthink .board a.name { color: var(--gt-gray-800); }
+  :root.skin-grepthink .board a.name:hover { color: var(--gt-blue-600); }
+  :root.skin-grepthink .board .gloss { font-size: 12px; }
+  :root.skin-grepthink .board .subject { font-size: 12.5px; }
+  :root.skin-grepthink .board .pip-name { font-size: 12px; font-weight: 500; }
+  :root.skin-grepthink .board .svc .name { font-size: 13px; }
+  :root.skin-grepthink .board .lat { font-size: 12px; font-weight: 500; }
+  :root.skin-grepthink .board .lat .u { font-weight: 400; }
+  :root.skin-grepthink .board .fresh, :root.skin-grepthink .board .facts { font-family: var(--gt-font-sans); font-size: 12px; }
+  :root.skin-grepthink .board .under { font-size: 10.5px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  /* the status word as a soft pill badge (.gt-badge) */
+  :root.skin-grepthink .board .status { gap: 3px; }
+  :root.skin-grepthink .board .status .word { padding: 3px 12px; border-radius: 20px; background: var(--s-soft); font-size: 12px; font-weight: 500; line-height: 1.25; white-space: nowrap; text-transform: capitalize; }
+  :root.skin-grepthink .board .status .word[data-count] { text-transform: none; }   /* "1 of 2 down" stays lower case */
+  :root.skin-grepthink .board .last-known, :root.skin-grepthink .board .missed { font-family: var(--gt-font-sans); font-size: 11px; }
+  :root.skin-grepthink .board .more { font-size: 12px; font-weight: 500; color: var(--gt-blue-600); }
+  :root.skin-grepthink .board .ext { color: var(--gt-blue-600); }
+  :root.skin-grepthink .board .ext:hover, :root.skin-grepthink .board .more:hover { color: var(--gt-blue-700); }
+
+  /* the build as a small square tag (.gt-tagbadge); "no build" is the dashed, optional tile */
+  :root.skin-grepthink .board .chip.build { padding: 2px 8px; font-size: 10px; font-weight: 500; text-transform: capitalize; color: var(--s); background: var(--s-soft); border: 1px solid transparent; }
+  :root.skin-grepthink .board .chip.build[data-status="unknown"] { background: var(--gt-gray-0); border: 1px dashed var(--gt-gray-400); }
+
+  /* ids in mono chips, counts in count pills */
+  :root.skin-grepthink .board .rel code { font-size: 11px; font-weight: 500; color: var(--gt-gray-700); }
+  :root.skin-grepthink .board .count b { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-right: 4px; padding: 0 5px; border-radius: 9px; background: var(--gt-gray-100); font-size: 11px; font-weight: 600; color: var(--gt-gray-700); }
+  :root.skin-grepthink .board .pip .strip { --tick-w: 3px; }
+  :root.skin-grepthink .board .t { border-radius: 2px 2px 0 0; }
+  :root.skin-grepthink .board .t.down { border-radius: 0 0 2px 2px; }
+
+  /* hover is a grey row, focus is the blue ring, an open project is a bordered card */
+  :root.skin-grepthink .board summary.row:hover { background: var(--gt-gray-50); }
+  :root.skin-grepthink .board details[open] > summary.row:hover { background: var(--gt-gray-100); }
+  :root.skin-grepthink .board summary.row:hover .chev { border-color: var(--gt-gray-800); }
+  :root.skin-grepthink .board summary.row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--gt-blue-500); border-radius: 10px; }
+  :root.skin-grepthink .board details[open] { box-shadow: inset 0 0 0 1px var(--gt-gray-200); }
+  :root.skin-grepthink .board-foot { font-size: 12px; }
+  :root.skin-grepthink .board-foot a { color: var(--gt-gray-700); }
+  :root.skin-grepthink .board-foot a:hover { color: var(--gt-blue-600); }
+  :root.skin-grepthink .board-foot .orpheus b { font-weight: 600; letter-spacing: 0; }
+  :root.skin-grepthink .board-foot .orpheus:hover b { color: var(--gt-blue-600); }
+
+  /* ── round 2: the fifth mark, the card, the percentiles ──
+     noisy is a diamond in an olive between the success green and the warning brown, on a
+     soft fill of the two; it reads milder than the warning badge. The card is the app's
+     popover: a white card, radius 10, the pop shadow, sliding 6px as the app's popovers do. */
+  :root.skin-grepthink .board { --b-noisy: color-mix(in oklab, var(--gt-green-700) 50%, var(--gt-warning-text)); --b-peek-rise: 6px; }
+  :root.skin-grepthink .board [data-status="noisy"] { --s-soft: color-mix(in oklab, var(--gt-green-50) 50%, var(--gt-warning-soft)); }
+  :root.skin-grepthink .board .pop { padding: 10px 10px 8px; border: 1px solid var(--gt-gray-300); border-radius: 10px; background: var(--gt-gray-0); box-shadow: var(--gt-shadow-pop); color: var(--gt-gray-800); }
+  :root.skin-grepthink .board .pop-head { font-family: var(--gt-font-sans); font-size: 10.5px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--gt-gray-600); }
+  :root.skin-grepthink .board .pop-title { color: var(--gt-gray-700); }
+  :root.skin-grepthink .board .pop-win { font-weight: 500; letter-spacing: 0; text-transform: none; }
+  :root.skin-grepthink .board .pop-line { font-family: var(--gt-font-sans); font-size: 14px; color: var(--gt-gray-800); }
+  :root.skin-grepthink .board .pop-line b { padding: 1px 5px; border-radius: 4px; background: var(--gt-gray-100); font-family: var(--gt-font-mono); font-size: 12px; font-weight: 500; }
+  :root.skin-grepthink .board .pop-note { font-family: var(--gt-font-sans); font-size: 12px; color: var(--gt-gray-600); }
+  :root.skin-grepthink .board .ep { border-top-color: var(--gt-gray-200); }
+  :root.skin-grepthink .board .ep .name { font-family: var(--gt-font-mono); font-size: 12px; color: var(--gt-gray-800); }
+  :root.skin-grepthink .board .ep .status .word { padding: 2px 10px; font-size: 11px; }
+  :root.skin-grepthink .board .pct { font-family: var(--gt-font-mono); font-size: 11px; color: var(--gt-gray-700); }
+  :root.skin-grepthink .board .pct .q i, :root.skin-grepthink .board .pct .u { color: var(--gt-gray-600); }
+  :root.skin-grepthink .board button.name { font-family: var(--gt-font-sans); font-size: 13px; font-weight: 500; color: var(--gt-gray-800); text-decoration-color: var(--gt-border-control); }
+  :root.skin-grepthink .board .ep-n { padding: 0 6px; border-radius: 9px; background: var(--gt-gray-100); font-family: var(--gt-font-sans); font-size: 10.5px; font-weight: 500; color: var(--gt-gray-700); }
+  :root.skin-grepthink .board button.name:hover, :root.skin-grepthink .board button.drift:hover { color: var(--gt-blue-600); }
+  :root.skin-grepthink .board button.drift { font-family: var(--gt-font-sans); font-size: 12px; color: var(--gt-gray-800); text-decoration-color: var(--gt-border-control); }
+  :root.skin-grepthink .board .pop-btn:focus-visible { outline: none; box-shadow: var(--gt-focus-ring-tight); border-radius: 4px; }
+  :root.skin-grepthink .board .sha { padding: 1px 5px; border-radius: 4px; background: var(--gt-green-50); font-size: 10px; font-weight: 500; color: var(--gt-green-700); }
+  :root.skin-grepthink .board[data-state="unknown"] .sha { background: var(--gt-gray-100); color: var(--gt-gray-700); }
+  :root.skin-grepthink .board .rate { color: var(--gt-gray-700); }
+
+  @container board (max-width: 612px) {
+    :root.skin-grepthink .board { padding-inline: 16px; }
+    :root.skin-grepthink .board .state { font-size: 20px; --mark: 12px; }
+    :root.skin-grepthink .board .status .word { padding: 2px 10px; font-size: 11.5px; }
+  }
+
+  /* ── project plaques ── */
+  :root.skin-grepthink .plaque h2 { font-size: 1.05rem; font-weight: 600; }
+  :root.skin-grepthink .plaque h2 a { color: var(--gt-gray-800); }
+  :root.skin-grepthink .plaque h2 a:hover { color: var(--gt-blue-600); }
+  :root.skin-grepthink .glyph { color: color-mix(in oklab, var(--gt-green-500) 8%, transparent); }
+  :root.skin-grepthink .glyph.big { color: color-mix(in oklab, var(--gt-green-500) 30%, transparent); }
+  :root.skin-grepthink .myth { font-size: 11px; color: var(--gt-green-700); opacity: 1; }
+  :root.skin-grepthink .summary { color: var(--gt-gray-700); }
+  :root.skin-grepthink .metrics { font-size: 11.5px; color: var(--gt-gray-700); }
+  :root.skin-grepthink .metrics li::before { color: var(--gt-green-500); }
+  :root.skin-grepthink .links { font-size: 12.5px; font-weight: 500; }
+  :root.skin-grepthink .connector code { color: var(--gt-green-700); }
+  :root.skin-grepthink .projhead { border-bottom-color: var(--gt-gray-300); }
+
+  /* ── content pages + cv ── */
+  :root.skin-grepthink .prose h2, :root.skin-grepthink .prose h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
+  :root.skin-grepthink .prose th { font-size: 0.8125rem; font-weight: 500; color: var(--gt-gray-600); }
+  :root.skin-grepthink .rail-label { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+  :root.skin-grepthink .affil-logo { border: 1px solid var(--gt-gray-200); }
+  :root.skin-grepthink .affil-meta b { font-size: 13px; font-weight: 500; }
+  :root.skin-grepthink .cvsec { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--gt-gray-600); }
+  :root.skin-grepthink .cvtop strong { font-weight: 600; }
+  :root.skin-grepthink .cvtop .dim, :root.skin-grepthink .cvskill .dim { font-size: 11.5px; }
+
+  /* ── footer ── */
+  :root.skin-grepthink .bottom { font-family: var(--gt-font-sans); font-size: 12px; border-top-color: var(--gt-gray-300); }
+  :root.skin-grepthink .bottom a { color: var(--gt-gray-700); }
+  :root.skin-grepthink .bottom a:hover { color: var(--gt-blue-600); }
+
+  /* ── ⌘K palette: a modal. White, the deep modal shadow, a blurred half-black scrim ── */
+  :root.skin-grepthink dialog#palette { background: var(--gt-gray-0); border: 1px solid var(--gt-gray-200); border-radius: 10px; box-shadow: var(--gt-shadow-modal); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :root.skin-grepthink dialog#palette::backdrop { background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); }
+  :root.skin-grepthink .pal-inputrow .dim { font-weight: 500; }
+  :root.skin-grepthink .pal-item.sel { background: var(--gt-blue-50); }
+  :root.skin-grepthink .pal-title { font-size: 13px; font-weight: 500; }
+  :root.skin-grepthink .pal-ask { border: 1px dashed var(--gt-gray-400); }
+  :root.skin-grepthink .pal-ask:hover { background: var(--gt-gray-50); }
+  :root.skin-grepthink .tty-line.q { color: var(--gt-green-700); }
+
+  /* ── title card: GrepThink's arrival is a toast, bottom right. White, a 3px green bar,
+        the 8px rise (gt-toast-rise-in), a hold, then the short fade it leaves on. chaos.ts
+        shows it once when the theme lands and skips it for reduced motion. ── */
+  :root.skin-grepthink .skin-titlecard {
+    position: fixed; right: 24px; bottom: 24px; z-index: 60; pointer-events: none;
+    display: grid; gap: 2px; box-sizing: border-box; min-width: 280px; max-width: min(380px, calc(100vw - 32px)); padding: 10px 14px 10px 13px;
+    background: var(--gt-gray-0); border: 1px solid var(--gt-gray-200); border-left: 3px solid var(--gt-green-500); border-radius: 10px; box-shadow: var(--gt-shadow-pop);
+    animation: gt-titlecard 2.6s ease-out both;
+  }
+  :root.skin-grepthink .skin-titlecard .t { font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--gt-gray-800); }
+  :root.skin-grepthink .skin-titlecard .s { font-size: 12.5px; line-height: 1.4; color: var(--gt-gray-600); }
+  @keyframes gt-titlecard { 0% { opacity: 0; transform: translateY(8px); } 10%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+
+  @media (max-width: 640px) {
+    :root.skin-grepthink .top nav { gap: 4px; }
+    :root.skin-grepthink .top nav a { padding: 6px 9px; }
+    :root.skin-grepthink .skin-titlecard { right: 16px; bottom: 16px; }
+  }
+}

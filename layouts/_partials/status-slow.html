@@ -1,0 +1,26 @@
+{{- /* What "slow" means for one service: "(p95 over 3 s)", from its slowMs, the threshold Orpheus
+     judges a slot's p95 by. Whole milliseconds under a second ("800 ms"); from a second on,
+     seconds rounded to a tenth, with no trailing ".0" ("1 s", "1.5 s", "3 s"). A NO-BREAK
+     SPACE (U+00A0, "\u00a0" in status-words.html's slow) joins the figure to its unit: at 320 to 360 px wide the
+     summary line otherwise wrapped as "3 / s" (measured in Chromium, Firefox and WebKit). The
+     strip's summary line (status-strip-sum.html) and its label (status-strip.html) both put
+     this after "N slow", so the two always say the same.
+     Called with slowMs; returns "" when it is absent, not a number, or not above zero (then
+     "N slow" stands alone, as before Orpheus sent it). */ -}}
+{{- $w := (partialCached "status-words.html" "words").slow -}}
+{{- $out := "" -}}
+{{- with . -}}
+  {{- with try (int .) -}}
+    {{- if and (not .Err) (gt .Value 0) -}}
+      {{- $ms := .Value -}}
+      {{- $t := printf $w.ms $ms -}}
+      {{- if ge $ms 1000 -}}
+        {{- $tenths := int (math.Round (div $ms 100.0)) -}}
+        {{- $t = printf $w.s (div $tenths 10) -}}
+        {{- if ne (mod $tenths 10) 0 }}{{ $t = printf $w.tenths (div $tenths 10) (mod $tenths 10) }}{{ end -}}
+      {{- end -}}
+      {{- $out = printf $w.p95 $t -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}
