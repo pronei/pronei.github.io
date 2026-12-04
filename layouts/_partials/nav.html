@@ -6,10 +6,10 @@
       <a href="{{ .URL }}" {{ if or ($page.IsMenuCurrent "main" .) ($page.HasMenuCurrent "main" .) }}aria-current="page"{{ end }}>{{ .Name }}</a>
     {{ end }}
     <button id="search-open" class="btn btn-ghost" title="search projects & pages">search <kbd>⌘K</kbd></button>
-    <button id="chaos-breaker" class="btn btn-ghost breaker" aria-pressed="false" title="inject a fault: corrupts theme & background — click faster to escalate">
+    <button id="chaos-breaker" class="btn btn-ghost breaker" aria-pressed="false" title="fail over to another look">
       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
-      <span data-label>inject fault</span>
+      <span data-label>fail over</span>
     </button>
-    <button id="chaos-off" class="btn btn-ghost xoff" title="rollback all faults" aria-label="rollback all faults">✕</button>
+    <button id="chaos-off" class="btn btn-ghost xoff" title="fail back to the default look" aria-label="fail back to the default look">✕</button>
   </nav>
 </header>
