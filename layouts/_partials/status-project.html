@@ -7,12 +7,23 @@
      "unknown" is the board's "everything unknown" state, decided in status-board.html: before
      anything is drawn, every service becomes status "unknown" and stale, and the project, if it
      has services, status "unknown". A library is untouched: its build is its status. Absent, it
-     is false; the guest row is called without it and keeps its own status. */ -}}
+     is false; the guest row is called without it and keeps its own status.
+     A service with an empty or missing history is drawn as 28 slots with no probe.
+     Optional fields that are absent leave their phrase out (with no repo: no build chip, facts
+     or "pushed"; a library's mark then reads unknown). */ -}}
 {{- $p := .p -}}
-{{- if and .unknown $p.services -}}
+{{- $fill := false -}}{{- range $p.services }}{{ if not .history }}{{ $fill = true }}{{ end }}{{ end -}}
+{{- if or (and .unknown $p.services) $fill -}}
+  {{- $none := slice -}}{{- range seq 28 }}{{ $none = $none | append "none" }}{{ end -}}
   {{- $us := slice -}}
-  {{- range $p.services }}{{ $us = $us | append (merge . (dict "status" "unknown" "stale" true)) }}{{ end -}}
-  {{- $p = merge $p (dict "status" "unknown" "services" $us) -}}
+  {{- range $p.services -}}
+    {{- $s := . -}}
+    {{- if not $s.history }}{{ $s = merge $s (dict "history" $none) }}{{ end -}}
+    {{- if $.unknown }}{{ $s = merge $s (dict "status" "unknown" "stale" true) }}{{ end -}}
+    {{- $us = $us | append $s -}}
+  {{- end -}}
+  {{- $p = merge $p (dict "services" $us) -}}
+  {{- if .unknown }}{{ $p = merge $p (dict "status" "unknown") }}{{ end -}}
 {{- end -}}
 {{- $rate := .rate | default 300 -}}
 {{- $svcs := $p.services | default slice -}}
@@ -27,9 +38,10 @@
 {{- if not $svcs -}}
 {{- /* library: repository facts where the services would be; no commit subject for a private
      repository (the place stays empty). Drift on libraries comes later: the fresh column keeps
-     a free second line for it. */ -}}
+     a free second line for it. Before Orpheus has read the repository there is no repo: the
+     row is its unknown mark, name and gloss, with no facts, "pushed" or build chip. */ -}}
 <li class="proj" data-status="{{ index $buildState $ci }}" data-kind="{{ $p.kind }}">
-<div class="row">{{ $mark }}<span class="ident"><a class="name" href="{{ $p.link | relURL }}">{{ $p.name }}</a>{{ $gloss | safeHTML }}</span><span class="sig">{{ partial "status-repo-facts.html" (dict "repo" $repo "chip" false) }}{{ $subject | safeHTML }}</span><span class="fresh"><span class="when">pushed {{ partial "rel-time.html" $repo.pushedAt }}</span></span>{{ $chip }}</div>
+<div class="row">{{ $mark }}<span class="ident">{{ with $p.link }}<a class="name" href="{{ . | relURL }}">{{ $p.name }}</a>{{ else }}<span class="name">{{ $p.name }}</span>{{ end }}{{ $gloss | safeHTML }}</span><span class="sig">{{ with $repo }}{{ partial "status-repo-facts.html" (dict "repo" . "chip" false) }}{{ end }}{{ $subject | safeHTML }}</span><span class="fresh">{{ with $repo }}{{ with .pushedAt }}<span class="when">pushed {{ partial "rel-time.html" . }}</span>{{ end }}{{ end }}</span>{{ with $repo }}{{ $chip }}{{ end }}</div>
 </li>
 {{- else -}}
 {{- $n := len $svcs -}}{{- $down := 0 -}}{{- $deg := 0 -}}{{- $stale := false -}}
@@ -73,7 +85,7 @@
 {{- $ext := "" -}}
 {{- with $p.url -}}{{- $ext = printf `<a class="ext" href="%s">%s ↗</a>` (htmlEscape .) (htmlEscape (strings.TrimSuffix "/" (replaceRE `^https?://` "" .))) -}}{{- end -}}
 {{- if $repo -}}
-<li class="svc repo"><span></span><span class="ident"><span class="name">repository</span></span><span class="sig">{{ partial "status-repo-facts.html" (dict "repo" $repo "chip" true) }}{{ $subject | safeHTML }}</span><span class="fresh"><span class="when">pushed {{ partial "rel-time.html" $repo.pushedAt }}</span>{{ partial "status-drift.html" (dict "p" $p "as" "button") }}{{ $ext | safeHTML }}</span><span class="status"><a class="more" href="{{ $p.link | relURL }}">project page →</a></span></li>
+<li class="svc repo"><span></span><span class="ident"><span class="name">repository</span></span><span class="sig">{{ partial "status-repo-facts.html" (dict "repo" $repo "chip" true) }}{{ $subject | safeHTML }}</span><span class="fresh">{{ with $repo.pushedAt }}<span class="when">pushed {{ partial "rel-time.html" . }}</span>{{ end }}{{ partial "status-drift.html" (dict "p" $p "as" "button") }}{{ $ext | safeHTML }}</span><span class="status">{{ with $p.link }}<a class="more" href="{{ . | relURL }}">project page →</a>{{ end }}</span></li>
 {{- else if $p.url -}}
 <li class="svc repo"><span></span><span class="ident"><span class="name">site</span></span><span class="sig"></span><span class="fresh">{{ $ext | safeHTML }}</span><span class="status">{{ with $p.link }}<a class="more" href="{{ . | relURL }}">project page →</a>{{ end }}</span></li>
 {{- end }}
