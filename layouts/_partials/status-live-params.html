@@ -1,0 +1,44 @@
+{{- /* Build-time data for assets/js/status-live.ts, the status board's refresh in the browser,
+     injected as js.Build "@params" (types in assets/js/status-live-params.d.ts). One export,
+     "live", so its names stay apart from chaos.ts's (chaos-params.html) in the types tsc sees.
+     Called once, from layouts/baseof.html on the front page:
+       (partialCached "status-live-params.html" . "once")
+     Returns (dict "live" (dict
+       "url"      Orpheus's snapshot address, GET <base>/v1/public/status; "" when
+                  params.orpheus.base is empty: then the script fetches nothing and only applies
+                  the visitor's clock to the board as built
+       "at"       the generatedAt of the snapshot the board was built from (status-data.html)
+       "slot"     its slot length in seconds, and
+       "slotDefault" the length a snapshot's slotSeconds that is not a number above zero reads
+                  as (status-state.html), both for the "everything unknown" rule
+       "failing"  a failing build's state, the build chip's data-status (status-build.html):
+                  the header's "N builds failing" counts the rows with that chip, as built
+       "guests"   one (dict "skin" "url" "at") per skin whose guest row was built
+                  (chaos-params.html builds it from the same status-guest-data.html): the
+                  skin's name, its guest document's address, and the generatedAt of the
+                  document the row was built from
+       "words"    status-words.html: every word the script writes)) */ -}}
+{{- $data := partialCached "status-data.html" . -}}
+{{- $st := partialCached "status-state.html" $data -}}
+{{- $o := site.Params.orpheus | default dict -}}
+{{- $base := strings.TrimSuffix "/" (default "" $o.base) -}}
+{{- $guests := slice -}}
+{{- if $base -}}
+  {{- range hugo.Data.chaos.skins -}}
+    {{- $skin := .name -}}
+    {{- if .guest -}}
+      {{- with partialCached "status-guest-data.html" $skin $skin -}}
+        {{- $guests = $guests | append (dict "skin" $skin "url" (printf "%s/v1/public/status/%s" $base $skin) "at" .generatedAt) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "live" (dict
+  "url" (cond (ne $base "") (printf "%s/v1/public/status" $base) "")
+  "at" $data.d.generatedAt
+  "slot" $st.slot
+  "slotDefault" $st.defaults.slot
+  "failing" (partial "status-build.html" (dict "ci" "failure")).state
+  "guests" $guests
+  "words" (partialCached "status-words.html" "words")
+) -}}

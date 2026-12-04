@@ -40,5 +40,11 @@
     });
   })();
 </script>
+{{- if .IsHome }}
+{{- /* the status board's refresh in the browser: front page only, a module (so deferred);
+     it starts at idle after load (assets/js/status-live.ts) */}}
+{{ $live := resources.Get "js/status-live.ts" | js.Build (dict "minify" true "target" "es2020" "format" "esm" "targetPath" "js/status-live.js" "params" (partialCached "status-live-params.html" . "once")) | fingerprint }}
+<script type="module" src="{{ $live.RelPermalink }}"></script>
+{{- end }}
 </body>
 </html>

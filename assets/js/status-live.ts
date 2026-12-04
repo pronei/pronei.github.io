@@ -1,0 +1,459 @@
+// The status board's refresh in the browser. Loaded on the front page only (layouts/baseof.html),
+// as a module, so it runs after the page is parsed; it imports nothing from chaos.ts.
+//
+// Hugo builds the board from Orpheus's snapshot (layouts/_partials/status-board.html), and the
+// page is complete without this script. Once the page has loaded and is idle, it fetches the
+// snapshot again, GET <base>/v1/public/status, then again at most once a minute while the tab is
+// visible, never while it is hidden. A document is applied only when the answer is a 200 that
+// parses, has schemaVersion 1 and a generatedAt newer than the one drawn (the build's, then the
+// last applied); anything else leaves the board as it is.
+//
+// What it writes, for the projects and services the page already has, matched by name (rows the
+// document lacks stay as built; ones the page lacks are ignored): each service's and endpoint's
+// status, word, latency, history strip and summary, errors, stale marks and "last known" time;
+// each project's status and roll-up word ("1 of 2 down"); then, from the rows as they now stand,
+// the headline and the tally's bits, and the "checked … UTC" line. "Everything unknown" is judged
+// against the visitor's clock on every attempt, for whichever document is drawn: one older than
+// two slots puts the board in that state (as the build does by Hugo's clock), a newer one takes
+// it out. Never touched: which rows exist, repository facts and build chips (the tally's
+// "N builds failing" counts the chips as built), drift, shipped, release, the percentiles, the
+// tally's counts (chaos.ts's, which add the guest row), and whether a row is open.
+//
+// Every word comes from Hugo (status-words.html, through @params). The rules that put them
+// together are the templates', written once more here and checked against them by
+// tests/status-live: status-board.html (headline, tally, notice), status-state.html (unknown),
+// status-project.html (marks and the unknown state's overrides), status-rollup.html,
+// status-strip.html, status-strip-sum.html, status-slow.html, status-latency.html,
+// status-last-known.html, status-endpoints.html.
+//
+// The guest row, which chaos.ts adds while its skin is on, gets the same from that skin's guest
+// document, fetched only while the skin is on and the row is in the page. It never enters the
+// headline, the tally or the unknown state, as in the build.
+
+import { live as P } from "@params";
+
+type Endpoint = { label?: unknown; status?: unknown; latencyMs?: unknown };
+type Service = {
+  name?: unknown; status?: unknown; stale?: unknown; checkedAt?: unknown; history?: unknown;
+  latencyMs?: unknown; errors?: unknown; slowMs?: unknown; endpoints?: unknown;
+};
+type Project = { name?: unknown; status?: unknown; services?: unknown };
+type Doc = { schemaVersion?: unknown; generatedAt?: unknown; slotSeconds?: unknown; projects?: unknown; project?: unknown };
+
+const W = P.words;
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+
+// ── the words' two kinds of format ──
+// "%d" and "%s", filled in order, as printf does in the templates
+function fill(f: string, ...args: (string | number)[]): string {
+  let i = 0;
+  return f.replace(/%[ds]/g, () => String(args[i++]));
+}
+
+// a Go time layout, in UTC; the words use these five fields only
+function layout(f: string, ms: number): string {
+  const t = new Date(ms);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return f.replace(/2006|01|02|15|04/g, (k) =>
+    k === "2006" ? String(t.getUTCFullYear())
+      : two(k === "01" ? t.getUTCMonth() + 1 : k === "02" ? t.getUTCDate() : k === "15" ? t.getUTCHours() : t.getUTCMinutes()));
+}
+
+const time = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : NaN);
+const text = (v: unknown): string => (v == null ? "" : String(v));
+const list = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+const named = <T extends { name?: unknown }>(items: T[], name: string): T | undefined =>
+  items.find((x) => x != null && typeof x === "object" && x.name === name);
+
+// ── a service, as the templates read it ──
+// its history, or 28 slots with no probe (status-project.html)
+function history(s: Service): string[] {
+  const h = list<unknown>(s.history);
+  return h.length ? h.map(text) : Array<string>(28).fill("none");
+}
+
+// its mark: operational with noisy errors is drawn "noisy" (status-project.html)
+const markOf = (s: Service): string => (s.status === "operational" && s.errors === "noisy" ? "noisy" : text(s.status));
+
+// "(p95 over 3 s)" from slowMs, or "" (status-slow.html)
+function slowWord(v: unknown): string {
+  const ms = typeof v === "number" ? Math.trunc(v) : 0;
+  if (!(ms > 0)) return "";
+  let t = fill(W.slow.ms, ms);
+  if (ms >= 1000) {
+    const tenths = Math.round(ms / 100);
+    t = tenths % 10 ? fill(W.slow.tenths, Math.trunc(tenths / 10), tenths % 10) : fill(W.slow.s, tenths / 10);
+  }
+  return fill(W.slow.p95, t);
+}
+
+function tally(h: string[]) {
+  const n = { ok: 0, slow: 0, down: 0, none: 0 };
+  for (const x of h) {
+    if (x === "ok") n.ok++;
+    else if (x === "slow") n.slow++;
+    else if (x === "down") n.down++;
+    else n.none++;
+  }
+  return n;
+}
+
+// the counts both strip texts share: ok, slow (with what slow means), down, no probe
+function counts(w: { ok: string; slow: string; down: string; none: string }, h: string[], slowMs: unknown): string[] {
+  const n = tally(h);
+  const parts: string[] = [];
+  if (n.ok) parts.push(fill(w.ok, n.ok));
+  if (n.slow) {
+    const t = slowWord(slowMs);
+    parts.push(t ? `${fill(w.slow, n.slow)} ${t}` : fill(w.slow, n.slow));
+  }
+  if (n.down) parts.push(fill(w.down, n.down));
+  if (n.none) parts.push(fill(w.none, n.none));
+  return parts;
+}
+
+// the sub-row strip's label (status-strip.html)
+function stripLabel(h: string[], slowMs: unknown): string {
+  const last = h[h.length - 1];
+  return fill(W.strip.label, h.length, counts(W.strip, h, slowMs).join(W.strip.sep), last === "none" ? W.strip.yet : last);
+}
+
+// the summary line (status-strip-sum.html)
+function summary(h: string[], slowMs: unknown): string {
+  if (tally(h).ok === h.length) return fill(W.sum.all, h.length);
+  return [fill(W.sum.slots, h.length), ...counts(W.sum, h, slowMs)].join(W.sum.sep);
+}
+
+// the time in "last known …": its time of day while under a day old, else its date too
+// (status-last-known.html); "" when there is none
+function lastKnown(v: unknown, now: number): string {
+  const t = time(v);
+  return Number.isNaN(t) ? "" : layout(now - t > DAY ? W.lkDate : W.lkTime, t);
+}
+
+// ── elements ──
+function span(cls: string, words: string): HTMLSpanElement {
+  const el = document.createElement("span");
+  if (cls) el.className = cls;
+  el.textContent = words;
+  return el;
+}
+
+const setStale = (el: Element, on: boolean) => (on ? el.setAttribute("data-stale", "true") : el.removeAttribute("data-stale"));
+
+// a row's name: the first text in its name element (a service's may be a button whose
+// endpoint count follows the name)
+const nameOf = (el: Element | null): string => el?.firstChild?.textContent ?? "";
+
+// a latency figure, or a dash and words for no response (status-latency.html)
+function drawLatency(el: Element | null, v: unknown): void {
+  if (!el) return;
+  if (v) el.replaceChildren(String(v), span("u", W.lat.unit));
+  else {
+    const dash = span("", W.lat.dash);
+    dash.setAttribute("aria-hidden", "true");
+    el.replaceChildren(dash, span("vh", W.lat.none));
+  }
+}
+
+// one <i class="t …"> per slot, oldest first; existing marks keep their element
+function drawMarks(strip: Element | null, h: string[]): void {
+  if (!strip) return;
+  const marks = strip.children;
+  while (marks.length > h.length) marks[marks.length - 1].remove();
+  while (marks.length < h.length) strip.append(document.createElement("i"));
+  h.forEach((x, i) => { marks[i].className = `t ${x}`; });
+}
+
+// a status cell: its word, then "last known" when stale
+function drawStatus(cell: Element | null, word: string, stale: boolean): Element | null {
+  if (!cell) return null;
+  const w = cell.querySelector(":scope > .word");
+  if (w) w.textContent = word;
+  const lk = cell.querySelector(":scope > .last-known");
+  if (!stale) lk?.remove();
+  else if (!lk) cell.append(span("last-known", W.lastKnown));
+  return w;
+}
+
+// A service's mark in a project's row (.pip) or its sub-row (.svc). With s, everything is drawn
+// from it; with none (the build's document), only the unknown state's overrides, from the row
+// itself. In that state every service reads "unknown" and stale (status-project.html).
+function drawService(el: HTMLElement, s: Service | null, unknown: boolean, now: number): void {
+  const pip = el.classList.contains("pip");
+  const sig = pip ? el : el.querySelector(":scope > .sig > .trace");
+  const facts = pip ? null : el.querySelector(":scope > .sig > .facts");
+  if (s) {
+    const h = history(s);
+    el.dataset.last = h[h.length - 1];
+    const strip = sig?.querySelector(":scope > .strip") ?? null;
+    drawMarks(strip, h);
+    if (!pip) strip?.setAttribute("aria-label", stripLabel(h, s.slowMs));
+    drawLatency(sig?.querySelector(":scope > .lat") ?? null, s.latencyMs);
+    if (facts) {
+      const sum = facts.querySelector(":scope > .sum")?.firstChild;
+      if (sum?.nodeType === Node.TEXT_NODE) sum.textContent = summary(h, s.slowMs);
+      // errors: after the percentiles, before the probe rate and the missed line
+      let err = facts.querySelector(":scope > .err");
+      if (!s.errors) err?.remove();
+      else {
+        if (!err) facts.insertBefore((err = span("err", "")), facts.querySelector(":scope > .rate, :scope > .missed"));
+        err.setAttribute("data-errors", String(s.errors));
+        err.replaceChildren(span("vh", W.errors), String(s.errors));
+      }
+      if (s.checkedAt) el.dataset.checked = String(s.checkedAt);
+      else delete el.dataset.checked;
+    }
+    // the endpoint card's rows, matched by label (status-endpoints.html)
+    const eps = list<Endpoint>(s.endpoints);
+    for (const li of el.querySelectorAll<HTMLElement>(":scope > .eps-card .ep")) {
+      const e = eps.find((x) => x != null && typeof x === "object" && x.label === nameOf(li.querySelector(":scope > .ident > .name")));
+      if (!e) continue;
+      const st = text(e.status) || "unknown";
+      li.dataset.status = st;
+      drawLatency(li.querySelector(":scope > .sig > .lat"), e.latencyMs);
+      drawStatus(li.querySelector(":scope > .status"), st, false);
+    }
+  }
+  const k = unknown ? "unknown" : s ? markOf(s) : el.dataset.status ?? "";
+  const stale = unknown || (s ? !!s.stale : el.hasAttribute("data-stale"));
+  el.dataset.status = k;
+  setStale(el, stale);
+  if (pip) {
+    const vh = el.querySelector(":scope > .pip-name > .vh");
+    if (vh) vh.textContent = ` ${k}`;
+    return;
+  }
+  drawStatus(el.querySelector(":scope > .status"), k, stale);
+  if (!facts) return;
+  // "orpheus did not probe · last known <time>", last in the facts
+  let missed = facts.querySelector(":scope > .missed");
+  if (!stale) missed?.remove();
+  else {
+    if (!missed) facts.append((missed = span("missed", "")));
+    const t = lastKnown(s ? s.checkedAt : el.dataset.checked, now);
+    missed.textContent = W.missed + (t ? fill(W.missedAt, t) : "");
+  }
+}
+
+// A project's row: its status, then its roll-up from its sub-rows as they now stand
+// (status-rollup.html): "K of N down" or "degraded", the state alone with one service, or the
+// project's status when none is down or degraded or the project is unknown.
+function drawProject(li: HTMLElement, p: Project | null, unknown: boolean): void {
+  if (unknown) li.dataset.status = "unknown";
+  else if (p) li.dataset.status = text(p.status);
+  const status = li.dataset.status ?? "";
+  const svcs = [...li.querySelectorAll<HTMLElement>(":scope > details > .svcs > .svc:not(.repo)")];
+  const down = svcs.filter((s) => s.dataset.status === "down").length;
+  const deg = svcs.filter((s) => s.dataset.status === "degraded").length;
+  const stale = svcs.some((s) => s.hasAttribute("data-stale"));
+  let word = status;
+  if (status !== "unknown" && (down || deg)) {
+    const [count, state] = down ? [down, "down"] : [deg, "degraded"];
+    word = svcs.length > 1 ? fill(W.rollup, count, svcs.length, state) : state;
+  }
+  setStale(li, stale);
+  drawStatus(li.querySelector(":scope > details > summary > .status"), word, stale)?.toggleAttribute("data-count", /^\d/.test(word));
+}
+
+// Rows with services (a library's build is its status, and is left alone). ps: the document's
+// projects; null for the build's document, whose rows only take the unknown state's overrides.
+function drawRows(rows: Iterable<HTMLElement>, ps: Project[] | null, unknown: boolean, now: number): void {
+  for (const li of rows) {
+    const summary = li.querySelector(":scope > details > summary");
+    if (!summary) continue;
+    const p = ps ? named(ps, nameOf(summary.querySelector(":scope > .ident > .name"))) : undefined;
+    if (ps && !(p && list(p.services).length)) continue;
+    const svcs = list<Service>(p?.services);
+    for (const el of li.querySelectorAll<HTMLElement>(":scope > details > summary > .sig > .pip, :scope > details > .svcs > .svc:not(.repo)")) {
+      const s = p ? named(svcs, nameOf(el.querySelector(el.classList.contains("pip") ? ":scope > .pip-name" : ":scope > .ident > .name"))) : undefined;
+      if (p && !s) continue;
+      drawService(el, s ?? null, unknown, now);
+    }
+    drawProject(li, p ?? null, unknown);
+  }
+}
+
+// ── the board ──
+const board = document.querySelector<HTMLElement>(".board");
+const rows = board?.querySelector<HTMLElement>(":scope > .rows") ?? null;
+const mainRows = () => (rows ? [...rows.querySelectorAll<HTMLElement>(":scope > .proj:not(.guest)")] : []);
+
+let at = time(P.at); // generatedAt of the document drawn: the build's, then the last applied
+let doc: Project[] | null = null; // its projects; null while the build's document is drawn
+let slot = P.slot;
+let unknown = board?.dataset.state === "unknown";
+
+// "everything unknown" for the document drawn, by the visitor's clock (status-state.html): no
+// service has a status, or it is older than two slots. A board with no projects never is; the
+// build's document stays in it once in, whichever way it got there (the sample included).
+function isUnknown(now: number): boolean {
+  if (!rows) return false;
+  const old = now - at > 2 * slot * 1000;
+  if (!doc) return unknown || old;
+  const svcs = doc.flatMap((p) => list<Service>(p?.services));
+  return (svcs.length > 0 && svcs.every((s) => s?.status === "unknown")) || old;
+}
+
+// The header and foot (status-board.html), from the rows as they now stand: the guest row is
+// not counted, as in the build.
+function drawBoard(unknown: boolean): void {
+  if (!board) return;
+  if (unknown) board.dataset.state = "unknown";
+  else delete board.dataset.state;
+  const checked = layout(W.checkedAt, at);
+  const foot = board.querySelector(":scope > .board-foot > .foot-when > span:first-child");
+  if (foot) foot.textContent = fill(W.checked, checked);
+  if (!rows) return; // an empty board: its notice and nothing else stay as built
+
+  const svcs = [...rows.querySelectorAll<HTMLElement>(":scope > .proj:not(.guest) .svc[data-status]")];
+  const n = (k: string) => svcs.filter((s) => s.dataset.status === k).length;
+  const down = n("down"), deg = n("degraded"), noisy = n("noisy");
+  const failing = mainRows().filter((li) => li.querySelector(`.chip.build[data-status="${P.failing}"]`)).length;
+
+  const cls = unknown ? "unknown" : down ? "down" : deg ? "degraded" : "ok";
+  const head = board.querySelector(":scope > .board-head .state");
+  if (head) {
+    head.className = `state ${cls}`;
+    const word = head.lastChild;
+    if (word?.nodeType === Node.TEXT_NODE) word.textContent = W.state[cls];
+    else head.append(W.state[cls]);
+  }
+
+  // the tally's bits after its counts (.tally-head, which chaos.ts keeps)
+  const tallyHead = board.querySelector(":scope > .board-head .tally > .tally-head");
+  const t = W.tally;
+  if (tallyHead?.parentElement) {
+    const p = tallyHead.parentElement;
+    while (tallyHead.nextSibling) tallyHead.nextSibling.remove();
+    const bits: (string | Node)[] = [];
+    const bit = (k: string, words: string) => {
+      const el = span("", words);
+      el.dataset.status = k;
+      bits.push(el);
+    };
+    if (unknown) bits.push(t.known);
+    else {
+      if (down) bit("down", fill(t.down, down));
+      if (deg) bit("degraded", fill(t.degraded, deg));
+      if (!bits.length) bits.push(t.up);
+      if (noisy) bit("noisy", fill(t.noisy, noisy));
+      if (failing) bit(P.failing, fill(t.failing, failing, failing === 1 ? t.build : t.builds));
+    }
+    bits.forEach((b) => p.append(t.sep, b));
+    p.normalize();
+  }
+
+  // the notice of the unknown state, between the header and the rows
+  let note = board.querySelector(":scope > .board-note");
+  if (!unknown) note?.remove();
+  else {
+    if (!note) {
+      note = document.createElement("p");
+      note.className = "board-note";
+      board.querySelector(":scope > .board-head")?.after(note);
+    }
+    note.textContent = fill(W.since, checked);
+  }
+}
+
+// Draw the document drawn at the visitor's clock: always after a new one is applied (fresh),
+// else only when the clock moves it into the unknown state.
+function draw(fresh: boolean): void {
+  const now = Date.now();
+  const u = isUnknown(now);
+  if (!board || (!fresh && u === unknown)) return;
+  unknown = u;
+  if (doc || u) drawRows(mainRows(), doc, u, now);
+  drawBoard(u);
+}
+
+// ── fetching ──
+// No credentials and no headers of its own: a simple cross-origin GET, which the browser may
+// revalidate with the ETag (a 304 reads as the cached 200).
+async function get(url: string): Promise<Doc | null> {
+  try {
+    const r = await fetch(url, { cache: "no-cache", credentials: "omit" });
+    if (r.status !== 200) return null;
+    const d = (await r.json()) as Doc | null;
+    return d && typeof d === "object" && d.schemaVersion === 1 ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+async function refreshMain(): Promise<void> {
+  if (!P.url || !board) return;
+  const d = await get(P.url);
+  const t = time(d?.generatedAt);
+  if (!d || !Array.isArray(d.projects) || !(t > at)) return;
+  // projects where the page has none, or none where it has rows: left for the next build
+  if ((d.projects.length > 0) !== !!rows) return;
+  const s = typeof d.slotSeconds === "number" ? Math.trunc(d.slotSeconds) : 0;
+  doc = d.projects as Project[];
+  at = t;
+  slot = s > 0 ? s : P.slotDefault;
+  draw(true);
+}
+
+let guestRow: Element | null = null;
+let guestAt = NaN;
+
+async function refreshGuests(): Promise<void> {
+  for (const g of P.guests) {
+    const row = rows?.querySelector(":scope > .guest");
+    // chaos.ts's class for the skin (skinClass) and its row
+    if (!row || !document.documentElement.classList.contains(`skin-${g.skin}`)) continue;
+    if (row !== guestRow) {
+      guestRow = row; // a row chaos.ts has (re)added: as the build drew it
+      guestAt = time(g.at);
+    }
+    const d = await get(g.url);
+    const p = d?.project;
+    const t = time(d?.generatedAt);
+    if (!p || typeof p !== "object" || !(t > guestAt) || row !== guestRow || !row.isConnected) continue;
+    guestAt = t;
+    drawRows([row as HTMLElement], [p as Project], false, Date.now());
+  }
+}
+
+// ── when: at idle after load, then at most once a minute, only while the tab is visible ──
+let last = -Infinity; // when the last attempt started
+let timer = 0;
+let busy = false;
+const visible = () => document.visibilityState === "visible";
+
+async function tick(): Promise<void> {
+  clearTimeout(timer);
+  timer = 0;
+  if (busy || !visible()) return;
+  busy = true;
+  last = Date.now();
+  await Promise.all([refreshMain(), refreshGuests()]);
+  busy = false;
+  draw(false);
+  if (visible() && !timer) timer = window.setTimeout(tick, MINUTE);
+}
+
+function onVisibility(): void {
+  clearTimeout(timer);
+  timer = 0;
+  if (!visible() || busy) return;
+  const wait = last + MINUTE - Date.now();
+  if (wait <= 0) void tick();
+  else {
+    draw(false);
+    timer = window.setTimeout(tick, wait);
+  }
+}
+
+function start(): void {
+  if (!board) return;
+  document.addEventListener("visibilitychange", onVisibility);
+  void tick();
+}
+
+const idle = () => ("requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 1));
+if (document.readyState === "complete") idle();
+else addEventListener("load", idle, { once: true });
