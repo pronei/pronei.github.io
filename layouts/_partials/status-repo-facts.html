@@ -5,14 +5,12 @@
      sign (.missed, as a service Orpheus did not probe). Called with (dict "repo" r "chip" bool),
      r present. */ -}}
 {{- $r := .repo -}}
-{{- $buildState := dict "success" "passing" "failure" "failing" "running" "running" "none" "unknown" -}}
-{{- $buildWord := dict "success" "build passing" "failure" "build failing" "running" "build running" "none" "no build" -}}
-{{- $ci := default "none" $r.ci -}}
+{{- $build := partial "status-build.html" $r -}}
 {{- /* a count Orpheus could not read is absent: a dash in its place, never 0 */ -}}
 {{- $ni := "—" -}}{{- if isset $r "issues" }}{{ $ni = int $r.issues }}{{ end -}}
 {{- $np := "—" -}}{{- if isset $r "prs" }}{{ $np = int $r.prs }}{{ end -}}
 <span class="facts">
-  {{- if .chip }}<span class="chip build" data-status="{{ index $buildState $ci }}"><span class="mark" aria-hidden="true"></span>{{ index $buildWord $ci }}</span>{{ end -}}
+  {{- if .chip }}<span class="chip build" data-status="{{ $build.state }}"><span class="mark" aria-hidden="true"></span>{{ $build.word }}</span>{{ end -}}
   {{- with $r.release }}<span class="rel"><code>{{ .tag }}</code>{{ with .at }} {{ partial "rel-time.html" . }}{{ end }}</span>{{ end -}}
   <span class="count"><b>{{ $ni }}</b> {{ cond (eq $ni 1) "issue" "issues" }}</span><span class="count"><b>{{ $np }}</b> {{ cond (eq $np 1) "pr" "prs" }}</span>
   {{- if $r.stale }}<span class="missed">facts last known{{ with partial "status-last-known.html" $r.checkedAt }} {{ . }}{{ end }}</span>{{ end -}}

@@ -29,10 +29,8 @@
 {{- $rate := .rate | default 300 -}}
 {{- $svcs := $p.services | default slice -}}
 {{- $repo := $p.repo -}}
-{{- $buildState := dict "success" "passing" "failure" "failing" "running" "running" "none" "unknown" -}}
-{{- $buildWord := dict "success" "build passing" "failure" "build failing" "running" "build running" "none" "no build" -}}
-{{- $ci := "none" -}}{{- with $repo -}}{{- $ci = default "none" .ci -}}{{- end -}}
-{{- $chip := printf `<span class="chip build" data-status="%s"><span class="mark" aria-hidden="true"></span>%s</span>` (index $buildState $ci) (index $buildWord $ci) | safeHTML -}}
+{{- $build := partial "status-build.html" $repo -}}
+{{- $chip := printf `<span class="chip build" data-status="%s"><span class="mark" aria-hidden="true"></span>%s</span>` $build.state $build.word | safeHTML -}}
 {{- $mark := `<span class="mark" aria-hidden="true"></span>` | safeHTML -}}
 {{- $gloss := "" -}}{{- with $p.gloss -}}{{- $gloss = printf `<span class="gloss">%s</span>` (htmlEscape .) -}}{{- end -}}
 {{- $subject := "" -}}{{- with $repo -}}{{- with .subject -}}{{- $subject = printf `<span class="subject">%s</span>` (htmlEscape .) -}}{{- end -}}{{- end -}}
@@ -41,23 +39,14 @@
      repository (the place stays empty). Drift on libraries comes later: the fresh column keeps
      a free second line for it. Before Orpheus has read the repository there is no repo: the
      row is its unknown mark, name and gloss, with no facts, "pushed" or build chip. */ -}}
-<li class="proj" data-status="{{ index $buildState $ci }}" data-kind="{{ $p.kind }}">
+<li class="proj" data-status="{{ $build.state }}" data-kind="{{ $p.kind }}">
 <div class="row">{{ $mark }}<span class="ident">{{ with $p.link }}<a class="name" href="{{ . | relURL }}">{{ $p.name }}</a>{{ else }}<span class="name">{{ $p.name }}</span>{{ end }}{{ $gloss | safeHTML }}</span><span class="sig">{{ with $repo }}{{ partial "status-repo-facts.html" (dict "repo" . "chip" false) }}{{ end }}{{ $subject | safeHTML }}</span><span class="fresh">{{ with $repo }}{{ with .pushedAt }}<span class="when">pushed {{ partial "rel-time.html" . }}</span>{{ end }}{{ end }}</span>{{ with $repo }}{{ $chip }}{{ end }}</div>
 </li>
 {{- else -}}
-{{- $n := len $svcs -}}{{- $down := 0 -}}{{- $deg := 0 -}}{{- $stale := false -}}
-{{- range $svcs -}}
-  {{- if eq .status "down" }}{{ $down = add $down 1 }}{{ else if eq .status "degraded" }}{{ $deg = add $deg 1 }}{{ end -}}
-  {{- if .stale }}{{ $stale = true }}{{ end -}}
-{{- end -}}
-{{- /* the project counts the services that are down or degraded; a noisy one moves neither
-     its status nor its word */ -}}
-{{- $word := $p.status -}}
-{{- if ne $p.status "unknown" -}}
-  {{- if gt $down 0 }}{{ $word = cond (gt $n 1) (printf "%d of %d down" $down $n) "down" -}}
-  {{- else if gt $deg 0 }}{{ $word = cond (gt $n 1) (printf "%d of %d degraded" $deg $n) "degraded" -}}
-  {{- end -}}
-{{- end -}}
+{{- /* the roll-up ("1 of 2 down"): the project counts the services that are down or degraded;
+     a noisy one moves neither its status nor its word (status-rollup.html) */ -}}
+{{- $roll := partial "status-rollup.html" $p -}}
+{{- $n := $roll.n -}}{{- $down := $roll.down -}}{{- $stale := $roll.stale -}}{{- $word := $roll.word -}}
 {{- /* shipped: the project's own shippedAt, which Orpheus takes from its newest deploy */ -}}
 {{- $shipped := $p.shippedAt -}}
 {{- $count := printf "%d %s" $n (cond (eq $n 1) "service" "services") -}}
