@@ -17,6 +17,7 @@
      tally, key or rows. */ -}}
 {{- $data := partialCached "status-data.html" . -}}
 {{- $st := partialCached "status-state.html" $data -}}
+{{- $w := partialCached "status-words.html" "words" -}}
 {{- $d := $data.d -}}
 {{- $ps := $d.projects -}}
 {{- $rate := $st.rate -}}{{- $slot := $st.slot -}}
@@ -32,11 +33,12 @@
   {{- end -}}
   {{- with .repo -}}{{- if eq .ci "failure" -}}{{- $nFail = add $nFail 1 -}}{{- end -}}{{- end -}}
 {{- end -}}
-{{- $cls := "ok" -}}{{- $word := "all systems operational" -}}
-{{- if $unknown -}}{{- $cls = "unknown" -}}{{- $word = "status unknown" -}}
-{{- else if gt $nDown 0 -}}{{- $cls = "down" -}}{{- $word = "partial outage" -}}
-{{- else if gt $nDeg 0 -}}{{- $cls = "degraded" -}}{{- $word = "degraded performance" -}}
+{{- $cls := "ok" -}}
+{{- if $unknown -}}{{- $cls = "unknown" -}}
+{{- else if gt $nDown 0 -}}{{- $cls = "down" -}}
+{{- else if gt $nDeg 0 -}}{{- $cls = "degraded" -}}
 {{- end -}}
+{{- $word := index $w.state $cls -}}
 {{- $head := printf "%d projects · %d services" (len $ps) $nSvc -}}
 <section class="card board reveal" aria-label="project status at a glance"{{ if $unknown }} data-state="unknown"{{ end }}>
 <div class="board-head">
@@ -44,17 +46,17 @@
 <span class="label">at a glance</span>
 {{ if $ps -}}
 <p class="state {{ $cls }}"><span class="mark" aria-hidden="true"></span>{{ $word }}</p>
-<p class="tally"><span class="tally-head" data-projects="{{ len $ps }}" data-services="{{ $nSvc }}">{{ $head }}</span> · {{ if $unknown -}}
-  last known
+<p class="tally"><span class="tally-head" data-projects="{{ len $ps }}" data-services="{{ $nSvc }}">{{ $head }}</span>{{ $w.tally.sep }}{{ if $unknown -}}
+  {{ $w.tally.known }}
 {{- else -}}
   {{- $bits := slice -}}
-  {{- if gt $nDown 0 }}{{ $bits = $bits | append (printf `<span data-status="down">%d down</span>` $nDown) }}{{ end -}}
-  {{- if gt $nDeg 0 }}{{ $bits = $bits | append (printf `<span data-status="degraded">%d degraded</span>` $nDeg) }}{{ end -}}
-  {{- if not $bits }}{{ $bits = $bits | append "all up" }}{{ end -}}
+  {{- if gt $nDown 0 }}{{ $bits = $bits | append (printf `<span data-status="down">%s</span>` (printf $w.tally.down $nDown)) }}{{ end -}}
+  {{- if gt $nDeg 0 }}{{ $bits = $bits | append (printf `<span data-status="degraded">%s</span>` (printf $w.tally.degraded $nDeg)) }}{{ end -}}
+  {{- if not $bits }}{{ $bits = $bits | append $w.tally.up }}{{ end -}}
   {{- /* noisy is up, with something to look at: counted on its own, never as degraded */ -}}
-  {{- if gt $nNoisy 0 }}{{ $bits = $bits | append (printf `<span data-status="noisy">%d noisy</span>` $nNoisy) }}{{ end -}}
-  {{- if gt $nFail 0 }}{{ $bits = $bits | append (printf `<span data-status="failing">%d %s failing</span>` $nFail (cond (eq $nFail 1) "build" "builds")) }}{{ end -}}
-  {{- delimit $bits " · " | safeHTML -}}
+  {{- if gt $nNoisy 0 }}{{ $bits = $bits | append (printf `<span data-status="noisy">%s</span>` (printf $w.tally.noisy $nNoisy)) }}{{ end -}}
+  {{- if gt $nFail 0 }}{{ $bits = $bits | append (printf `<span data-status="failing">%s</span>` (printf $w.tally.failing $nFail (cond (eq $nFail 1) $w.tally.build $w.tally.builds))) }}{{ end -}}
+  {{- delimit $bits $w.tally.sep | safeHTML -}}
 {{- end }}</p>
 {{ end -}}
 </div>
@@ -69,7 +71,7 @@
 {{ if not $ps -}}
 <p class="board-note">orpheus reports no projects</p>
 {{ else if $unknown -}}
-<p class="board-note">{{ if $sample }}no report from orpheus · showing sample data{{ else }}orpheus has not reported since {{ $checked }} UTC · everything below is the last known state{{ end }}</p>
+<p class="board-note">{{ if $sample }}no report from orpheus · showing sample data{{ else }}{{ printf $w.since $checked }}{{ end }}</p>
 {{ end -}}
 {{ if $ps -}}
 <ul class="rows">
@@ -79,7 +81,7 @@
 {{ end -}}
 <div class="board-foot">
 {{- $every := printf "%d min" (div $rate 60) -}}{{- if eq (mod $rate 3600) 0 }}{{ $every = printf "%d h" (div $rate 3600) }}{{ end -}}
-<span class="foot-when"><span>checked {{ $checked }} UTC</span>{{ if $ps }}<span class="cadence">probed every {{ $every }} · one mark per {{ div $slot 3600 }} h · 7 days</span>{{ end }}</span>
+<span class="foot-when"><span>{{ printf $w.checked $checked }}</span>{{ if $ps }}<span class="cadence">probed every {{ $every }} · one mark per {{ div $slot 3600 }} h · 7 days</span>{{ end }}</span>
 {{ with site.GetPage "/projects/orpheus" }}<a class="orpheus" href="{{ .RelPermalink }}">powered by <b>orpheus</b></a>{{ else }}<span class="orpheus">powered by <b>orpheus</b></span>{{ end }}
 <a href="{{ "projects/" | relURL }}">project details →</a>
 </div>

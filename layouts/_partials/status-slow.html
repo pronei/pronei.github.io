@@ -7,18 +7,19 @@
      this after "N slow", so the two always say the same.
      Called with slowMs; returns "" when it is absent, not a number, or not above zero (then
      "N slow" stands alone, as before Orpheus sent it). */ -}}
+{{- $w := (partialCached "status-words.html" "words").slow -}}
 {{- $out := "" -}}
 {{- with . -}}
   {{- with try (int .) -}}
     {{- if and (not .Err) (gt .Value 0) -}}
       {{- $ms := .Value -}}
-      {{- $t := printf "%d\u00a0ms" $ms -}}
+      {{- $t := printf $w.ms $ms -}}
       {{- if ge $ms 1000 -}}
         {{- $tenths := int (math.Round (div $ms 100.0)) -}}
-        {{- $t = printf "%d\u00a0s" (div $tenths 10) -}}
-        {{- if ne (mod $tenths 10) 0 }}{{ $t = printf "%d.%d\u00a0s" (div $tenths 10) (mod $tenths 10) }}{{ end -}}
+        {{- $t = printf $w.s (div $tenths 10) -}}
+        {{- if ne (mod $tenths 10) 0 }}{{ $t = printf $w.tenths (div $tenths 10) (mod $tenths 10) }}{{ end -}}
       {{- end -}}
-      {{- $out = printf "(p95 over %s)" $t -}}
+      {{- $out = printf $w.p95 $t -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}

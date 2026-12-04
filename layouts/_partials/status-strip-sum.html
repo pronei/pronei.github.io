@@ -2,18 +2,19 @@
      every probe in it (Orpheus probes every 5 min), so these are slots, not checks. With a slow
      slot and the service's threshold (slowMs), the slow count says what slow means:
      "28 slots · 25 ok · 3 slow (p95 over 3 s)" (status-slow.html). Called with the service. */ -}}
+{{- $w := (partialCached "status-words.html" "words").sum -}}
 {{- $h := .history -}}
 {{- $ok := 0 -}}{{- $slow := 0 -}}{{- $down := 0 -}}{{- $none := 0 -}}
 {{- range $h -}}
   {{- if eq . "ok" }}{{ $ok = add $ok 1 }}{{ else if eq . "slow" }}{{ $slow = add $slow 1 }}{{ else if eq . "down" }}{{ $down = add $down 1 }}{{ else }}{{ $none = add $none 1 }}{{ end -}}
 {{- end -}}
 {{- if eq $ok (len $h) -}}
-{{ len $h }} slots · all ok
+{{ printf $w.all (len $h) }}
 {{- else -}}
-{{- $parts := slice (printf "%d slots" (len $h)) -}}
-{{- if $ok }}{{ $parts = $parts | append (printf "%d ok" $ok) }}{{ end -}}
-{{- if $slow }}{{ $w := printf "%d slow" $slow }}{{ with partial "status-slow.html" .slowMs }}{{ $w = printf "%s %s" $w . }}{{ end }}{{ $parts = $parts | append $w }}{{ end -}}
-{{- if $down }}{{ $parts = $parts | append (printf "%d down" $down) }}{{ end -}}
-{{- if $none }}{{ $parts = $parts | append (printf "%d no probe" $none) }}{{ end -}}
-{{ delimit $parts " · " }}
+{{- $parts := slice (printf $w.slots (len $h)) -}}
+{{- if $ok }}{{ $parts = $parts | append (printf $w.ok $ok) }}{{ end -}}
+{{- if $slow }}{{ $sl := printf $w.slow $slow }}{{ with partial "status-slow.html" .slowMs }}{{ $sl = printf "%s %s" $sl . }}{{ end }}{{ $parts = $parts | append $sl }}{{ end -}}
+{{- if $down }}{{ $parts = $parts | append (printf $w.down $down) }}{{ end -}}
+{{- if $none }}{{ $parts = $parts | append (printf $w.none $none) }}{{ end -}}
+{{ delimit $parts $w.sep }}
 {{- end -}}

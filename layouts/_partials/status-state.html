@@ -7,7 +7,7 @@
        "slot"    the slot length, in seconds. Orpheus sends both as whole seconds. Absent, not
                  a number, or not above zero, each reads as today's (a probe every 5 min, one
                  mark per 6 h) rather than stop the build.
-       "checked" generatedAt as "2006-01-02 15:04", UTC
+       "checked" generatedAt as "2006-01-02 15:04", UTC (status-words.html's checkedAt)
        "sample"  the build fell back to the repository's sample
        "unknown" "everything unknown", which has three ways in: no service has a status; the
                  snapshot's generatedAt is older than two slots (2 × slotSeconds) at build time,
@@ -24,4 +24,4 @@
 {{- $sample := eq .source "sample" -}}
 {{- $old := gt (now.Sub $at).Seconds (float (mul 2 $slot)) -}}
 {{- $unknown := and (gt (len $ps) 0) (or (and (gt $nSvc 0) (eq $nUnk $nSvc)) $old $sample) -}}
-{{- return dict "rate" $rate "slot" $slot "checked" ($at.UTC.Format "2006-01-02 15:04") "sample" $sample "unknown" $unknown -}}
+{{- return dict "rate" $rate "slot" $slot "checked" ($at.UTC.Format (partialCached "status-words.html" "words").checkedAt) "sample" $sample "unknown" $unknown -}}

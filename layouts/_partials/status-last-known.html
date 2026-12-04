@@ -11,16 +11,13 @@
      the joiners, Chromium and WebKit split it at a hyphen), and the joiners add no width.
      Called with the RFC 3339 time; returns "" when the time is absent or does not parse (the
      caller then leaves the time out). */ -}}
+{{- $w := partialCached "status-words.html" "words" -}}
 {{- $out := "" -}}
 {{- with . -}}
   {{- with try (time .) -}}
     {{- if not .Err -}}
       {{- $t := .Value.UTC -}}
-      {{- if gt (now.Sub $t).Seconds 86400.0 -}}
-        {{- $out = printf "%s\u00a0UTC" ($t.Format "2006\u2060-\u206001\u2060-\u206002\u00a015:04") -}}
-      {{- else -}}
-        {{- $out = printf "%s UTC" ($t.Format "15:04") -}}
-      {{- end -}}
+      {{- $out = $t.Format (cond (gt (now.Sub $t).Seconds 86400.0) $w.lkDate $w.lkTime) -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
