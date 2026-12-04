@@ -57,9 +57,10 @@ failures, scroll-jacking, and broken links.
   Between builds `status-live.ts` re-fetches the snapshot at idle and then at most once a
   minute while the tab is visible; it applies only a 200 that parses, with `schemaVersion`
   1 and a newer `generatedAt`, and updates only what the built board already has a place
-  for (statuses, latencies, strips, roll-ups, headline, tally, "checked" line, the unknown
-  state by the visitor's clock). Its words come from Hugo through `@params`
-  (`status-words.html`); `tests/status-live` checks it against Hugo's own builds.
+  for (statuses, latencies, strips, roll-ups, the headline and the tally's status words,
+  the "checked" line, the unknown state by the visitor's clock). Its words come from Hugo
+  through `@params` (`status-words.html`); `tests/status-live` checks it against Hugo's own
+  builds.
 - **Grounding**: `/llms.txt` (index) and `/llms-full.txt` (full corpus) are Hugo output
   formats of the home page — regenerated every build from the same content the humans see.
 - **Accessibility**: reduced-motion disables all animation including the glitch;
@@ -73,8 +74,8 @@ failures, scroll-jacking, and broken links.
   derives dark-scheme roles only. GrepThink, the one light look, is a skin with its own
   stylesheet; a light default would need its own surface derivation pass.
 - The board's rows, repository facts and drift change only when the site rebuilds (every
-  6 hours, or on a dispatch); the browser refresh updates statuses and numbers only. With
-  Orpheus unreachable at build time the guest row is simply absent.
+  6 hours, on a dispatch, or on a push); the browser refresh updates statuses and numbers
+  only. With Orpheus unreachable at build time the guest row is simply absent.
 - Palette extraction needs macOS (`sips`) — CI can't generate palettes, it can only
   refuse to build without them. Grayscale photos fall back to the default teal hue.
 - The oracle depends on one external deployable (the Cloudflare Worker); if it's down the

@@ -1,7 +1,8 @@
 {{- /* The guest document for one skin of the theme button: Orpheus's
      GET <base>/v1/public/status/<skin>, { schemaVersion, generatedAt, slotSeconds, project }.
-     Called with partialCached, the skin's name as context and as variant
-     (layouts/_partials/chaos-params.html):
+     Called with partialCached, the skin's name as context and as variant, by
+     layouts/_partials/chaos-params.html (the guest fragment) and status-live-params.html (the
+     browser refresh's guest entry), so both read the same document:
        {{ partialCached "status-guest-data.html" "belladonna" "belladonna" }}
      Returns the document, or nil when there is no guest row to draw: an empty base, a 404, any
      failed fetch, a body that is not usable (status-data-check.html: it does not parse, or has

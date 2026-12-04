@@ -105,10 +105,11 @@ Between builds the front page brings the board's numbers up to date itself
 page only). Once the page is idle it fetches the snapshot again, then at most once a
 minute while the tab is visible and never while it is hidden. It applies a document only
 if the answer is a 200 that parses, has `schemaVersion` 1 and a newer `generatedAt`;
-anything else (an error, no answer within 20 s, an older document) leaves the board as
-built. It sends no cookie and no referrer. It updates what already has a place on the
+anything else (an error, no answer within 20 s, an older document) leaves the board as it
+is. It sends no cookie and no referrer. It updates what already has a place on the
 board, matched by name: statuses and their words, latencies, the history strips and their
-summaries, "last known" times, each project's roll-up, the headline, the tally and the
+summaries, "last known" times, each project's roll-up, the headline and the tally's status
+words (the counts before them are `chaos.ts`'s, and "N builds failing" stays as built), the
 "checked" line, and the "status unknown" state, judged by the visitor's clock. While the
 Belladonna skin is on it does the same for the guest row; it never fetches the guest
 document otherwise. Which projects and services exist, repository facts, drift, releases,

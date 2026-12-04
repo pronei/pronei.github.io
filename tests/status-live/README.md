@@ -7,10 +7,18 @@ every build goes to a scratch directory (`$STATUS_LIVE_TMP`, else the system's t
 
 ## Running them
 
-You need Hugo 0.166.0 extended, Node 20 or later, and Playwright's client with its browsers.
-Install the client outside the repository, at the version that matches the browsers in
-`~/Library/Caches/ms-playwright` (1.65.2 for Chromium 1255; 1.64.1 for Firefox 1555 and
-WebKit 2370), and point `NODE_PATH` at it:
+You need Hugo 0.166.0 extended, Node 20 or later, and Playwright's client (`playwright-core`)
+with its browsers. Each Playwright version drives the browser builds it was released with, so
+install the client outside the repository at a version whose builds are the ones installed on
+your machine, and point `NODE_PATH` at it. To see the builds a version wants, run
+`npx -y playwright-core@<version> install --dry-run`: for each browser it prints the folder it
+looks in, named after the build (`chromium-<build>`, `firefox-<build>`, `webkit-<build>`); the
+browsers whose folders exist are installed for that version. With none that match, install the
+ones a version wants with `npx -y playwright-core@<version> install chromium firefox webkit`.
+One version may serve all three browsers, or each browser its own.
+
+For example, where these checks were written the installed Chromium matched 1.65.2 and the
+installed Firefox and WebKit matched 1.64.1:
 
 ```sh
 npm install --prefix ~/.cache/pw165 playwright-core@1.65.2
