@@ -1,6 +1,9 @@
 {{- /* Repository facts: the build chip (sites; a library's chip is its status cell), the latest
      release (its tag alone when it has no publish time), open issues and pull requests as two
-     counts. Called with (dict "repo" r "chip" bool), r present. */ -}}
+     counts. When Orpheus's latest read of the repository failed, or is old (repo.stale), these
+     are the last good facts, and the line ends "facts last known <checkedAt> UTC" in the stale
+     sign (.missed, as a service Orpheus did not probe). Called with (dict "repo" r "chip" bool),
+     r present. */ -}}
 {{- $r := .repo -}}
 {{- $buildState := dict "success" "passing" "failure" "failing" "running" "running" "none" "unknown" -}}
 {{- $buildWord := dict "success" "build passing" "failure" "build failing" "running" "build running" "none" "no build" -}}
@@ -9,4 +12,6 @@
 <span class="facts">
   {{- if .chip }}<span class="chip build" data-status="{{ index $buildState $ci }}"><span class="mark" aria-hidden="true"></span>{{ index $buildWord $ci }}</span>{{ end -}}
   {{- with $r.release }}<span class="rel"><code>{{ .tag }}</code>{{ with .at }} {{ partial "rel-time.html" . }}{{ end }}</span>{{ end -}}
-  <span class="count"><b>{{ $ni }}</b> {{ cond (eq $ni 1) "issue" "issues" }}</span><span class="count"><b>{{ $np }}</b> {{ cond (eq $np 1) "pr" "prs" }}</span></span>
+  <span class="count"><b>{{ $ni }}</b> {{ cond (eq $ni 1) "issue" "issues" }}</span><span class="count"><b>{{ $np }}</b> {{ cond (eq $np 1) "pr" "prs" }}</span>
+  {{- if $r.stale }}<span class="missed">facts last known{{ with partial "status-last-known.html" $r.checkedAt }} {{ . }}{{ end }}</span>{{ end -}}
+  </span>
