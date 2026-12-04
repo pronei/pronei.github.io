@@ -12,9 +12,8 @@
 {{- else -}}
 {{- $state := default "unknown" $dr.state -}}
 {{- $head := htmlEscape (default "" $dr.head) -}}{{- $base := htmlEscape (default "" $dr.base) -}}
-{{- /* the count is `ahead`; `commits` is read too, the name the first samples used, until the
-     Orpheus spec settles it */ -}}
-{{- $n := int (default (default 0 $dr.commits) $dr.ahead) -}}
+{{- /* the count is `ahead`, present unless the state is unknown */ -}}
+{{- $n := int (default 0 $dr.ahead) -}}
 {{- $word := "drift unknown" -}}
 {{- if eq $state "in-sync" }}{{ $word = "in sync" }}{{ else if eq $state "behind" }}{{ $word = printf "%d waiting" $n }}{{ end -}}
 {{- /* the card's words: which branch is ahead of which, by how many commits */ -}}

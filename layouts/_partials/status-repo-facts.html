@@ -8,7 +8,9 @@
 {{- $buildState := dict "success" "passing" "failure" "failing" "running" "running" "none" "unknown" -}}
 {{- $buildWord := dict "success" "build passing" "failure" "build failing" "running" "build running" "none" "no build" -}}
 {{- $ci := default "none" $r.ci -}}
-{{- $ni := int (default 0 $r.issues) -}}{{- $np := int (default 0 $r.prs) -}}
+{{- /* a count Orpheus could not read is absent: a dash in its place, never 0 */ -}}
+{{- $ni := "—" -}}{{- if isset $r "issues" }}{{ $ni = int $r.issues }}{{ end -}}
+{{- $np := "—" -}}{{- if isset $r "prs" }}{{ $np = int $r.prs }}{{ end -}}
 <span class="facts">
   {{- if .chip }}<span class="chip build" data-status="{{ index $buildState $ci }}"><span class="mark" aria-hidden="true"></span>{{ index $buildWord $ci }}</span>{{ end -}}
   {{- with $r.release }}<span class="rel"><code>{{ .tag }}</code>{{ with .at }} {{ partial "rel-time.html" . }}{{ end }}</span>{{ end -}}
