@@ -11,7 +11,9 @@
      the snapshot's generatedAt is older than two slots (2 × slotSeconds) at build time, by Hugo's
      clock; or the build fell back to the sample. The board then says when Orpheus last reported
      (for the sample: that it did not), and every row is drawn as if each of its services were
-     unknown and stale (status-project.html applies that; a library keeps its build). */ -}}
+     unknown and stale (status-project.html applies that; a library keeps its build).
+     With no projects at all, the board is its header, one notice and its foot: no headline,
+     tally, key or rows. */ -}}
 {{- $data := partialCached "status-data.html" . -}}
 {{- $d := $data.d -}}
 {{- $ps := $d.projects -}}
@@ -31,7 +33,7 @@
 {{- $checked := (time $d.generatedAt).UTC.Format "2006-01-02 15:04" -}}
 {{- $sample := eq $data.source "sample" -}}
 {{- $old := gt (now.Sub (time $d.generatedAt)).Seconds (float (mul 2 $slot)) -}}
-{{- $unknown := or (and (gt $nSvc 0) (eq $nUnk $nSvc)) $old $sample -}}
+{{- $unknown := and (gt (len $ps) 0) (or (and (gt $nSvc 0) (eq $nUnk $nSvc)) $old $sample) -}}
 {{- $cls := "ok" -}}{{- $word := "all systems operational" -}}
 {{- if $unknown -}}{{- $cls = "unknown" -}}{{- $word = "status unknown" -}}
 {{- else if gt $nDown 0 -}}{{- $cls = "down" -}}{{- $word = "partial outage" -}}
@@ -42,6 +44,7 @@
 <div class="board-head">
 <div class="board-title">
 <span class="label">at a glance</span>
+{{ if $ps -}}
 <p class="state {{ $cls }}"><span class="mark" aria-hidden="true"></span>{{ $word }}</p>
 <p class="tally"><span class="tally-head" data-projects="{{ len $ps }}" data-services="{{ $nSvc }}">{{ $head }}</span> · {{ if $unknown -}}
   last known
@@ -55,23 +58,30 @@
   {{- if gt $nFail 0 }}{{ $bits = $bits | append (printf `<span data-status="failing">%d %s failing</span>` $nFail (cond (eq $nFail 1) "build" "builds")) }}{{ end -}}
   {{- delimit $bits " · " | safeHTML -}}
 {{- end }}</p>
+{{ end -}}
 </div>
+{{ if $ps -}}
 <div class="board-key" aria-hidden="true">
   {{- range slice (slice "ok" "ok") (slice "slow" "slow") (slice "down" "down") (slice "none" "no check") -}}
   <span class="key"><span class="strip"><i class="t {{ index . 0 }}"></i></span>{{ index . 1 }}</span>
   {{- end -}}
 </div>
+{{ end -}}
 </div>
-{{ if $unknown -}}
+{{ if not $ps -}}
+<p class="board-note">orpheus reports no projects</p>
+{{ else if $unknown -}}
 <p class="board-note">{{ if $sample }}no report from orpheus · showing sample data{{ else }}orpheus has not reported since {{ $checked }} UTC · everything below is the last known state{{ end }}</p>
 {{ end -}}
+{{ if $ps -}}
 <ul class="rows">
 {{ range $ps }}{{ partial "status-project.html" (dict "p" . "guest" false "rate" $rate "unknown" $unknown) }}
 {{ end -}}
 </ul>
+{{ end -}}
 <div class="board-foot">
 {{- $every := printf "%d min" (div $rate 60) -}}{{- if eq (mod $rate 3600) 0 }}{{ $every = printf "%d h" (div $rate 3600) }}{{ end -}}
-<span class="foot-when"><span>checked {{ $checked }} UTC</span><span class="cadence">probed every {{ $every }} · one mark per {{ div $slot 3600 }} h · 7 days</span></span>
+<span class="foot-when"><span>checked {{ $checked }} UTC</span>{{ if $ps }}<span class="cadence">probed every {{ $every }} · one mark per {{ div $slot 3600 }} h · 7 days</span>{{ end }}</span>
 {{ with site.GetPage "/projects/orpheus" }}<a class="orpheus" href="{{ .RelPermalink }}">powered by <b>orpheus</b></a>{{ else }}<span class="orpheus">powered by <b>orpheus</b></span>{{ end }}
 <a href="{{ "projects/" | relURL }}">project details →</a>
 </div>
