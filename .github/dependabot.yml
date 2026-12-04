@@ -1,0 +1,30 @@
+# Dependabot version updates: a weekly look at the actions the workflows use and at the one npm
+# package, workers/oracle (its toolchain, wrangler). The site itself has no npm. Hugo and
+# TypeScript are pinned in the workflows' env, which Dependabot does not read; change those by
+# hand in hugo.yml and check.yml together.
+#
+# The actions are pinned to commits with the version as a trailing comment; Dependabot moves
+# both. A release is not proposed until it is 7 days old.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /   # .github/workflows
+    schedule:
+      interval: weekly
+    groups:
+      actions:     # every action in one pull request
+        patterns:
+          - "*"
+    commit-message:
+      prefix: deps
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: npm
+    directory: /workers/oracle
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    cooldown:
+      default-days: 7

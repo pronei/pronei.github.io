@@ -1,0 +1,43 @@
+# Check a pull request to main with the gates the deploy runs (.github/workflows/hugo.yml):
+# the TypeScript type-check, the worker syntax check and the strict build. It deploys nothing,
+# pushes nothing and has no keepalive, so its token only reads.
+#
+# Its Hugo and TypeScript versions and its checkout pin equal hugo.yml's; change both together.
+# A newer push to the same pull request cancels the check still running for it.
+name: check
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUGO_VERSION: 0.166.0
+  TYPESCRIPT_VERSION: 7.0.2
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: install hugo (extended)
+        run: |
+          wget -qO /tmp/hugo.deb \
+            "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb"
+          sudo dpkg -i /tmp/hugo.deb
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false   # nothing here pushes
+
+      - name: type-check (tsc)
+        run: npx -y -p typescript@${TYPESCRIPT_VERSION} tsc -p .
+      - name: worker syntax
+        run: node --check workers/oracle/src/index.js
+
+      - name: build (strict — any Hugo warning fails)
+        run: hugo --minify --panicOnWarning
