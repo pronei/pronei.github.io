@@ -1,6 +1,6 @@
 {{- /* Fetch one of Orpheus's public documents and judge it (status-data-check.html). Called by
-     status-data.html with (dict "url" URL "key" "projects"|"project" "from" SOURCE), where
-     SOURCE names the source in messages. Returns
+     status-data.html and status-guest-data.html with (dict "url" URL "key" "projects"|"project"
+     "from" SOURCE), where SOURCE names the source in messages. Returns
        (dict "doc" <the parsed document, or false> "res" <the fetched resource, or false>
              "why" <why the document is not usable, or "">).
      Usable: the request succeeded (no error, not a 404), the body parses, and the check passes.

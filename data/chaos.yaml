@@ -17,7 +17,7 @@ skins:
     stylesheet: css/skins/belladonna.css
     title: Atropa belladonna        # the plant's genus is named for Atropos, the Fate who cuts the thread
     slate: 35mm · tungsten · santa cruz
-    guest: status/guest.html        # the mxxbelladonna.com row, from data/status.belladonna.json
+    guest: status/guest.html        # the mxxbelladonna.com row, from Orpheus (/v1/public/status/belladonna)
     fonts:
       - { family: Bodoni Moda,  file: fonts/belladonna/bodoni-moda-400.woff2,        weight: "400" }
       - { family: Bodoni Moda,  file: fonts/belladonna/bodoni-moda-400-italic.woff2, weight: "400", style: italic }

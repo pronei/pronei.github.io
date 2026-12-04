@@ -1,7 +1,6 @@
 {{- /* Build-time data for assets/js/chaos.ts, injected as js.Build "@params" (types in
      assets/js/params.d.ts). Validates data/chaos.yaml so a malformed skin fails the build
      instead of silently breaking the theme button at runtime. */ -}}
-{{- $page := . -}}
 {{- $c := hugo.Data.chaos -}}
 {{- /* skins: build each stylesheet and fingerprint each font; chaos.ts fetches them on demand */ -}}
 {{- $skins := slice -}}
@@ -25,12 +24,17 @@
       {{- errorf "data/chaos.yaml: skin %q: font %q not found under assets/" $skin.name $face.file -}}
     {{- end -}}
   {{- end -}}
-  {{- /* guest: a template under assets/ rendered with the page's context into an HTML fragment
-       (the Belladonna entry on the status board) */ -}}
+  {{- /* guest: a template under assets/ rendered into an HTML fragment (the skin's entry on the
+       status board, Belladonna's) with the skin's guest document from Orpheus as its context
+       (status-guest-data.html). No usable, fresh document: no fragment, guest stays "" and
+       chaos.ts adds no row. */ -}}
   {{- $guest := "" -}}
   {{- with .guest -}}
     {{- with resources.Get . -}}
-      {{- $guest = (. | resources.ExecuteAsTemplate (printf "status/%s.html" $skin.name) $page | fingerprint).RelPermalink -}}
+      {{- $tpl := . -}}
+      {{- with partialCached "status-guest-data.html" $skin.name $skin.name -}}
+        {{- $guest = ($tpl | resources.ExecuteAsTemplate (printf "status/%s.html" $skin.name) . | fingerprint).RelPermalink -}}
+      {{- end -}}
     {{- else -}}
       {{- errorf "data/chaos.yaml: skin %q: guest template %q not found under assets/" $skin.name . -}}
     {{- end -}}
