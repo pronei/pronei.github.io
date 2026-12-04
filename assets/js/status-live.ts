@@ -20,7 +20,8 @@
 // and a row the next document still lacks gets back the look it had before the state.
 // Never touched: which rows exist, repository facts and build chips (the tally's
 // "N builds failing" counts the chips as built), drift, shipped, release, the percentiles, the
-// tally's counts (chaos.ts's, which add the guest row), and whether a row is open.
+// tally's counts (chaos.ts's, which add the guest row), and whether a row is open (the visitor's:
+// board-fold.ts, imported below, only holds a row open while it folds shut).
 //
 // Every word comes from Hugo (status-words.html, through @params). The rules that put them
 // together are the templates', written once more here and checked against them by
@@ -39,6 +40,7 @@
 // it), and writes every time it draws so too.
 
 import { live as P } from "@params";
+import "./board-fold";
 
 type Endpoint = { label?: unknown; status?: unknown; latencyMs?: unknown };
 type Service = {
