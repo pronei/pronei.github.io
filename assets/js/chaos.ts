@@ -1,6 +1,7 @@
-// The theme switcher behind the nav's breaker button. Each press puts the whole site in one
-// of the design systems registered in data/chaos.yaml (a skin), never the one already on; ✕
-// returns it to the portfolio's own look. Per tab: the choice is kept in sessionStorage.
+// The theme switcher behind the nav's "fail over" button (#chaos-breaker). Each press puts the
+// whole site in one of the design systems registered in data/chaos.yaml (a skin), never the one
+// already on; ✕ ("fail back to the default look") returns it to the portfolio's own look. Per
+// tab: the choice is kept in sessionStorage.
 //
 // A skin is one stylesheet scoped to :root.skin-<name> plus its webfonts, fetched the first
 // time it rolls. It re-points the site's variables and adds no markup. Two optional extras:
@@ -137,6 +138,7 @@ async function apply(skin: Skin, announce: boolean): Promise<void> {
   if (guest) addGuest(guest, card);
 }
 
+// ✕ (#chaos-off): fail back to the default look, the portfolio's own.
 function rollback(): void {
   turn++;
   for (const s of SKINS) root().classList.remove(skinClass(s));

@@ -38,26 +38,29 @@ turns into CSS custom properties — zero theming JS at runtime. It's the only p
 engine: a background without an entry (or a stale entry, or a typo in
 `params.background`) fails the build, locally and in CI.
 
-**Chaos mode.** The "inject fault" breaker ([assets/js/chaos.ts](assets/js/chaos.ts),
-loaded on demand) corrupts the site: a random font set × either a color hijack or
-*adaptive* colors taken from a randomly swapped background image (cross-faded, its
-precomputed palette applied — theming stays coherent with whatever picture is up).
-Clicking faster escalates glitch intensity ×2/×3 (clip-path slicing, hue bursts, ambient
-flicker at ×3); a workload goes down on the board; ✕ or the toast rolls everything back.
-Reduced-motion visitors get the state changes without the seizure bait.
-The presets (8 font sets, 7 color hijacks) live in [data/chaos.yaml](data/chaos.yaml) and
-reach the TypeScript at build time through `js.Build`'s `@params`, together with the
-background catalog, so the page HTML carries none of it. A preset missing a field fails
-the build.
+**The theme button.** "fail over" in the nav ([assets/js/chaos.ts](assets/js/chaos.ts),
+loaded on demand) switches the whole site to another look. Each look is a **skin**: a whole
+design system that takes the site over. There are four, and each press picks one by its
+weight (`chance` in [data/chaos.yaml](data/chaos.yaml)), never the one already on:
 
-A quarter of rolls are a **skin** instead: a whole design system takes the site over. The one
-skin so far is **belladonna**, the Mxx Belladonna design system from minerva: Bodoni display,
-Cinzel caps nav, Jost body, Martian Mono labels, one oxblood accent on warm near-black,
-square edges, a tungsten-graded photo with film grain in a 2.39:1 letterbox, and an
-"Atropa belladonna" title card when it lands. A skin is one stylesheet scoped to
-`:root.skin-<name>` ([assets/css/skins/](assets/css/skins/)) plus its fonts
-([assets/fonts/belladonna/](assets/fonts/belladonna/), OFL), registered in `chaos.yaml` and
-fetched only when it rolls.
+- **belladonna**: the Mxx Belladonna design system from minerva. Bodoni display, Cinzel caps
+  nav, Jost body, Martian Mono labels, one oxblood accent on warm near-black, a
+  tungsten-graded photo in a 2.39:1 letterbox. While it is on, the status board gains a
+  guest row for mxxbelladonna.com.
+- **grepthink**: GrepThink 2.0 in Poppins and Fira Code, the one light look.
+- **caltrip**: Caltrip's Railroad Earth, in Archivo and Overpass Mono.
+- **manteion**: the faults-lab operator console, in Inter and JetBrains Mono.
+
+✕ ("fail back to the default look") returns the site to its own theme. The choice is kept
+per tab in `sessionStorage`, so a reload or another page keeps the skin. A press lands with
+a short title card drawn by the skin's stylesheet ("Atropa belladonna", a GrepThink welcome,
+a Caltrip route sheet; manteion has none). A restore never shows one, and neither does
+reduced motion. The button only changes the look: nothing on the board changes status.
+A skin is one stylesheet scoped to `:root.skin-<name>` ([assets/css/skins/](assets/css/skins/))
+plus its fonts ([assets/fonts/](assets/fonts/), all OFL), registered in `chaos.yaml`,
+fingerprinted, and fetched the first time it is chosen. The list reaches the TypeScript at
+build time through `js.Build`'s `@params`, so the page HTML carries none of it; a skin
+missing a field or a file fails the build.
 
 **⌘K palette + the oracle.** One soft dialog ([assets/js/palette.ts](assets/js/palette.ts)):
 fuzzy keyword search over the build-time [/searchindex.json](layouts/home.searchindex.json)
@@ -119,7 +122,7 @@ optional, both picked up automatically at build.
 | tagline, links, default background | [hugo.toml](hugo.toml) |
 | AI-agent depth notes (llms-full.txt) | [data/llm_extra.yaml](data/llm_extra.yaml) |
 | agent profile — the bullets in /llms.txt | [data/profile.yaml](data/profile.yaml) |
-| chaos-mode fonts, color hijacks and skins | [data/chaos.yaml](data/chaos.yaml); skin styles in [assets/css/skins/](assets/css/skins/) |
+| theme-button skins (weight, stylesheet, fonts, title card, guest row) | [data/chaos.yaml](data/chaos.yaml); skin styles in [assets/css/skins/](assets/css/skins/) |
 | styles | one file per component in [assets/css/components/](assets/css/components/); [assets/css/main.css](assets/css/main.css) is the ordered `@import` index. New UI starts from the five primitives in [primitives.css](assets/css/components/primitives.css) (`label`, `tile`, `chip`, `btn`, `steps`) and the scales in `tokens.css` (`--radius-*`, `--tint-*`, `--dur*`) |
 | a step list in a writeup | the `{{</* steps "title" */>}}` shortcode ([layouts/_shortcodes/steps.html](layouts/_shortcodes/steps.html)): a markdown list per lane, bold term first |
 
@@ -136,7 +139,7 @@ directory `public`, env var `HUGO_VERSION=0.166.0`.
 ## Performance posture
 
 Mobile Lighthouse: 100 performance / 100 accessibility on every main page, LCP 1.2–1.9s,
-~320–410KB per page. Zero JS until a visitor flips the breaker or opens the palette (tiny
+~320–410KB per page. Zero JS until a visitor presses "fail over" or opens the palette (tiny
 inline loaders gate the dynamic imports). One stylesheet (17 component files bundled and
 minified by Hugo's built-in `css.Build`, no npm; chaos skins fetch their own CSS and fonts
 only when rolled), one self-hosted display font

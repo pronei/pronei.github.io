@@ -15,7 +15,7 @@ failures, scroll-jacking, and broken links.
 | Axis | Decision | Why |
 |---|---|---|
 | Framework | **Hugo** (extended, single binary) | User choice; zero npm forever; `images.Colors` makes the theming pipeline dependency-free |
-| Identity | **Chaos-engineering theme** | Homepage is a status page; visitors can inject a (reversible, presentation-only) fault; mythology naming surfaced on project plaques |
+| Identity | **Chaos-engineering theme** | Homepage is a status page; visitors can fail the site over to another look and back (presentation-only); mythology naming surfaced on project plaques |
 | Chatbot | **⌘K "ask an agent" via a Cloudflare Workers AI proxy** (`workers/oracle`, free tier) | v1 was BYO-Anthropic-key (removed 2026-06-09); a keyless free model was the ask — see `workers/oracle/README.md` for the research verdict. Grounded via build-generated /llms-full.txt (context stuffing — no RAG at ~15KB) |
 | Backgrounds | **Generated placeholders** | Three procedural images (numpy, committed script) prove the palette pipeline; user swaps in photos whenever |
 
@@ -28,14 +28,13 @@ failures, scroll-jacking, and broken links.
   Per-page override via `background:` front matter, cached per image with `partialCached`.
 - **Type**: Departure Mono (22KB woff2, OFL) for display/labels — the terminal-native
   voice; system sans for body; `ui-monospace` inline. No other downloads.
-- **JS policy**: nothing loads until interaction. Chaos (~8KB, most of it the preset and
-  background catalog) and the palette/oracle (~4KB) are esbuild-bundled TS (`js.Build`,
-  `format: esm`) behind dynamic imports. Chaos presets come from `data/chaos.yaml` via
-  `@params` (typed in `assets/js/params.d.ts`), validated in `chaos-params.html`.
-  Skins (`skins:` in the same file) are whole design systems: a stylesheet scoped to
+- **JS policy**: nothing loads until interaction. The theme button's switcher (`chaos.ts`,
+  ~6.5KB, about half of it the skin list) and the palette/oracle (~4KB) are esbuild-bundled
+  TS (`js.Build`, `format: esm`) behind dynamic imports. The skins come from
+  `data/chaos.yaml` via `@params` (typed in `assets/js/params.d.ts`), validated in
+  `chaos-params.html`. Each skin is a whole design system: a stylesheet scoped to
   `:root.skin-<name>` built with `css.Build`, plus fonts registered through the FontFace
-  API. Both are fingerprinted at build time and fetched only when the skin rolls. Each roll
-  first clears the previous roll's inline vars, since they would outrank a skin's stylesheet.
+  API. Both are fingerprinted at build time and fetched the first time the skin is chosen.
 - **Design system (Nov 2026)**: five primitives in `primitives.css` (`label`, `tile` + `tile-hover`,
   `chip` + `chip-accent`, `btn` + `btn-ghost`/`btn-solid`, `steps`) and three scales in `tokens.css`
   (radius sm/md/lg/xl, accent tint 1/2/3, dur-fast/dur/ease). Before this the same tile, label,
@@ -48,7 +47,8 @@ failures, scroll-jacking, and broken links.
   formats of the home page — regenerated every build from the same content the humans see.
 - **Accessibility**: reduced-motion disables all animation including the glitch;
   reduced-transparency solidifies the glass; keyboard focus rings use the derived accent;
-  the chaos toast and status changes are plain DOM text.
+  the theme button's title cards are `aria-hidden` decoration, and the guest row it adds
+  to the board is plain DOM text.
 
 ## Known trade-offs
 
@@ -62,8 +62,8 @@ failures, scroll-jacking, and broken links.
 ## Verification performed
 
 Hugo build clean (no warnings, ~110ms). Screenshots: home, projects, cv, mobile (375px).
-Chaos: engage → victim row down + toast + title prefix + state change; rollback restores;
-state survives reload via sessionStorage. Oracle: ⌘K ask-mode opens, streams from the Worker when deployed, shows a graceful
+Chaos (the June fault mode, replaced in Dec 2026, see below): engage → victim row down +
+toast + title prefix + state change; rollback restores; state survives reload via sessionStorage. Oracle: ⌘K ask-mode opens, streams from the Worker when deployed, shows a graceful
 offline/404 line otherwise.
 Theme swap: switching `background` to signal-dusk re-derived every accent to amber.
 
@@ -71,3 +71,4 @@ Theme swap: switching `background` to signal-dusk re-derived every accent to amb
 
 - 2026-06-10 — status board generated from real GitHub activity; chaos v3; ⌘K palette + Workers AI oracle.
 - 2026-09-07 — board froze because GitHub auto-disables `schedule` after 60 idle days; workflow now commits the status data back (keepalive) and polls every 6h; `repository_dispatch` receiver added.
+- 2026-12-04 — the nav button is relabelled "fail over" (✕: "fail back to the default look"). It no longer injects a fault: each press switches the site to one of four skins (belladonna, grepthink, caltrip, manteion), kept per tab in sessionStorage; nothing on the board goes down and there is no toast.

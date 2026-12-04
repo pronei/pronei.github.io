@@ -1,7 +1,7 @@
-# The theme button ("inject fault" in the nav). Each press puts the site in one of these skins,
-# never the one already on; ✕ returns it to the portfolio's own look. Hugo hands this to
-# assets/js/chaos.ts at build time through js.Build's @params (layouts/_partials/chaos-params.html);
-# the build fails if an entry is missing a field or a file.
+# The theme button ("fail over" in the nav). Each press puts the site in one of these skins,
+# never the one already on; ✕ ("fail back to the default look") returns it to the portfolio's
+# own look. Hugo hands this to assets/js/chaos.ts at build time through js.Build's @params
+# (layouts/_partials/chaos-params.html); the build fails if an entry is missing a field or a file.
 #
 # A skin is one stylesheet scoped to :root.skin-<name> plus its webfonts, fingerprinted and fetched
 # only when that skin first rolls. chance = the skin's share of presses; the shares are weights
