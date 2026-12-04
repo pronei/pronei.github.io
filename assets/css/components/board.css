@@ -37,6 +37,10 @@
   --b-unfold: 0.32s;                                 /* a project opening */
   --b-fold: var(--dur);                              /* a project closing */
   --b-fold-ease: cubic-bezier(0.5, 0, 0.9, 0.5);     /* from a slow start */
+  --b-peek: var(--dur);                              /* a card arriving */
+  --b-peek-ease: var(--ease);
+  --b-peek-rise: 4px;                                /* how far below its place a card starts */
+  --b-peek-wait: 0.3s;                               /* the hover wait: passing over a row does not flash a card */
   container: board / inline-size;
   padding: 4px 18px 8px;
 }
@@ -292,19 +296,25 @@
 /* ── the card: one component for endpoints and drift ──────────────────────
    Native popover, no script. The trigger is a <button popovertarget>: click, tap, Enter and
    Space open it in the top layer; Escape, a tap outside or the button again close it.
-   A mouse also gets it on hover (after 0.3s, held 0.2s after the pointer leaves) by showing
-   the same element in place, so moving onto the card keeps it open.
+   A mouse also gets it on hover (after the 0.3s wait) by showing the same element in place,
+   so moving onto the card keeps it open.
    Inside a <summary> nothing may be interactive, so the collapsed row's drift copy is
-   hover only and aria-hidden; its sentence is in the summary as hidden text. */
+   hover only and aria-hidden; its sentence is in the summary as hidden text.
+   The card is opaque and stands off the board: a firmer accent edge, a dark ring and a drop
+   shadow, so the rows it covers do not read through it. */
 .board .pop {
   /* the popover's UA box, put back to the board's */
   position: absolute; inset: auto; margin: 0; width: auto; height: auto; overflow: visible;
   z-index: 4; display: none; gap: 6px; padding: 9px 8px 8px; font-size: 12px; line-height: 1.45; text-align: left;
   color: var(--ink); background: color-mix(in oklab, var(--c-tint) 94%, var(--ink));
-  border: 1px solid color-mix(in oklab, var(--c-accent) var(--tint-3), transparent); border-radius: var(--radius-md);
-  box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.7);
-  opacity: 0; translate: 0 4px;
-  transition: none;            /* it leaves at once, from wherever it was shown */
+  border: 1px solid color-mix(in oklab, var(--c-accent) 44%, transparent); border-radius: var(--radius-md);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 20px 44px -12px rgb(0 0 0 / 0.85), inset 0 1px 0 color-mix(in oklab, var(--ink) 7%, transparent);
+  /* hidden, not only transparent: while it waits to be shown it is already laid out over the
+     rows under its target, and must not take their pointer */
+  opacity: 0; visibility: hidden; translate: 0 var(--b-peek-rise);
+  /* it leaves at once: it may have been shown in place or in the top layer, and it must not
+     fade out in place after it was closed from the top layer */
+  transition: none;
 }
 /* where it sits in place: the endpoint card spans its service row, 8px proud like an open
    project, so its rows stand on the service row's columns; the drift card hangs under its cell */
@@ -331,24 +341,30 @@
 
 /* shown: by hover in place, or open in the top layer */
 /* the hover target is the whole service row, the collapsed row's drift, or the repository's
-   fresh cell; each touches its card, so the pointer can cross onto it without a gap */
+   fresh cell; each touches its card, so the pointer can cross onto it without a gap. The
+   collapsed row's drift copy shows only while its row is shut: a click on it opens the row,
+   and it goes at once, not left over the panel where it would still take the pointer */
 @media (hover: hover) {
-  .board .svc:hover > .pop, .board .drift:hover > .pop, .board .fresh:has(> .pop-btn):hover > .pop {
-    display: grid; opacity: 1; translate: 0;
-    transition: opacity var(--dur-fast) var(--ease), translate var(--dur-fast) var(--ease), display var(--dur-fast) allow-discrete;
-    transition-delay: 0.3s;    /* a short wait, so passing over a row does not flash a card */
+  .board .svc:hover > .pop, .board details:not([open]) > summary .drift:hover > .pop, .board .fresh:has(> .pop-btn):hover > .pop {
+    display: grid; opacity: 1; visibility: visible; translate: 0;
+    transition: opacity var(--b-peek) var(--b-peek-ease), translate var(--b-peek) var(--b-peek-ease), visibility var(--b-peek), display var(--b-peek) allow-discrete;
+    transition-delay: var(--b-peek-wait);
   }
 }
 /* opened in the top layer: at once, and above the hover rules whatever their specificity */
 .board .pop[popover][popover]:popover-open {
-  display: grid; opacity: 1; translate: 0; z-index: auto;
+  display: grid; opacity: 1; visibility: visible; translate: 0; z-index: auto;
   transition: none;            /* cancels a hover wait already running: a click is answered now */
-  animation: pop-in var(--dur-fast) var(--ease);
+  animation: pop-in var(--b-peek) var(--b-peek-ease);
 }
-@keyframes pop-in { from { opacity: 0; translate: 0 4px; } }
+@keyframes pop-in { from { opacity: 0; translate: 0 var(--b-peek-rise); } }
+/* where it starts from: each selector is its hover rule's own, so it weighs as much and wins */
 @starting-style {
-  .board .svc:hover > .pop, .board .drift:hover > .pop, .board .fresh > .pop { opacity: 0; translate: 0 4px; }
+  .board .svc:hover > .pop, .board details:not([open]) > summary .drift:hover > .pop, .board .fresh:has(> .pop-btn):hover > .pop { opacity: 0; visibility: hidden; translate: 0 var(--b-peek-rise); }
 }
+/* the row under the pointer stands above its neighbours, so its card does too while a row
+   below it is still rising into place */
+.board .svc:hover, .board summary.row:hover { z-index: 1; }
 /* in the top layer it is placed against its button and the board's edges, and flips above
    the row near the bottom of the window. Every trigger is named --trig and every service row
    --row, scoped to the row, so each card finds its own with no per-row names: the endpoint
@@ -388,10 +404,14 @@
    Unfold  a project opening (--b-unfold, 0.32s): the panel grows to its height, the plate
            fades in, the caret turns over, the summary's facts give way to its count
    Fold    a project closing (--b-fold, 0.18s, from a slow start): the same, in reverse
+   Peek    a card (--b-peek, 0.18s): after the 0.3s wait on hover, or at once on a click, it
+           rises 4px into place and fades in; it leaves at once (see the card above)
    Carry   strip marks filling left to right: 28 × 12ms
-   Signal  the operational mark breathing (above): the only loop */
-.board.reveal .rows > li { animation: rise 0.45s var(--ease) both; animation-delay: calc(0.1s + var(--n, 0) * 60ms); }
-.board details[open] .svc { animation: rise 0.45s var(--ease) both; animation-delay: calc(var(--n, 0) * 60ms); }
+   Signal  the operational mark breathing (above): the only loop
+   An entrance fills backwards only: once played it leaves no transform behind, so no row stays
+   a stacking context that would keep a card under the rows after it. */
+.board.reveal .rows > li { animation: rise 0.45s var(--ease) backwards; animation-delay: calc(0.1s + var(--n, 0) * 60ms); }
+.board details[open] .svc { animation: rise 0.45s var(--ease) backwards; animation-delay: calc(var(--n, 0) * 60ms); }
 .board .rows > li:nth-child(2), .board .svc:nth-child(2) { --n: 1; }
 .board .rows > li:nth-child(3), .board .svc:nth-child(3) { --n: 2; }
 .board .rows > li:nth-child(4), .board .svc:nth-child(4) { --n: 3; }
@@ -401,7 +421,7 @@
 .board .svc { --n: 0; }
 @keyframes rise { from { opacity: 0; transform: translateY(9px); } }
 
-.board .t { animation: carry 0.24s var(--ease) both; animation-delay: calc(var(--i, 0) * 12ms); }
+.board .t { animation: carry 0.24s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 12ms); }
 @keyframes carry { from { opacity: 0; transform: translateY(3px); } }
 .board .t:nth-child(2) { --i: 1; } .board .t:nth-child(3) { --i: 2; } .board .t:nth-child(4) { --i: 3; }
 .board .t:nth-child(5) { --i: 4; } .board .t:nth-child(6) { --i: 5; } .board .t:nth-child(7) { --i: 6; }
@@ -433,9 +453,16 @@
 @media (prefers-reduced-motion: reduce) {
   .board .mark, .board .t, .board .svc, .board.reveal .rows > li { animation: none !important; }
   .board details, .board details::details-content, .board .chev, .board summary.row, .board summary .sig, .board summary .fresh, .board .under { transition: none !important; }
-  /* it appears, it does not slide or fade; the hover wait stays, it is not motion */
-  .board .pop { translate: 0 !important; opacity: 1 !important; }
+  /* a card appears, it does not rise or fade */
+  .board .pop { translate: 0 !important; }
   .board .pop[popover][popover]:popover-open { animation: none; }
+}
+/* the hover wait stays: it is not motion. The card is laid out, hidden, for the wait, then seen.
+   A card opened by a click during the wait is not waited for: it is answered at once. */
+@media (prefers-reduced-motion: reduce) and (hover: hover) {
+  .board .svc:hover > .pop:not(:popover-open), .board details:not([open]) > summary .drift:hover > .pop, .board .fresh:has(> .pop-btn):hover > .pop:not(:popover-open) {
+    transition: opacity 0s var(--b-peek-wait), visibility 0s var(--b-peek-wait), display 0s var(--b-peek-wait) allow-discrete !important;
+  }
 }
 
 /* ── narrow board (the card under about 612px, a 640px viewport): status, name, one signal ── */
@@ -476,7 +503,7 @@
   .board .chev, .board .under, .board-key, .board .strip, .board summary .sig, .board summary .fresh { display: none; }
   /* every card's content is part of the table: endpoints under their service, the drift
      sentence under the repository's push */
-  .board .svc > .pop[popover], .board .fresh > .pop[popover] { display: grid !important; position: static; opacity: 1; translate: 0; margin: 6px 0 0; padding: 4px 0 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; box-shadow: none; background: none; max-width: none; }
+  .board .svc > .pop[popover], .board .fresh > .pop[popover] { display: grid !important; position: static; opacity: 1; visibility: visible; translate: 0; margin: 6px 0 0; padding: 4px 0 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; box-shadow: none; background: none; max-width: none; }
   .board .svc > .pop[popover] { grid-column: 2 / -1; }
   .board .fresh > .pop[popover] { width: auto; }   /* the drift card wraps in its cell, not at its longest line */
   .board .svc > .pop .pop-head { padding-left: 0; }

@@ -226,9 +226,9 @@
      noisy is a diamond in an olive between the success green and the warning brown, on a
      soft fill of the two; it reads milder than the warning badge. The card is the app's
      popover: a white card, radius 10, the pop shadow, sliding 6px as the app's popovers do. */
-  :root.skin-grepthink .board { --b-noisy: color-mix(in oklab, var(--gt-green-700) 50%, var(--gt-warning-text)); }
+  :root.skin-grepthink .board { --b-noisy: color-mix(in oklab, var(--gt-green-700) 50%, var(--gt-warning-text)); --b-peek-rise: 6px; }
   :root.skin-grepthink .board [data-status="noisy"] { --s-soft: color-mix(in oklab, var(--gt-green-50) 50%, var(--gt-warning-soft)); }
-  :root.skin-grepthink .board .pop { padding: 10px 10px 8px; border: 1px solid var(--gt-gray-300); border-radius: 10px; background: var(--gt-gray-0); box-shadow: var(--gt-shadow-pop); color: var(--gt-gray-800); translate: 0 6px; }
+  :root.skin-grepthink .board .pop { padding: 10px 10px 8px; border: 1px solid var(--gt-gray-300); border-radius: 10px; background: var(--gt-gray-0); box-shadow: var(--gt-shadow-pop); color: var(--gt-gray-800); }
   :root.skin-grepthink .board .pop-head { font-family: var(--gt-font-sans); font-size: 10.5px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--gt-gray-600); }
   :root.skin-grepthink .board .pop-title { color: var(--gt-gray-700); }
   :root.skin-grepthink .board .pop-win { font-weight: 500; letter-spacing: 0; text-transform: none; }

@@ -273,7 +273,6 @@
   :root.skin-manteion .board .pop { padding: 12px 12px 10px; border: 1px solid var(--mt-border); border-radius: var(--radius-lg); background: var(--mt-popover); box-shadow: var(--mt-shadow-popover); }
   :root.skin-manteion .board .svc > .pop { padding-inline: 12px; }
   :root.skin-manteion .board .svc > .pop:not(:popover-open) { left: -12px; right: -12px; }
-  :root.skin-manteion .board .pop[popover][popover]:popover-open { animation-duration: var(--mt-duration-base); animation-timing-function: var(--mt-ease-standard); }
   :root.skin-manteion .board .pop-head { font-family: var(--mt-font-sans); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mt-muted-foreground); }
   :root.skin-manteion .board .pop-title { color: var(--mt-foreground); }
   :root.skin-manteion .board .pop-win { font-family: var(--mt-font-mono); letter-spacing: 0; text-transform: none; font-feature-settings: var(--mt-font-feature-mono); }

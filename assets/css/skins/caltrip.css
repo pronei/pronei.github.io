@@ -273,15 +273,14 @@
      noisy is a diamond in a pale green between good and sand: running, with a note, like a
      train that is on time but crowded. The card is the InfoTip panel on surface-2, radius
      control, the sheet shadow; it opens on Doors (Arrive, 220ms, 8px), the figures never fade. */
-  :root.skin-caltrip .board { --b-noisy: color-mix(in oklab, var(--ct-good-ink) 50%, var(--ct-sand-ink)); }
+  :root.skin-caltrip .board { --b-noisy: color-mix(in oklab, var(--ct-good-ink) 50%, var(--ct-sand-ink)); --b-peek: var(--ct-dur-doors); --b-peek-ease: var(--ct-ease-doors); --b-peek-rise: 8px; }
   :root.skin-caltrip .board[data-state="unknown"] { --b-noisy: var(--ct-ink-2) !important; }
   :root.skin-caltrip .board .pop {
     padding: 12px 12px 10px; border: 1px solid var(--ct-border); border-radius: var(--ct-radius-control);
-    background: var(--ct-surface-2); box-shadow: var(--ct-shadow-sheet), 0 18px 40px -16px rgba(0, 0, 0, 0.6); translate: 0 8px;
+    background: var(--ct-surface-2); box-shadow: var(--ct-shadow-sheet), 0 18px 40px -16px rgba(0, 0, 0, 0.6);
   }
   :root.skin-caltrip .board .svc > .pop { padding-inline: 12px; }
   :root.skin-caltrip .board .svc > .pop:not(:popover-open) { left: -12px; right: -12px; }
-  :root.skin-caltrip .board .pop[popover][popover]:popover-open { animation-duration: var(--ct-dur-doors); animation-timing-function: var(--ct-ease-doors); }
   :root.skin-caltrip .board .pop-head { font-family: var(--ct-font-sans); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-ink-3); }
   :root.skin-caltrip .board .pop-title { color: var(--ct-ink-2); }
   :root.skin-caltrip .board .pop-win { font-family: var(--ct-font-mono); font-weight: 600; letter-spacing: 0; text-transform: none; }
