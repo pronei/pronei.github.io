@@ -86,9 +86,37 @@ address is `[params.orpheus]` in [hugo.toml](hugo.toml), no token). Orpheus prob
 service every 5 minutes and reads each repository every 6 hours. When it gives nothing
 usable, the build uses the copy the site last published (`/status.json`), then the sample
 in [data/status.fallback.json](data/status.fallback.json), drawn as "status unknown"; a
-failed fetch never fails the build. The same snapshot writes the status lines in
-`/llms.txt` and `/llms-full.txt`, with absolute dates; "3d ago" on the board is rendered at
-build time ([rel-time.html](layouts/_partials/rel-time.html)).
+failed fetch never fails the build, but a `schemaVersion` other than 1 does. A snapshot
+from Orpheus or the deployed copy is published unchanged at `/status.json`; the sample
+never is. A snapshot older than two of its slots (12 hours at Orpheus's 6-hour slots) is
+drawn as "status unknown" too. The same snapshot writes the status lines in `/llms.txt`
+and `/llms-full.txt`, with absolute dates; "3d ago" on the board is rendered at build time
+([rel-time.html](layouts/_partials/rel-time.html)).
+
+The Belladonna skin's guest row comes from Orpheus as well
+(`/v1/public/status/belladonna`,
+[status-guest-data.html](layouts/_partials/status-guest-data.html)), only when that
+document is fresh at build time. It is built into one fingerprinted fragment under
+`/status/` that `chaos.ts` fetches with the skin, and appears nowhere else: not in the
+page, the search index, the files for AI agents or `/status.json`.
+
+Between builds the front page brings the board's numbers up to date itself
+([assets/js/status-live.ts](assets/js/status-live.ts), 4 KB gzipped, loaded on the front
+page only). Once the page is idle it fetches the snapshot again, then at most once a
+minute while the tab is visible and never while it is hidden. It applies a document only
+if the answer is a 200 that parses, has `schemaVersion` 1 and a newer `generatedAt`;
+anything else (an error, no answer within 20 s, an older document) leaves the board as
+built. It sends no cookie and no referrer. It updates what already has a place on the
+board, matched by name: statuses and their words, latencies, the history strips and their
+summaries, "last known" times, each project's roll-up, the headline, the tally and the
+"checked" line, and the "status unknown" state, judged by the visitor's clock. While the
+Belladonna skin is on it does the same for the guest row; it never fetches the guest
+document otherwise. Which projects and services exist, repository facts, drift, releases,
+percentiles and the files for AI agents wait for the next build. Its words come from Hugo
+([status-words.html](layouts/_partials/status-words.html), handed over through `@params`).
+Its checks, against Hugo's own builds in Chromium, Firefox and WebKit, are in
+[tests/status-live](tests/status-live/README.md) (Node and Playwright, installed outside
+the repository).
 
 How the built page stays fresh:
 
@@ -141,10 +169,11 @@ directory `public`, env var `HUGO_VERSION=0.166.0`.
 ## Performance posture
 
 Mobile Lighthouse: 100 performance / 100 accessibility on every main page, LCP 1.2–1.9s,
-~320–410KB per page. Zero JS until a visitor presses "fail over" or opens the palette (tiny
-inline loaders gate the dynamic imports). One stylesheet (17 component files bundled and
-minified by Hugo's built-in `css.Build`, no npm; chaos skins fetch their own CSS and fonts
-only when rolled), one self-hosted display font
+~320–410KB per page (Dec 2026, with the status board). No JS runs until a visitor presses
+"fail over" or opens the palette (tiny inline loaders gate the dynamic imports), except
+the front page's board refresh above, a module that starts at idle. One stylesheet (18
+component files bundled and minified by Hugo's built-in `css.Build`, no npm; chaos skins
+fetch their own CSS and fonts only when rolled), one self-hosted display font
 (Departure Mono, 22KB woff2, OFL). The background is webp at 1280/1920w, q60, and is
 deliberately **not** preloaded and fetched at `fetchpriority=low`: Chrome excludes
 full-viewport images from LCP, so a high-priority background only starves the CSS and font

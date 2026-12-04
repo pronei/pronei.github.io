@@ -28,13 +28,15 @@ failures, scroll-jacking, and broken links.
   Per-page override via `background:` front matter, cached per image with `partialCached`.
 - **Type**: Departure Mono (22KB woff2, OFL) for display/labels — the terminal-native
   voice; system sans for body; `ui-monospace` inline. No other downloads.
-- **JS policy**: nothing loads until interaction. The theme button's switcher (`chaos.ts`,
-  ~6.5KB, about half of it the skin list) and the palette/oracle (~4KB) are esbuild-bundled
-  TS (`js.Build`, `format: esm`) behind dynamic imports. The skins come from
-  `data/chaos.yaml` via `@params` (typed in `assets/js/params.d.ts`), validated in
-  `chaos-params.html`. Each skin is a whole design system: a stylesheet scoped to
-  `:root.skin-<name>` built with `css.Build`, plus fonts registered through the FontFace
-  API. Both are fingerprinted at build time and fetched the first time the skin is chosen.
+- **JS policy**: nothing loads until interaction, with one exception: the front page's
+  status board refresh (`status-live.ts`, ~10KB, 4KB gzipped), a module that starts at
+  idle. The theme button's switcher (`chaos.ts`, ~6.5KB, about half of it the skin list)
+  and the palette/oracle (~4KB) are esbuild-bundled TS (`js.Build`, `format: esm`) behind
+  dynamic imports. The skins come from `data/chaos.yaml` via `@params` (typed in
+  `assets/js/params.d.ts`), validated in `chaos-params.html`. Each skin is a whole design
+  system: a stylesheet scoped to `:root.skin-<name>` built with `css.Build`, plus fonts
+  registered through the FontFace API. Both are fingerprinted at build time and fetched
+  the first time the skin is chosen.
 - **Design system (Nov 2026)**: five primitives in `primitives.css` (`label`, `tile` + `tile-hover`,
   `chip` + `chip-accent`, `btn` + `btn-ghost`/`btn-solid`, `steps`) and three scales in `tokens.css`
   (radius sm/md/lg/xl, accent tint 1/2/3, dur-fast/dur/ease). Before this the same tile, label,
@@ -43,6 +45,21 @@ failures, scroll-jacking, and broken links.
 - **CSS**: one file per component under `assets/css/components/`, bundled by `css.Build`
   (Hugo ≥ 0.158, esbuild) from the `@import` index in `main.css`. Import order is the
   cascade: preferences, responsive and print stay last.
+- **Status board (Dec 2026)**: the front page's board replaced the "current workloads" card
+  and `data/now.json` (written by `scripts/update_now.py` from the GitHub API and committed
+  by the workflow; both removed). Hugo fetches Orpheus's public snapshot at build time
+  (`status-data.html`), falling back to the copy the site last published (`/status.json`),
+  then to the sample in `data/status.fallback.json`, drawn as "status unknown". A failed
+  fetch never fails the build; a `schemaVersion` other than 1 does. The snapshot used is
+  published unchanged at `/status.json` (never the sample), and feeds `/llms.txt` and
+  `/llms-full.txt`. The Belladonna skin's guest row is a second Orpheus document, built
+  into a fragment under `/status/` only when it is fresh, and published nowhere else.
+  Between builds `status-live.ts` re-fetches the snapshot at idle and then at most once a
+  minute while the tab is visible; it applies only a 200 that parses, with `schemaVersion`
+  1 and a newer `generatedAt`, and updates only what the built board already has a place
+  for (statuses, latencies, strips, roll-ups, headline, tally, "checked" line, the unknown
+  state by the visitor's clock). Its words come from Hugo through `@params`
+  (`status-words.html`); `tests/status-live` checks it against Hugo's own builds.
 - **Grounding**: `/llms.txt` (index) and `/llms-full.txt` (full corpus) are Hugo output
   formats of the home page — regenerated every build from the same content the humans see.
 - **Accessibility**: reduced-motion disables all animation including the glitch;
@@ -52,8 +69,12 @@ failures, scroll-jacking, and broken links.
 
 ## Known trade-offs
 
-- Dark-only by design (photo background + frosted glass); a light scheme would need its
-  own surface derivation pass.
+- The default look is dark-only (photo background + frosted glass): the palette pipeline
+  derives dark-scheme roles only. GrepThink, the one light look, is a skin with its own
+  stylesheet; a light default would need its own surface derivation pass.
+- The board's rows, repository facts and drift change only when the site rebuilds (every
+  6 hours, or on a dispatch); the browser refresh updates statuses and numbers only. With
+  Orpheus unreachable at build time the guest row is simply absent.
 - Palette extraction needs macOS (`sips`) — CI can't generate palettes, it can only
   refuse to build without them. Grayscale photos fall back to the default teal hue.
 - The oracle depends on one external deployable (the Cloudflare Worker); if it's down the
@@ -63,8 +84,9 @@ failures, scroll-jacking, and broken links.
 
 Hugo build clean (no warnings, ~110ms). Screenshots: home, projects, cv, mobile (375px).
 Chaos (the June fault mode, replaced in Dec 2026, see below): engage → victim row down +
-toast + title prefix + state change; rollback restores; state survives reload via sessionStorage. Oracle: ⌘K ask-mode opens, streams from the Worker when deployed, shows a graceful
-offline/404 line otherwise.
+toast + title prefix + state change; rollback restores; state survives reload via
+sessionStorage. Oracle: ⌘K ask-mode opens, streams from the Worker when deployed, shows a
+graceful offline/404 line otherwise.
 Theme swap: switching `background` to signal-dusk re-derived every accent to amber.
 
 ## Later changes
@@ -72,3 +94,7 @@ Theme swap: switching `background` to signal-dusk re-derived every accent to amb
 - 2026-06-10 — status board generated from real GitHub activity; chaos v3; ⌘K palette + Workers AI oracle.
 - 2026-09-07 — board froze because GitHub auto-disables `schedule` after 60 idle days; workflow now commits the status data back (keepalive) and polls every 6h; `repository_dispatch` receiver added.
 - 2026-12-04 — the nav button is relabelled "fail over" (✕: "fail back to the default look"). It no longer injects a fault: each press switches the site to one of four skins (belladonna, grepthink, caltrip, manteion), kept per tab in sessionStorage; nothing on the board goes down and there is no toast.
+- 2026-12-04 — the "current workloads" card is replaced by the designed status board, built
+  from Orpheus's snapshot at build time and brought up to date in the browser between
+  builds (see Architecture). `data/now.json`, `data/ci.toml` and `scripts/update_now.py` are
+  gone; the workflow keeps its 6-hourly schedule and keepalive commit.
