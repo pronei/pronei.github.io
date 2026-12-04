@@ -1,0 +1,30 @@
+{{- /* Judge one parsed Orpheus document. Called by status-data.html and status-data-fetch.html
+     with (dict "doc" D "key" "projects"|"project" "from" WHERE), where WHERE names the document
+     in messages. Returns "" when the document is usable, else why it is not.
+
+     Usable: a JSON object with schemaVersion 1 and its key, "projects" an array (the snapshot)
+     or "project" an object (a guest document).
+     The one loud case: a document that says it is an Orpheus document of another version
+     (a schemaVersion other than 1, or the key with no schemaVersion) stops the build with
+     errorf. The site already deployed stays up, and nothing is drawn from a shape this site
+     does not know. JSON numbers arrive as float64, and eq does not equate 1.0 with 1. */ -}}
+{{- $want := 1 -}}
+{{- $doc := .doc -}}{{- $key := .key -}}
+{{- $why := "" -}}
+{{- if not (reflect.IsMap $doc) -}}
+  {{- $why = "not a JSON object" -}}
+{{- else -}}
+  {{- $shaped := false -}}
+  {{- if eq $key "projects" }}{{ $shaped = reflect.IsSlice (index $doc $key) }}{{ else }}{{ $shaped = reflect.IsMap (index $doc $key) }}{{ end -}}
+  {{- $has := isset $doc "schemaVersion" -}}
+  {{- $v := index $doc "schemaVersion" -}}
+  {{- if and (not $has) (not $shaped) -}}
+    {{- $why = printf "not an Orpheus document: no schemaVersion and no %s" $key -}}
+  {{- else if not (or (eq $v $want) (eq $v (float $want))) -}}
+    {{- errorf "status: %s has schemaVersion %s; this site reads schemaVersion %d (layouts/_partials/status-*.html)" .from (cond $has (printf "%#v" $v) "none") $want -}}
+    {{- $why = "schemaVersion" -}}
+  {{- else if not $shaped -}}
+    {{- $why = printf "no %s %s" $key (cond (eq $key "projects") "array" "object") -}}
+  {{- end -}}
+{{- end -}}
+{{- return $why -}}

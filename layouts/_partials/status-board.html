@@ -1,12 +1,13 @@
-{{- /* The status board under the hero: "at a glance". Rendered at build time from
-     data/status.json, Orpheus's public snapshot. No JavaScript: rows open with <details>.
+{{- /* The status board under the hero: "at a glance". Rendered at build time from Orpheus's
+     public snapshot (status-data.html: fetched from Orpheus, else the copy last deployed, else the
+     sample in data/). No JavaScript: rows open with <details>.
      Styles: assets/css/components/board.css; each skin re-points it, adding no markup.
 
      The headline follows services only. A failing build is counted beside it, never as
      "degraded", and so is a noisy service, which stays operational. The board's usual
      probe rate and slot length are said once, in the foot. "Everything unknown" is the board's state when no service has a status
      (decision pending with Orpheus: handoff-to-orpheus.md, question 2). */ -}}
-{{- $d := hugo.Data.status -}}
+{{- $d := (partialCached "status-data.html" .).d -}}
 {{- $ps := $d.projects -}}
 {{- $nSvc := 0 -}}{{- $nDown := 0 -}}{{- $nDeg := 0 -}}{{- $nUnk := 0 -}}{{- $nFail := 0 -}}{{- $nNoisy := 0 -}}
 {{- $rate := int ($d.probeIntervalSeconds | default 300) -}}{{- $slot := int ($d.slotSeconds | default 21600) -}}
