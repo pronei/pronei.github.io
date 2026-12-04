@@ -68,8 +68,10 @@ function report(name, problem) {
 }
 
 // ── the page: an init script that keeps count of the script's attempts and lets the check
-// hide and show the tab ──
-function pageHook(skin) {
+// hide and show the tab. noTimeout: a browser without AbortSignal.timeout (Safari before 16).
+// throwOnce: the first main document the script reads throws when it asks for its generatedAt,
+// so that the script throws after its answer, before it changes anything ──
+function pageHook({ skin, noTimeout, throwOnce }) {
   if (skin) sessionStorage.setItem("chaos3", JSON.stringify({ skin }));
   window.__before = null;
   document.addEventListener("DOMContentLoaded", () => {
@@ -85,7 +87,32 @@ function pageHook(skin) {
   };
   // an attempt is settled once its answer has been read in full (the script reads the same
   // body), and 50 ms more for the script to draw
-  window.__live = { started: 0, settled: 0, times: [] };
+  window.__live = { started: 0, settled: 0, times: [], timeouts: [] };
+  // Playwright's clock puts AbortSignal.timeout on the page's clock, like the script's other
+  // timers; once it is in place (by DOMContentLoaded, before the script asks), keep the times the
+  // script asks for, or take it away
+  document.addEventListener("DOMContentLoaded", () => {
+    const timeout = AbortSignal.timeout;
+    if (noTimeout) delete AbortSignal.timeout;
+    else if (typeof timeout === "function") {
+      AbortSignal.timeout = (ms) => {
+        window.__live.timeouts.push(ms);
+        return timeout.call(AbortSignal, ms);
+      };
+    }
+  });
+  if (throwOnce) {
+    const json = Response.prototype.json;
+    let armed = true;
+    Response.prototype.json = async function () {
+      const d = await json.call(this);
+      if (armed && d && Array.isArray(d.projects)) {
+        armed = false;
+        Object.defineProperty(d, "generatedAt", { get() { throw new Error("planted: a document the script cannot read"); } });
+      }
+      return d;
+    };
+  }
   const f = window.fetch;
   window.fetch = function (input, init) {
     const p = f.call(this, input, init);
@@ -120,11 +147,13 @@ function pageHook(skin) {
     return builds.get(key);
   }
 
-  async function open(dir, { clock = C, script = true, skin = null, js = true, still = false } = {}) {
+  async function open(dir, { clock = C, script = true, skin = null, js = true, still = false, noTimeout = false, throwOnce = false, cookie = false } = {}) {
     const srv = await L.serveDir(dir);
     const ctx = await browser.newContext({ javaScriptEnabled: js, viewport: { width: 1280, height: 900 }, reducedMotion: still ? "reduce" : "no-preference" });
     if (!script) await ctx.route(/\/js\/status-live\.[0-9a-f]+\.js$/, (r) => r.abort());
-    if (js) await ctx.addInitScript(pageHook, skin);
+    // a cookie for Orpheus's host, which a request with credentials would carry
+    if (cookie) await ctx.addCookies([{ name: "visitor", value: "1", url: orf.base }]);
+    if (js) await ctx.addInitScript(pageHook, { skin, noTimeout, throwOnce });
     const page = await ctx.newPage();
     const requests = [];
     page.on("request", (r) => requests.push(r.url()));
@@ -216,6 +245,47 @@ function pageHook(skin) {
         const deadDir = await site("page:dead", null, { base: dead, deployed: F("all-up", T0), guest: null });
         report("a dead port", await byteForByte(deadDir, null));
       }
+      // an attempt that fails other than by its answer: no answer within the script's 20 s, or a
+      // throw in the script after its answer is read. The board stays as built, and the next
+      // attempt, a minute later, still applies a document (= check 1's board for it)
+      {
+        const want = await hugoBoard(await site("merged:all-up page, one-down applied", L.merged(F("all-up", T0), one)));
+        const recovers = async (first, wait, hook) => {
+          orf.answers.main = first;
+          const p = await open(pageDir, hook);
+          const problems = [];
+          try {
+            await p.page.waitForFunction(() => window.__live.started >= 1, null, { timeout: 10_000 });
+            if (wait) await p.page.clock.fastForward(wait);
+            await p.settled(1).catch(() => { throw new Error("the first attempt never ended"); });
+            const [before, after] = await p.page.evaluate(() => [window.__before, document.querySelector(".board").outerHTML]);
+            if (!before || before !== after) problems.push(`  after the failed attempt, the board changed:\n${L.difference(before, after)}`);
+            orf.answers.main = { body: one };
+            await p.page.clock.fastForward(60_000);
+            await p.settled(2).catch(() => { throw new Error("no attempt a minute later"); });
+            problems.push(L.difference(want, await p.board()));
+          } catch (e) {
+            problems.push(`  ${e.message.split("\n")[0]}`);
+          }
+          const timeouts = await p.page.evaluate(() => window.__live.timeouts);
+          await p.close();
+          return { problem: problems.filter(Boolean).join("\n"), timeouts };
+        };
+        const hang = await recovers({ hang: true }, 20_000, {});
+        const asked = hang.timeouts.length && hang.timeouts.every((ms) => ms === 20_000);
+        report(`no answer within 20 s (timeout asked: ${[...new Set(hang.timeouts)].map((ms) => `${ms / 1000} s`).join(", ") || "none"}): the board as built; a minute later a newer document applies`,
+          hang.problem || (asked ? "" : "  the script asked for no 20 s timeout"));
+        report("an attempt that throws after its answer: the board as built; a minute later the document applies",
+          (await recovers({ body: one }, 0, { throwOnce: true })).problem);
+        // Safari before 16: no AbortSignal.timeout, so no timeout, and nothing else changes
+        orf.answers.main = { body: one };
+        const p = await open(pageDir, { noTimeout: true });
+        await p.settled(1);
+        const got = await p.board();
+        const gone = await p.page.evaluate(() => typeof AbortSignal.timeout === "undefined" && window.__live.timeouts.length === 0);
+        await p.close();
+        report("no AbortSignal.timeout (Safari before 16): a newer document applies", gone ? L.difference(want, got) : "  AbortSignal.timeout was still there");
+      }
       // an empty board: a document with projects is left for the next build; an empty newer one
       // moves its "checked" line only, as Hugo would draw it
       {
@@ -289,7 +359,7 @@ function pageHook(skin) {
       {
         orf.answers.main = { body: F("all-up", T0) };
         const before = orf.count("main");
-        const p = await open(pageDir);
+        const p = await open(pageDir, { cookie: true });
         const n = () => orf.count("main") - before;
         const steps = [];
         const step = async (what, ms, want) => {
@@ -322,10 +392,19 @@ function pageHook(skin) {
         const gaps = times.slice(1).map((t, i) => t - times[i]);
         ok = ok && gaps.every((g) => g >= 60_000);
         steps.push(`seconds between attempts: ${gaps.map((g) => (g / 1000).toFixed(1)).join(", ")}`);
+        // the request: nothing but the browser's own headers; no Referer and no Cookie, though the
+        // jar has a cookie for Orpheus's host that a request with credentials carries (the control)
         const sent = orf.log.filter((r) => r.route === "main").slice(-1)[0].headers;
-        const extra = Object.keys(sent).filter((h) => !/^(host|connection|accept|accept-encoding|accept-language|user-agent|origin|referer|if-none-match|sec-|cache-control|pragma|priority)/i.test(h));
-        ok = ok && !sent.cookie && extra.length === 0;
+        const extra = Object.keys(sent).filter((h) => !/^(host|connection|accept|accept-encoding|accept-language|user-agent|origin|if-none-match|sec-|cache-control|pragma|priority)/i.test(h));
+        ok = ok && !sent.cookie && !sent.referer && extra.length === 0;
         steps.push(`request headers: ${Object.keys(sent).sort().join(" ")}`);
+        await p.page.evaluate((u) => fetch(u, { credentials: "include" }).catch(() => {}), `${orf.base}/status.json`);
+        await p.page.waitForTimeout(300);
+        const control = orf.log.filter((r) => r.route === "deployed").slice(-1)[0];
+        steps.push(`no Referer: ${!sent.referer}; no Cookie: ${!sent.cookie} (control, a request with credentials: ${control && control.headers.cookie ? "Cookie sent" : "no Cookie"})`);
+        const timeouts = await p.page.evaluate(() => window.__live.timeouts);
+        ok = ok && timeouts.length === times.length && timeouts.every((ms) => ms === 20_000);
+        steps.push(`timeout asked for: ${timeouts.map((ms) => `${ms / 1000} s`).join(", ")}`);
         await p.close();
         report(`cadence and request\n       ${steps.join("\n       ")}`, ok ? "" : "  see above");
       }

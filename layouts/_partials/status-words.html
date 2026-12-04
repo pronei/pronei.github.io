@@ -16,14 +16,15 @@
      lastKnown, missed, missedAt   a stale service's marks: "last known" by its word, and its
               sub-row's "orpheus did not probe · last known <time>"
      lkTime, lkDate   that time while under a day old, and from a day on: one unbreakable unit,
-              plain hyphens each between WORD JOINERs (U+2060) and NO-BREAK SPACEs (U+00A0)
+              plain hyphens each between WORD JOINERs (U+2060, "\u2060") and NO-BREAK SPACEs
+              (U+00A0, "\u00a0"), written as escapes so they can be seen here
               (status-last-known.html says why)
      errors   the hidden label before a service's errors value
      lat      a latency figure's unit, and the dash and words for no response (status-latency.html)
      strip    the sub-row strip's label and its counts (status-strip.html)
      sum      the strip's summary line and its counts (status-strip-sum.html)
      slow     what "slow" means, from slowMs (status-slow.html): milliseconds under a second,
-              else seconds to a tenth; a NO-BREAK SPACE joins the figure to its unit */ -}}
+              else seconds to a tenth; a NO-BREAK SPACE ("\u00a0") joins the figure to its unit */ -}}
 {{- return dict
   "state" (dict "ok" "all systems operational" "down" "partial outage" "degraded" "degraded performance" "unknown" "status unknown")
   "tally" (dict "down" "%d down" "degraded" "%d degraded" "up" "all up" "noisy" "%d noisy" "failing" "%d %s failing" "build" "build" "builds" "builds" "known" "last known" "sep" " · ")
@@ -35,10 +36,10 @@
   "missed" "orpheus did not probe"
   "missedAt" " · last known %s"
   "lkTime" "15:04 UTC"
-  "lkDate" "2006⁠-⁠01⁠-⁠02 15:04 UTC"
+  "lkDate" "2006\u2060-\u206001\u2060-\u206002\u00a015:04\u00a0UTC"
   "errors" "errors "
   "lat" (dict "unit" "ms" "dash" "—" "none" "no response")
   "strip" (dict "label" "%d six-hour slots over the last 7 days: %s. Latest slot, still filling: %s." "sep" ", " "ok" "%d ok" "slow" "%d slow" "down" "%d down" "none" "%d with no probe" "yet" "no probe yet")
   "sum" (dict "all" "%d slots · all ok" "slots" "%d slots" "sep" " · " "ok" "%d ok" "slow" "%d slow" "down" "%d down" "none" "%d no probe")
-  "slow" (dict "p95" "(p95 over %s)" "ms" "%d ms" "s" "%d s" "tenths" "%d.%d s")
+  "slow" (dict "p95" "(p95 over %s)" "ms" "%d\u00a0ms" "s" "%d\u00a0s" "tenths" "%d.%d\u00a0s")
 -}}

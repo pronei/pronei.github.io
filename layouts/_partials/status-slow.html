@@ -1,7 +1,7 @@
 {{- /* What "slow" means for one service: "(p95 over 3 s)", from its slowMs, the threshold Orpheus
      judges a slot's p95 by. Whole milliseconds under a second ("800 ms"); from a second on,
      seconds rounded to a tenth, with no trailing ".0" ("1 s", "1.5 s", "3 s"). A NO-BREAK
-     SPACE (U+00A0, "\u00a0" below) joins the figure to its unit: at 320 to 360 px wide the
+     SPACE (U+00A0, "\u00a0" in status-words.html's slow) joins the figure to its unit: at 320 to 360 px wide the
      summary line otherwise wrapped as "3 / s" (measured in Chromium, Firefox and WebKit). The
      strip's summary line (status-strip-sum.html) and its label (status-strip.html) both put
      this after "N slow", so the two always say the same.

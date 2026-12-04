@@ -48,8 +48,12 @@ difference is printed.
 2. **Byte for byte.** A 503 with Retry-After, a 404, a dead port, an older document, an equal
    `generatedAt`, `schemaVersion: 2`, a body that does not parse, and a document with no
    projects on a board with rows: after the script's first attempt the board's `outerHTML`
-   equals the one parsed before it ran. On an empty board, a document with projects changes
-   nothing, and a newer empty one moves the "checked" line only, as Hugo would draw it.
+   equals the one parsed before it ran. Two attempts that fail other than by their answer, an
+   answer that never comes (the script gives up after 20 s) and a throw in the script after
+   its answer is read, leave it so too, and the next attempt, a minute later, still applies a
+   document. Without `AbortSignal.timeout` (Safari before 16) a document still applies. On an
+   empty board, a document with projects changes nothing, and a newer empty one moves the
+   "checked" line only, as Hugo would draw it.
 3. **The visitor's clock.** A fresh build viewed 13 and 30 hours later with every fetch
    failing equals Hugo's build at that clock ("everything unknown", its notice, "last known"
    times with their date after a day); then a newer document that is still old is drawn in that
@@ -57,10 +61,11 @@ difference is printed.
    page's build's, so these compare the parts the script owns.
 4. **JavaScript off, cadence, guest row.** Without JavaScript the board is complete and equals
    Hugo's. Attempts: one at idle after load, none again before 60 s, none while the tab is
-   hidden, one at once when it shows again after 60 s or more, and no cookie or header of the
-   script's own. The guest document is never fetched without the Belladonna skin or after it is
-   turned off; with the skin on, a newer guest document turns the guest row into Hugo's
-   fragment for that document.
+   hidden, one at once when it shows again after 60 s or more, a 20 s timeout asked for each,
+   and no header of the script's own: no Referer, and no Cookie although the jar has one for
+   Orpheus's host (a request with credentials, the control, carries it). The guest document is
+   never fetched without the Belladonna skin or after it is turned off; with the skin on, a
+   newer guest document turns the guest row into Hugo's fragment for that document.
 5. **Skins.** In the default look and the four skins, the board the script drew and Hugo's
    build of the same document are pixel for pixel the same (screenshots with reduced motion,
    which stops the board's animations), and the only requests the script adds are the script

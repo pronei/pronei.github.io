@@ -31,17 +31,24 @@ function shift(iso, minutes) {
 
 // ── a fake Orpheus: the two public routes and the deployed copy, with Orpheus's headers ──
 // Each route answers from `answers[route]`: null is a 404; { code: 503 } an empty 503 with
-// Retry-After; { body } a 200 (an object is sent as JSON, a string as is). A request whose
-// If-None-Match matches the body's ETag gets a 304, as the real endpoint does.
+// Retry-After; { hang: true } nothing at all, until the client gives up or the server closes;
+// { body } a 200 (an object is sent as JSON, a string as is). A request whose If-None-Match
+// matches the body's ETag gets a 304, as the real endpoint does.
 function fakeOrpheus() {
   const routes = { "/v1/public/status": "main", "/v1/public/status/belladonna": "guest", "/status.json": "deployed" };
   const answers = { main: null, guest: null, deployed: null };
   const log = [];
+  const hung = new Set();
   const server = http.createServer((req, res) => {
     const route = routes[req.url.split("?")[0]];
     const a = route ? answers[route] : null;
     log.push({ route: route || req.url, method: req.method, headers: req.headers });
     const cors = { "Access-Control-Allow-Origin": "*" };
+    if (a && a.hang) {
+      hung.add(res);
+      res.on("close", () => hung.delete(res));
+      return;
+    }
     if (!a) {
       res.writeHead(404, { ...cors, "Content-Type": "text/plain; charset=utf-8" });
       res.end("404 page not found\n");
@@ -69,7 +76,10 @@ function fakeOrpheus() {
     answers,
     log,
     count: (route) => log.filter((r) => r.route === route).length,
-    close: () => new Promise((r) => server.close(r)),
+    close: () => {
+      for (const res of hung) res.destroy();
+      return new Promise((r) => server.close(r));
+    },
   }));
 }
 

@@ -2,8 +2,9 @@
      stale repository. "15:04 UTC" while it is less than a day before the build (Hugo's now);
      from a day on, "2006-01-02 15:04 UTC", so a probe silent for days does not read as today's.
      The dated form is one unbreakable unit, so a narrow line wraps before the date and never
-     inside it: the hyphens are plain "-", each with a WORD JOINER (U+2060, "\u2060" below) on
-     both sides, and NO-BREAK SPACEs (U+00A0, "\u00a0") join the date, the time and "UTC".
+     inside it: the hyphens are plain "-", each with a WORD JOINER (U+2060, "\u2060") on both
+     sides, and NO-BREAK SPACEs (U+00A0, "\u00a0") join the date, the time and "UTC" (both
+     layouts are status-words.html's lkTime and lkDate, written there as escapes).
      Plain hyphens keep the date findable: the browser's find for "2026-11-25" matches it, which
      non-breaking hyphens (U+2011) did not in Chromium or WebKit. A script searching the text
      itself (textContent) sees the joiners. Measured on macOS in Chromium 159, Firefox 157 and

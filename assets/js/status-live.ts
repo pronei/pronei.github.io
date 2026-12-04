@@ -6,7 +6,8 @@
 // snapshot again, GET <base>/v1/public/status, then again at most once a minute while the tab is
 // visible, never while it is hidden. A document is applied only when the answer is a 200 that
 // parses, has schemaVersion 1 and a generatedAt newer than the one drawn (the build's, then the
-// last applied); anything else leaves the board as it is.
+// last applied); anything else, no answer within 20 s included, leaves the board as it is, and
+// the next attempt still comes a minute later.
 //
 // What it writes, for the projects and services the page already has, matched by name (rows the
 // document lacks stay as built; ones the page lacks are ignored): each service's and endpoint's
@@ -370,11 +371,15 @@ function draw(fresh: boolean): void {
 }
 
 // ── fetching ──
-// No credentials and no headers of its own: a simple cross-origin GET, which the browser may
-// revalidate with the ETag (a 304 reads as the cached 200).
+// It sends nothing but the request: no credentials, no Referer, no headers of its own. A simple
+// cross-origin GET, which the browser may revalidate with the ETag (a 304 reads as the cached
+// 200). No answer within 20 s counts as none; a browser without AbortSignal.timeout (Safari
+// before 16) waits as long as it does.
+const TIMEOUT = 20_000;
 async function get(url: string): Promise<Doc | null> {
   try {
-    const r = await fetch(url, { cache: "no-cache", credentials: "omit" });
+    const signal = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(TIMEOUT) : undefined;
+    const r = await fetch(url, { cache: "no-cache", credentials: "omit", referrerPolicy: "no-referrer", signal });
     if (r.status !== 200) return null;
     const d = (await r.json()) as Doc | null;
     return d && typeof d === "object" && d.schemaVersion === 1 ? d : null;
@@ -424,16 +429,25 @@ let timer = 0;
 let busy = false;
 const visible = () => document.visibilityState === "visible";
 
+// However an attempt fails, the refresh goes on: the next attempt is set before the clock's
+// redraw, so that neither a throw in the attempt nor one in the redraw ends it for the page's
+// life. A failure before anything is drawn (no answer, a timeout, an answer it cannot read)
+// leaves the board as it was.
 async function tick(): Promise<void> {
   clearTimeout(timer);
   timer = 0;
   if (busy || !visible()) return;
   busy = true;
   last = Date.now();
-  await Promise.all([refreshMain(), refreshGuests()]);
-  busy = false;
-  draw(false);
-  if (visible() && !timer) timer = window.setTimeout(tick, MINUTE);
+  try {
+    // both settle before the next attempt can start
+    for (const r of await Promise.allSettled([refreshMain(), refreshGuests()]))
+      if (r.status === "rejected") console.error("status board refresh failed", r.reason);
+  } finally {
+    busy = false;
+    if (visible() && !timer) timer = window.setTimeout(tick, MINUTE);
+    draw(false);
+  }
 }
 
 function onVisibility(): void {
@@ -443,8 +457,8 @@ function onVisibility(): void {
   const wait = last + MINUTE - Date.now();
   if (wait <= 0) void tick();
   else {
-    draw(false);
     timer = window.setTimeout(tick, wait);
+    draw(false);
   }
 }
 
