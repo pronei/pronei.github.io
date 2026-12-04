@@ -1,30 +1,452 @@
-/* ─── status board ──────────────────────────────────────────────────────── */
-.board { padding: 4px 18px 8px; }
-.board-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0 10px; border-bottom: 1px solid var(--hairline); }
-.state { font-family: var(--font-display); font-size: 11.5px; }
-.state.ok { color: var(--c-accent-text); }
-.state.degraded { color: var(--warn); }
-.state.down { color: var(--down); }
-.rows { list-style: none; margin: 0; padding: 0; }
-.row { display: grid; grid-template-columns: 9px minmax(110px, max-content) 1fr 1.2fr max-content; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--hairline); font-size: 13px; }
-.rows .row:last-of-type { border-bottom: none; }
-.row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-accent); }
-.row .name { font-family: var(--font-display); font-size: 12.5px; }
-.row .name a { color: var(--ink); border: none; }
-.row .name a:hover { color: var(--c-accent-text); }
-.row .gloss { color: var(--ink-dim); }
-.row .note { color: var(--ink-mute); }
-.row .status { font-family: var(--font-display); font-size: 11px; color: var(--c-accent-text); justify-self: end; }
-.row[data-status="degraded"] .dot { background: var(--warn); }
-.row[data-status="degraded"] .status { color: var(--warn); }
-.row[data-status="down"] .dot { background: var(--down); animation: none; }
-.row[data-status="down"] .status { color: var(--down); }
-.row[data-status="open"] .dot { box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-accent) var(--tint-2), transparent); }
-.row[data-status="operational"] .dot, .row[data-status="open"] .dot { animation: breathe 3.2s ease-in-out infinite; }
+/* ─── status board ────────────────────────────────────────────────────────
+   Projects that contain services, rendered by Hugo from data/status.json. No JavaScript:
+   rows open with <details>, the check strip is plain HTML.
+   Built on the primitives (label, chip, btn). Every colour, radius, tint and duration comes
+   from tokens.css; the only literals are the board's own geometry. A skin re-points the
+   site tokens and the --b-* variables below. It adds no markup.
+
+   Status is always three things together: a shape (.mark), a word, and a colour (--s).
+   The nearest [data-status] ancestor decides all three, so a down service inside a
+   project row needs no extra class. */
+
+.board {
+  /* signal colours. Red (--b-down) is only ever a service that is down; a slow or noisy
+     service, a failing build and a check that did not run are all amber (--b-warn).
+     A light skin re-points these at shades that clear 4.5:1 as text on its own ground. */
+  --b-ok: var(--c-accent);
+  --b-ok-text: var(--c-accent-text);
+  --b-warn: var(--warn);
+  --b-down: var(--down);
+  --b-quiet: var(--ink-dim);
+  /* noisy: up, with something to look at. Between the signal for up and the one for slow,
+     closer to up, so it never passes for degraded; the diamond carries it without colour */
+  --b-noisy: color-mix(in oklab, var(--b-ok-text) 45%, var(--b-warn));
+  --b-rule: color-mix(in oklab, var(--ink) 24%, transparent);   /* the strip's baseline and the project rail */
+  --b-plate: color-mix(in oklab, var(--ink) 4%, transparent);   /* the ground an open project stands on */
+  /* check strip geometry: one mark per check */
+  --tick-w: 6px;
+  --tick-gap: 2px;
+  --tick-h: 14px;     /* an ok mark stands this tall on the baseline */
+  --tick-dip: 5px;    /* a down mark hangs this far below it */
+  --tick-day: 3px;    /* extra gap after every fourth mark: four checks are one day */
+  /* columns shared by project rows and service sub-rows, so they line up */
+  --col-ident: 196px;
+  --col-fresh: 150px;
+  --col-status: 112px;
+  container: board / inline-size;
+  padding: 4px 18px 8px;
+}
+/* the data did not refresh: nothing is known to be true now, so no signal colour is shown.
+   Shapes still tell the last known story; the notice under the header says it once.
+   !important so the drain also beats a skin, which re-points the same four on .board. */
+.board[data-state="unknown"] { --b-ok: var(--ink-mute) !important; --b-ok-text: var(--ink-mute) !important; --b-warn: var(--ink-dim) !important; --b-down: var(--ink-dim) !important; --b-noisy: var(--ink-mute) !important; }
+.board[data-state="unknown"] .last-known { display: none; }
+
+/* ── status: shape, word and colour from one attribute ── */
+.board [data-status="operational"], .board .state.ok {
+  --s: var(--b-ok-text); --s-fill: var(--b-ok);
+  --mark-bg: var(--s-fill); --mark-shape: none; --mark-radius: 50%; --mark-ring: 0 0 0 0 transparent; --mark-anim: breathe;
+}
+/* the fifth mark: an operational service whose errors are noisy. The template draws it from
+   status "operational" with errors "noisy"; it moves neither the project nor the headline. */
+.board [data-status="noisy"] {
+  --s: var(--b-noisy); --s-fill: var(--b-noisy);
+  --mark-bg: var(--s-fill); --mark-shape: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --mark-radius: 0; --mark-ring: 0 0 0 0 transparent; --mark-anim: none;
+  --mark-scale: 1.25;   /* a diamond covers half its box: scaled so it weighs what the disc weighs */
+}
+.board [data-status="degraded"], .board .state.degraded {
+  --s: var(--b-warn); --s-fill: var(--b-warn);
+  --mark-bg: var(--s-fill); --mark-shape: polygon(50% 4%, 100% 96%, 0 96%); --mark-radius: 0; --mark-ring: 0 0 0 0 transparent; --mark-anim: none;
+}
+.board [data-status="down"], .board .state.down {
+  --s: var(--b-down); --s-fill: var(--b-down);
+  --mark-bg: var(--s-fill); --mark-radius: 0; --mark-ring: 0 0 0 0 transparent; --mark-anim: none;
+  --mark-shape: polygon(18% 0, 50% 32%, 82% 0, 100% 18%, 68% 50%, 100% 82%, 82% 100%, 50% 68%, 18% 100%, 0 82%, 32% 50%, 0 18%);
+}
+.board [data-status="unknown"], .board .state.unknown {
+  --s: var(--ink-dim); --s-fill: var(--ink-dim);
+  --mark-bg: transparent; --mark-shape: none; --mark-radius: 50%; --mark-ring: inset 0 0 0 1.5px var(--s-fill); --mark-anim: none;
+}
+/* builds are their own family, never "degraded": passing is a still disc (nothing is being
+   checked live, so it does not breathe), failing is the cross in amber, running half a disc.
+   A library's build is its status, so these also shape a library row's leading mark. */
+.board [data-status="passing"] {
+  --s: var(--ink-mute); --s-fill: var(--b-ok);
+  --mark-bg: var(--s-fill); --mark-shape: none; --mark-radius: 50%; --mark-ring: 0 0 0 0 transparent; --mark-anim: none;
+}
+.board [data-status="failing"] {
+  --s: var(--b-warn); --s-fill: var(--b-warn);
+  --mark-bg: var(--s-fill); --mark-radius: 0; --mark-ring: 0 0 0 0 transparent; --mark-anim: none;
+  --mark-shape: polygon(18% 0, 50% 32%, 82% 0, 100% 18%, 68% 50%, 100% 82%, 82% 100%, 50% 68%, 18% 100%, 0 82%, 32% 50%, 0 18%);
+}
+.board [data-status="running"] {
+  --s: var(--ink-mute); --s-fill: var(--ink-mute);
+  --mark-bg: linear-gradient(90deg, var(--s-fill) 50%, transparent 50%); --mark-shape: none; --mark-radius: 50%;
+  --mark-ring: inset 0 0 0 1.5px var(--s-fill); --mark-anim: none;
+}
+
+.board .mark {
+  /* position/border/line-height: the project pages' logo is also .mark (projects.css) */
+  position: static; border: 0; line-height: normal;
+  display: block; flex: none; width: var(--mark, 10px); height: var(--mark, 10px);
+  background: var(--mark-bg); border-radius: var(--mark-radius); clip-path: var(--mark-shape); box-shadow: var(--mark-ring);
+  scale: var(--mark-scale, 1);
+}
+/* Signal: only a project's own mark and the headline breathe, and only when operational */
+.board .row > .mark, .board .state > .mark { animation: var(--mark-anim, none) 3.2s ease-in-out infinite; }
+.board [data-stale] .row > .mark { animation: none; }
 @keyframes breathe { 50% { opacity: 0.45; } }
-.row.toast { grid-template-columns: 9px 1fr max-content; color: var(--warn); border-top: 1px solid var(--hairline); }
-.row.toast .dot { background: var(--warn); }
-.row.toast .note { color: var(--warn); font-family: var(--font-mono); font-size: 12px; }
-.board-foot { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0 8px; border-top: 1px solid var(--hairline); font-family: var(--font-display); font-size: 11px; color: var(--ink-dim); }
+
+/* ── header: label, the headline state, one line of tally ── */
+.board-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px 28px; padding: 14px 0 13px; border-bottom: 1px solid var(--hairline); }
+.board-title { display: grid; gap: 7px; min-width: 0; }
+.board .state { display: flex; align-items: center; gap: 11px; margin: 0; font-family: var(--font-display); font-size: 22px; line-height: 1.15; color: var(--s); --mark: 15px; }
+.board .tally { margin: 0; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.02em; color: var(--ink-mute); }
+.board .tally [data-status] { color: var(--s); }
+.board-key { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 14px; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-dim); }
+.board-key .key { display: inline-flex; align-items: center; gap: 6px; }
+.board-key .strip { padding: 0 3px; }
+.board-key .strip .t { animation: none; }
+
+/* board-level notice (everything unknown) */
+.board-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 0; border-bottom: 1px solid var(--hairline); font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; color: var(--ink-mute); }
+.board-note::before { content: ""; flex: none; width: 6px; height: 9px; margin-top: 4px; border: 1px dashed var(--ink-mute); }
+
+/* ── rows ── */
+.board .rows { list-style: none; margin: 0; padding: 0; }
+.board .proj { border-bottom: 1px solid var(--hairline); }
+.board .rows > li:last-child { border-bottom: none; }
+.board .row, .board .svc {
+  display: grid; align-items: center; column-gap: 14px;
+  grid-template-columns: 12px var(--col-ident) minmax(0, 1fr) var(--col-fresh) var(--col-status) 12px;
+  grid-template-areas: "mark ident sig fresh status chev";
+}
+/* a project row ends in two facts, one over the other: how its services are (status) and
+   whether it builds (build). A library has no services, so its build is its status. */
+.board .row { row-gap: 4px; grid-template-areas: "mark ident sig fresh status chev" "mark ident sig fresh build chev"; }
+.board .row > .status { align-self: end; }
+.board .row:not(:has(> .build)) > .status { grid-row: 1 / -1; align-self: center; }
+.board .row > .build { grid-area: build; justify-self: end; align-self: start; }
+.board [data-kind="library"] > .row { grid-template-areas: "mark ident sig fresh build chev"; }
+.board [data-kind="library"] > .row > .build { align-self: center; }
+/* the row is 8px wider than its content on each side, so hover and focus have room */
+.board .row { margin: 0 -8px; padding: 10px 8px; border-radius: var(--radius-md); font-size: 13px; }
+.board summary.row { position: relative; list-style: none; cursor: pointer; transition: background var(--dur) var(--ease); }
+/* an open project is one block: the row and its sub-rows share a plate, 8px proud of the list */
+.board details[open] { margin: 5px -8px; padding: 0 8px; border-radius: var(--radius-md); background: var(--b-plate); }
+.board summary.row::-webkit-details-marker { display: none; }
+.board summary.row:hover { background: color-mix(in oklab, var(--c-accent) var(--tint-1), transparent); }
+.board summary.row:focus-visible { outline: 2px solid var(--c-accent-text); outline-offset: -2px; }
+
+.board .row > .mark, .board .svc > .mark, .board .ep > .mark { grid-area: mark; justify-self: center; }
+.board .ident { grid-area: ident; display: grid; justify-items: start; gap: 1px; min-width: 0; }
+.board .name { font-family: var(--font-display); font-size: 12.5px; line-height: 1.5; color: var(--ink); }
+.board .row .name { white-space: nowrap; }
+.board a.name { border: none; }
+.board a.name:hover { color: var(--c-accent-text); }
+.board .gloss { max-width: 100%; font-size: 13px; line-height: 1.35; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board .sig { grid-area: sig; display: grid; gap: 4px; min-width: 0; }
+.board .fresh { grid-area: fresh; display: grid; justify-items: start; gap: 3px; min-width: 0; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.4; color: var(--ink-mute); }
+.board .status { grid-area: status; display: grid; justify-items: end; gap: 1px; font-family: var(--font-display); font-size: 11px; line-height: 1.5; text-align: right; color: var(--s); }
+/* stale: Orpheus could not run the latest check, so the values are the last known ones.
+   One sign for it everywhere: a dashed, empty slot. */
+.board .last-known, .board .missed { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-mute); }
+.board .last-known::before, .board .missed::before { content: ""; flex: none; width: 6px; height: 9px; border: 1px dashed var(--b-warn); }
+
+/* disclosure control: a caret that turns over when the row opens */
+.board .chev { grid-area: chev; justify-self: center; width: 7px; height: 7px; margin-top: -3px; border-right: 1.5px solid var(--ink-dim); border-bottom: 1.5px solid var(--ink-dim); transform: rotate(45deg); transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.board summary.row:hover .chev { border-color: var(--c-accent-text); }
+.board details[open] > summary .chev { margin-top: 3px; transform: rotate(-135deg); }
+
+/* ── collapsed: one compact signal per service ── */
+.board .pip { display: grid; grid-template-columns: 8px 70px max-content 54px max-content; align-items: center; column-gap: 8px; --mark: 8px; }
+.board .pip-name { font-family: var(--font-display); font-size: 11px; line-height: 1.4; color: var(--ink-mute); white-space: nowrap; }
+.board .pip .strip { --tick-w: 4px; --tick-gap: 1px; --tick-h: 10px; --tick-dip: 3px; --tick-day: 2px; }
+/* once the row is open the sub-rows carry these facts, so the summary lets go of them
+   and says how many sub-rows hang from it instead */
+.board details[open] > summary .sig, .board details[open] > summary .fresh { visibility: hidden; }
+.board .under { grid-area: sig; display: none; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.09em; color: var(--ink-dim); }
+.board details[open] > summary .under { display: block; }
+
+/* ── latency: a figure and a unit, no gauge ── */
+.board .lat { font-family: var(--font-mono); font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.board .lat .u { margin-left: 2px; font-size: 10.5px; color: var(--ink-dim); }
+.board .pip[data-last="slow"] > .lat, .board .svc[data-last="slow"] .trace > .lat { color: var(--b-warn); }
+.board .pip[data-last="down"] > .lat, .board .svc[data-last="down"] .trace > .lat { color: var(--ink-dim); }
+
+/* ── check strip: marks stand on a baseline. ok is tall, slow is half, down hangs
+      below the line, none is a dot on it. Shape first, colour second. ── */
+.board .strip { position: relative; display: inline-flex; align-items: flex-start; gap: var(--tick-gap); height: calc(var(--tick-h) + 1px + var(--tick-dip)); vertical-align: middle; }
+.board .strip::after { content: ""; position: absolute; left: 0; right: 0; top: var(--tick-h); height: 1px; background: var(--b-rule); }
+.board .t { flex: none; width: var(--tick-w); height: var(--tick-h); border-radius: 1px 1px 0 0; background: color-mix(in oklab, var(--b-ok) 58%, transparent); }
+.board .t:nth-child(4n + 1):not(:first-child) { margin-left: var(--tick-day); }
+.board .t:last-child { background: var(--b-ok); }   /* the newest check is the brightest */
+.board .t.slow { height: calc(var(--tick-h) * 0.5); margin-top: calc(var(--tick-h) * 0.5); background: var(--b-warn); }
+.board .t.down { height: var(--tick-dip); margin-top: calc(var(--tick-h) + 1px); border-radius: 0 0 1px 1px; background: var(--b-down); }
+/* the check that did not run: an empty slot where the newest mark would stand */
+.board :is(.pip, .svc)[data-stale] .strip::before { content: ""; order: 1; flex: none; box-sizing: border-box; width: var(--tick-w); height: var(--tick-h); border: 1px dashed var(--b-warn); border-bottom: none; }
+.board .t.none { height: 3px; margin-top: calc(var(--tick-h) - 1px); border-radius: 0; background: radial-gradient(circle, var(--b-quiet) 1.2px, transparent 1.7px); }
+
+/* ── expanded: one sub-row per service, on the row's own columns ── */
+.board .svcs { list-style: none; margin: 0; padding: 0 0 4px; }
+.board .svc {
+  position: relative; padding: 9px 0; font-size: 12.5px; --mark: 8px;
+  /* the dashed rule starts after the mark column, so the rail runs through it unbroken */
+  background: repeating-linear-gradient(to right, var(--hairline) 0 4px, transparent 4px 7px) 26px 0 / calc(100% - 26px) 1px no-repeat;
+}
+
+/* the project rail: a hairline that drops from the project's mark through each service's
+   mark and turns in at the repository, so every sub-row reads as hanging from that project.
+   --rail-at is where a sub-row's mark sits; the line breaks 9px either side of it. */
+.board .svc { --rail-x: 5.5px; --rail-at: 50%; }
+.board details[open] > summary.row::before,
+.board .svc::before, .board .svc::after { content: ""; position: absolute; width: 1px; background: var(--b-rule); }
+.board details[open] > summary.row::before { left: 13.5px; top: calc(50% + 11px); bottom: 0; }
+.board .svc::before { left: var(--rail-x); top: 0; height: calc(var(--rail-at) - 9px); }
+.board .svc::after { left: var(--rail-x); top: calc(var(--rail-at) + 9px); bottom: 0; }
+.board .svc:last-child::after { content: none; }
+.board .svc.repo::before { height: var(--rail-at); }
+.board .svc.repo::after { content: ""; top: var(--rail-at); bottom: auto; width: 9px; height: 1px; }
+.board .svc .ident { gap: 4px; }
+.board .svc .name { font-size: 11.5px; }
+.board .svc.repo .name { color: var(--ink-dim); }
+.board .trace { display: flex; align-items: center; gap: 12px; }
+.board .facts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-family: var(--font-mono); font-size: 11px; line-height: 1.5; color: var(--ink-dim); }
+.board .subject { font-size: 13px; line-height: 1.35; color: var(--ink-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board .narrow { display: none; }
+
+/* host chip and build chip: the chip primitive, the build one with a status mark */
+.board .chip { white-space: nowrap; }
+.board .chip.build { display: inline-flex; align-items: center; gap: 6px; --mark: 7px; }
+.board .chip.build[data-status="failing"] { color: var(--s); border-color: color-mix(in oklab, var(--s) var(--tint-3), transparent); }
+
+/* drift: commits on the staging branch that the production branch does not have yet. Once per
+   project: on the collapsed row (with the shipped sha) and in the repository sub-row. A fact,
+   not an alarm, so it never takes a signal colour, at 3 or at 87. No drift field: nothing. */
+.board .drift { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ink); }
+.board .sha { padding: 0; background: none; font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); }
+.board .drift-g { flex: none; width: 8px; height: 8px; background: currentColor; }
+.board .drift[data-drift="behind"] .drift-g { clip-path: polygon(50% 0, 100% 55%, 68% 55%, 68% 100%, 32% 100%, 32% 55%, 0 55%); }
+.board .drift[data-drift="in-sync"] { color: var(--ink-mute); }
+.board .drift[data-drift="in-sync"] .drift-g { height: 6px; background: linear-gradient(currentColor, currentColor) top / 100% 1.5px no-repeat, linear-gradient(currentColor, currentColor) bottom / 100% 1.5px no-repeat; }
+.board .drift[data-drift="unknown"] { color: var(--ink-dim); }
+.board .drift[data-drift="unknown"] .drift-g { border-radius: 50%; background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+
+/* error health: one word, on services that have error tracking */
+.board .err { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-mute); }
+.board .err::before { content: ""; width: 12px; height: 7px; background: currentColor; clip-path: polygon(0 40%, 100% 40%, 100% 60%, 0 60%); }
+.board .err[data-errors="noisy"] { color: var(--b-noisy); }
+.board .err[data-errors="noisy"]::before { clip-path: polygon(0 62%, 17% 0, 37% 62%, 50% 22%, 68% 100%, 84% 30%, 100% 62%, 100% 86%, 84% 58%, 68% 100%, 50% 52%, 37% 92%, 17% 32%, 0 86%); }
+
+/* repository facts: release, then two small counts */
+.board .rel code { padding: 0; background: none; font-family: var(--font-mono); font-size: 11px; color: var(--ink-mute); }
+.board .count b { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-mute); }
+.board .ext, .board .more { border: none; color: var(--ink-mute); white-space: nowrap; }
+.board .ext:hover, .board .more:hover { color: var(--c-accent-text); }
+
+/* ── percentiles: p50, p95 and p99 over the week, figures only. No gauge, no %, nothing
+      that reads as an uptime claim. Absent under 100 probes: the latest figure stands alone. ── */
+.board .pct { display: inline-flex; align-items: baseline; gap: 9px; font-family: var(--font-mono); font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--ink-mute); white-space: nowrap; }
+.board .pct .q i { margin-right: 4px; font-style: normal; color: var(--ink-dim); }
+.board .pct .u { margin-left: -6px; color: var(--ink-dim); }
+
+/* ── card triggers: a service with endpoints, and the repository's drift ── */
+.board .pop-btn { appearance: none; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.board .pop-btn:focus-visible { outline: 2px solid var(--c-accent-text); outline-offset: 2px; border-radius: 2px; }
+/* the name is the trigger: dotted underline and a count say "there is more here". A service
+   with no endpoints keeps a plain name and promises nothing. */
+.board button.name { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; font-family: var(--font-display); font-size: 11.5px; line-height: 1.5; color: var(--ink); text-decoration: underline dotted var(--ink-dim); text-underline-offset: 4px; }
+.board .ep-n { font-family: var(--font-mono); font-size: 10px; color: var(--ink-dim); text-decoration: none; }
+.board button.name:hover, .board button.name[aria-expanded="true"] { color: var(--c-accent-text); text-decoration-color: currentColor; }
+.board button.drift { min-height: 24px; color: var(--ink); }
+.board button.drift:hover { color: var(--c-accent-text); }
+.board button.drift > span, .board button.drift { text-decoration: underline dotted var(--ink-dim); text-underline-offset: 4px; }
+
+/* ── the card: one component for endpoints and drift ──────────────────────
+   Native popover, no script. The trigger is a <button popovertarget>: click, tap, Enter and
+   Space open it in the top layer; Escape, a tap outside or the button again close it.
+   A mouse also gets it on hover (after 0.3s, held 0.2s after the pointer leaves) by showing
+   the same element in place, so moving onto the card keeps it open.
+   Inside a <summary> nothing may be interactive, so the collapsed row's drift copy is
+   hover only and aria-hidden; its sentence is in the summary as hidden text. */
+.board .pop {
+  /* the popover's UA box, put back to the board's */
+  position: absolute; inset: auto; margin: 0; width: auto; height: auto; overflow: visible;
+  z-index: 4; display: none; gap: 6px; padding: 9px 8px 8px; font-size: 12px; line-height: 1.45; text-align: left;
+  color: var(--ink); background: color-mix(in oklab, var(--c-tint) 94%, var(--ink));
+  border: 1px solid color-mix(in oklab, var(--c-accent) var(--tint-3), transparent); border-radius: var(--radius-md);
+  box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.7);
+  opacity: 0; translate: 0 4px;
+  transition: none;            /* it leaves at once, from wherever it was shown */
+}
+/* where it sits in place: the endpoint card spans its service row, 8px proud like an open
+   project, so its rows stand on the service row's columns; the drift card hangs under its cell */
+.board .svc > .pop { top: calc(100% - 4px); left: -8px; right: -8px; }
+.board .fresh { position: relative; }
+.board .drift { position: relative; }
+.board .fresh .pop, .board .drift > .pop { top: 100%; left: -10px; width: max-content; max-width: min(300px, 86cqi); }
+.board .pop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; font-family: var(--font-display); font-size: 10.5px; letter-spacing: 0.06em; color: var(--ink-dim); }
+.board .svc > .pop .pop-head { padding: 0 10px 0 calc(12px + 14px); }
+.board .pop-title { color: var(--ink-mute); }
+.board .pop-win { font-family: var(--font-mono); letter-spacing: 0; }
+.board .pop-line { margin: 0; font-size: 13px; color: var(--ink); white-space: normal; }
+.board .pop-line b { font-family: var(--font-mono); font-size: 12px; font-weight: 400; }
+.board .pop-note { margin: 0; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-dim); white-space: normal; }
+.board .eps { list-style: none; margin: 0; padding: 0; }
+.board .ep {
+  display: grid; align-items: center; column-gap: 14px; padding: 5px 0; --mark: 8px;
+  grid-template-columns: 12px var(--col-ident) minmax(0, 1fr) var(--col-fresh) var(--col-status) 12px;
+  grid-template-areas: "mark ident sig . status .";
+  border-top: 1px solid var(--hairline);
+}
+.board .ep .sig { display: flex; align-items: baseline; gap: 14px; }
+.board .ep .name { font-family: var(--font-mono); font-size: 11.5px; }
+
+/* shown: by hover in place, or open in the top layer */
+/* the hover target is the whole service row, the collapsed row's drift, or the repository's
+   fresh cell; each touches its card, so the pointer can cross onto it without a gap */
+@media (hover: hover) {
+  .board .svc:hover > .pop, .board .drift:hover > .pop, .board .fresh:has(> .pop-btn):hover > .pop {
+    display: grid; opacity: 1; translate: 0;
+    transition: opacity var(--dur-fast) var(--ease), translate var(--dur-fast) var(--ease), display var(--dur-fast) allow-discrete;
+    transition-delay: 0.3s;    /* a short wait, so passing over a row does not flash a card */
+  }
+}
+/* opened in the top layer: at once, and above the hover rules whatever their specificity */
+.board .pop[popover][popover]:popover-open {
+  display: grid; opacity: 1; translate: 0; z-index: auto;
+  transition: none;            /* cancels a hover wait already running: a click is answered now */
+  animation: pop-in var(--dur-fast) var(--ease);
+}
+@keyframes pop-in { from { opacity: 0; translate: 0 4px; } }
+@starting-style {
+  .board .svc:hover > .pop, .board .drift:hover > .pop, .board .fresh > .pop { opacity: 0; translate: 0 4px; }
+}
+/* in the top layer it is placed against its button and the board's edges, and flips above
+   the row near the bottom of the window. Every trigger is named --trig and every service row
+   --row, scoped to the row, so each card finds its own with no per-row names: the endpoint
+   card hangs from its row as it does on hover, the drift card from its button. Without anchor positioning
+   (or its scoping) it opens as a sheet in the middle of the window, the popover's default. */
+@supports (anchor-scope: --a) {
+  .board { anchor-name: --board; }
+  .board .svc { anchor-name: --row; anchor-scope: --trig, --row; }
+  .board .pop-btn { anchor-name: --trig; }
+  .board .pop:popover-open { position-anchor: --trig; }
+  .board .svc > .pop:popover-open { position: fixed; position-anchor: --row; top: calc(anchor(bottom) - 4px); bottom: auto; left: calc(anchor(--board left) + 10px); right: calc(anchor(--board right) + 10px); position-try-fallbacks: flip-block; }
+  .board .fresh > .pop:popover-open { position: fixed; top: calc(anchor(bottom) + 4px); left: anchor(left); bottom: auto; right: auto; position-try-fallbacks: flip-block, flip-inline; }
+}
+@supports not (anchor-scope: --a) {
+  .board .pop:popover-open { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 32px)); height: max-content; }
+}
+
+/* words for screen readers only (the pips' status, "errors", "no response") */
+.board .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── footer ── */
+.board-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; padding: 10px 0 8px; border-top: 1px solid var(--hairline); font-family: var(--font-display); font-size: 11px; color: var(--ink-dim); }
 .board-foot a { border: none; color: var(--ink-mute); }
+/* the board's usual rate lives here, once; a service probed at another rate says so in its row */
+.board-foot .foot-when { display: inline-flex; flex-wrap: wrap; gap: 2px 16px; }
+.board .rate { color: var(--ink-mute); }
 .board-foot a:hover { color: var(--c-accent-text); }
+/* the orpheus text mark: the name behind a small lyre (a U with one string) */
+.board-foot .orpheus b { display: inline-flex; align-items: center; gap: 5px; margin-left: 3px; font-weight: 400; letter-spacing: 0.06em; color: var(--ink); vertical-align: bottom; }
+.board-foot .orpheus b::before { content: ""; width: 8px; height: 10px; border: 1.5px solid currentColor; border-top: none; border-radius: 0 0 5px 5px; background: linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat; }
+.board-foot .orpheus:hover b { color: var(--c-accent-text); }
+
+/* ── motion ──────────────────────────────────────────────────────────────
+   Arrive  rows on load and sub-rows on open: rise, 0.45s, 60ms apart
+   Depart  the panel closing: 0.18s, slow start
+   Carry   strip marks filling left to right: 28 × 12ms
+   Signal  the operational mark breathing (above): the only loop */
+.board.reveal .rows > li { animation: rise 0.45s var(--ease) both; animation-delay: calc(0.1s + var(--n, 0) * 60ms); }
+.board details[open] .svc { animation: rise 0.45s var(--ease) both; animation-delay: calc(var(--n, 0) * 60ms); }
+.board .rows > li:nth-child(2), .board .svc:nth-child(2) { --n: 1; }
+.board .rows > li:nth-child(3), .board .svc:nth-child(3) { --n: 2; }
+.board .rows > li:nth-child(4), .board .svc:nth-child(4) { --n: 3; }
+.board .rows > li:nth-child(5) { --n: 4; }
+.board .rows > li:nth-child(6) { --n: 5; }
+.board .rows > li:nth-child(n + 7) { --n: 6; }
+.board .svc { --n: 0; }
+@keyframes rise { from { opacity: 0; transform: translateY(9px); } }
+
+.board .t { animation: carry 0.24s var(--ease) both; animation-delay: calc(var(--i, 0) * 12ms); }
+@keyframes carry { from { opacity: 0; transform: translateY(3px); } }
+.board .t:nth-child(2) { --i: 1; } .board .t:nth-child(3) { --i: 2; } .board .t:nth-child(4) { --i: 3; }
+.board .t:nth-child(5) { --i: 4; } .board .t:nth-child(6) { --i: 5; } .board .t:nth-child(7) { --i: 6; }
+.board .t:nth-child(8) { --i: 7; } .board .t:nth-child(9) { --i: 8; } .board .t:nth-child(10) { --i: 9; }
+.board .t:nth-child(11) { --i: 10; } .board .t:nth-child(12) { --i: 11; } .board .t:nth-child(13) { --i: 12; }
+.board .t:nth-child(14) { --i: 13; } .board .t:nth-child(15) { --i: 14; } .board .t:nth-child(16) { --i: 15; }
+.board .t:nth-child(17) { --i: 16; } .board .t:nth-child(18) { --i: 17; } .board .t:nth-child(19) { --i: 18; }
+.board .t:nth-child(20) { --i: 19; } .board .t:nth-child(21) { --i: 20; } .board .t:nth-child(22) { --i: 21; }
+.board .t:nth-child(23) { --i: 22; } .board .t:nth-child(24) { --i: 23; } .board .t:nth-child(25) { --i: 24; }
+.board .t:nth-child(26) { --i: 25; } .board .t:nth-child(27) { --i: 26; } .board .t:nth-child(28) { --i: 27; }
+
+/* the panel itself opens and closes where the browser can animate <details> without script */
+@supports (interpolate-size: allow-keywords) {
+  .board details { interpolate-size: allow-keywords; }
+  .board details::details-content { block-size: 0; overflow: clip; transition: block-size var(--dur) cubic-bezier(0.5, 0, 0.9, 0.5), content-visibility var(--dur) allow-discrete; }
+  /* clipped only while it moves: once open, a card shown in place can hang out of the panel */
+  .board details[open]::details-content { block-size: auto; overflow: visible; transition: block-size 0.32s var(--ease), content-visibility 0.32s allow-discrete, overflow 0s 0.32s allow-discrete; }
+}
+
+/* reduced motion: every state above, still */
+@media (prefers-reduced-motion: reduce) {
+  .board .mark, .board .t, .board .svc, .board.reveal .rows > li { animation: none !important; }
+  .board .chev, .board summary.row, .board details::details-content, .board details[open]::details-content { transition: none; }
+  /* it appears, it does not slide or fade; the hover wait stays, it is not motion */
+  .board .pop { translate: 0 !important; opacity: 1 !important; }
+  .board .pop[popover][popover]:popover-open { animation: none; }
+}
+
+/* ── narrow board (the card under about 612px, a 640px viewport): status, name, one signal ── */
+@container board (max-width: 612px) {
+  .board .state { gap: 9px; font-size: 16.5px; --mark: 12px; }   /* the longest headline stays on one line */
+  .board .row { grid-template-columns: 12px minmax(0, 1fr) max-content 12px; grid-template-areas: "mark ident status chev" ". sig sig sig"; column-gap: 10px; row-gap: 5px; }
+  .board .row > .status, .board .row:not(:has(> .build)) > .status { grid-row: 1; align-self: center; }
+  .board .row > .build { display: none; }   /* a site's build waits in its repository sub-row */
+  .board [data-kind="library"] > .row { grid-template-areas: "mark ident build ." ". sig sig sig"; }
+  .board [data-kind="library"] > .row > .build { display: inline-flex; }
+  .board .gloss, .board .row .fresh, .board .row .subject, .board .row .rel { display: none; }
+  .board .row .sig { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+  .board .row .pip { display: inline-flex; gap: 6px; }
+  .board .row .pip .strip { display: none; }
+  .board details[open] > summary .sig, .board details[open] > summary .under { display: none; }
+  .board .status { grid-auto-flow: column; align-items: center; gap: 8px; }
+  .board .svc { --rail-at: 20px; background-position: 22px 0; background-size: calc(100% - 22px) 1px; grid-template-columns: 12px minmax(0, 1fr) max-content; grid-template-areas: "mark ident status" ". sig sig" ". fresh fresh"; column-gap: 10px; row-gap: 6px; }
+  .board .svc .ident { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+  .board .svc .fresh { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+  .board .svc .trace { justify-content: space-between; }
+  /* the endpoint card becomes a sheet across the board card; its rows fold like a sub-row */
+  .board .svc > .pop .pop-head { padding: 0 2px 0 calc(12px + 10px); flex-wrap: wrap; }
+  .board .ep { grid-template-columns: 12px minmax(0, 1fr) max-content; grid-template-areas: "mark ident status" ". sig sig"; column-gap: 10px; row-gap: 3px; }
+  .board .ep .sig { flex-wrap: wrap; gap: 2px 12px; }
+  /* 14 marks, the most recent half of the week, at a size a thumb can read */
+  .board .svc .strip { --tick-w: 9px; --tick-gap: 3px; --tick-day: 4px; }
+  .board .svc .strip .t:nth-child(-n + 14) { display: none; }
+  .board .narrow { display: inline; }
+  .board .wide { display: none; }
+  .board-foot .foot-when { flex-direction: column; }
+}
+
+/* ── print: a plain table. Everything open, ink only, shapes kept. ── */
+@media print {
+  .board { --ink: #111; --ink-mute: #333; --ink-dim: #555; --c-accent: #111; --c-accent-text: #111; --warn: #111; --down: #111; --hairline: #bbb; --b-plate: transparent; --b-rule: #777; padding: 0; }
+  .board .mark, .board .t, .board .strip::after, .board .drift-g, .board .err::before, .board .svc::before, .board .svc::after { print-color-adjust: exact; -webkit-print-color-adjust: exact; animation: none !important; }
+  /* paper is narrower than the strip: the sentence beside it ("28 checks · 26 ok · 2 down") carries it */
+  .board .chev, .board .under, .board-key, .board .strip, .board summary .sig, .board summary .fresh { display: none; }
+  /* every card's content is part of the table: endpoints under their service, the drift
+     sentence under the repository's push */
+  .board .svc > .pop[popover], .board .fresh > .pop[popover] { display: grid !important; position: static; opacity: 1; translate: 0; margin: 6px 0 0; padding: 4px 0 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; box-shadow: none; background: none; max-width: none; }
+  .board .svc > .pop[popover] { grid-column: 2 / -1; }
+  .board .svc > .pop .pop-head { padding-left: 0; }
+  .board .ep { grid-template-columns: var(--col-ident) minmax(0, 1fr) var(--col-status); grid-template-areas: "ident sig status"; }
+  .board .ep > .mark { display: none; }
+  .board .pop-btn, .board button.name, .board button.drift { text-decoration: none; }
+  .board details[open] > summary.row::before { left: 5.5px; }
+  .board details::details-content { content-visibility: visible; block-size: auto; }
+  .board details[open] { margin: 0; padding: 0; }
+  .board .row { margin: 0; padding: 8px 0; break-inside: avoid; }
+  .board .proj { break-inside: avoid; }
+  .board.reveal .rows > li, .board details[open] .svc { animation: none; }
+}

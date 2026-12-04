@@ -1,0 +1,6 @@
+{{- /* A figure and a unit, no gauge. No answer to the last check: a dash, and words for screen readers. */ -}}
+{{- with .latencyMs -}}
+<span class="lat">{{ . }}<span class="u">ms</span></span>
+{{- else -}}
+<span class="lat"><span aria-hidden="true">—</span><span class="vh">no response</span></span>
+{{- end -}}

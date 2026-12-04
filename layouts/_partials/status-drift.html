@@ -1,0 +1,41 @@
+{{- /* Drift: commits on the staging branch that the production branch does not have yet. Once per
+     project. Called with (dict "p" project "as" "summary"|"button").
+     summary: the collapsed row: the shipped sha, the glyph and the word, the sentence for screen
+       readers, and a copy of the card shown on mouse hover only (nothing in a <summary> may be
+       interactive, so it is aria-hidden).
+     button:  the repository sub-row: a <button popovertarget> and its card, a native popover.
+     No drift field (no staging branch, or drift turned off): nothing but the sha. */ -}}
+{{- $p := .p -}}{{- $dr := $p.drift -}}
+{{- $sha := "" -}}{{- with $p.shippedSha -}}{{- $sha = printf `<code class="sha">%s</code>` (htmlEscape .) -}}{{- end -}}
+{{- if not $dr -}}
+  {{- if and (eq .as "summary") $sha -}}<span class="drift" data-drift="none">{{ $sha | safeHTML }}</span>{{- end -}}
+{{- else -}}
+{{- $state := default "unknown" $dr.state -}}
+{{- $head := htmlEscape (default "" $dr.head) -}}{{- $base := htmlEscape (default "" $dr.base) -}}
+{{- /* the count is `ahead`; `commits` is read too, the name the first samples used, until the
+     Orpheus spec settles it */ -}}
+{{- $n := int (default (default 0 $dr.commits) $dr.ahead) -}}
+{{- $word := "drift unknown" -}}
+{{- if eq $state "in-sync" }}{{ $word = "in sync" }}{{ else if eq $state "behind" }}{{ $word = printf "%d waiting" $n }}{{ end -}}
+{{- /* the card's words: which branch is ahead of which, by how many commits */ -}}
+{{- $line := "Orpheus could not read the branches on its last run." -}}{{- $note := "" -}}
+{{- $named := and (ne $head "") (ne $base "") -}}
+{{- if and (eq $state "in-sync") $named -}}
+  {{- $line = printf `<b>%s</b> has every commit on <b>%s</b>.` $base $head -}}
+{{- else if eq $state "in-sync" -}}
+  {{- $line = "The production branch has every commit on the staging branch." -}}
+{{- else if and (eq $state "behind") $named -}}
+  {{- $line = printf `<b>%s</b> is <b>%d %s</b> ahead of <b>%s</b>.` $head $n (cond (eq $n 1) "commit" "commits") $base -}}
+{{- else if eq $state "behind" -}}
+  {{- $line = printf `<b>%d %s</b> on the staging branch %s not on the production branch yet.` $n (cond (eq $n 1) "commit" "commits") (cond (eq $n 1) "is" "are") -}}
+{{- end -}}
+{{- if and $named (ne $state "unknown") }}{{ $note = printf "%s is the staging branch · %s is what ships" $head $base }}{{ end -}}
+{{- $glyph := `<i class="drift-g" aria-hidden="true"></i>` | safeHTML -}}
+{{- $body := printf `<p class="pop-head"><span class="pop-title">waiting to ship</span></p><p class="pop-line">%s</p>%s` $line (cond (ne $note "") (printf `<p class="pop-note">%s</p>` $note) "") -}}
+{{- if eq .as "summary" -}}
+<span class="drift" data-drift="{{ $state }}">{{ $sha | safeHTML }}{{ $glyph }}<span aria-hidden="true">{{ $word }}</span><span class="vh">{{ $line | plainify }}</span><div class="pop dr" data-drift="{{ $state }}" aria-hidden="true">{{ $body | safeHTML }}</div></span>
+{{- else -}}
+{{- $id := printf "dr-%s" (anchorize $p.name) -}}
+<button class="drift pop-btn" type="button" data-drift="{{ $state }}" popovertarget="{{ $id }}">{{ $glyph }}{{ $word }}</button><div class="pop dr" data-drift="{{ $state }}" id="{{ $id }}" popover>{{ $body | safeHTML }}</div>
+{{- end -}}
+{{- end -}}

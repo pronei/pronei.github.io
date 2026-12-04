@@ -1,0 +1,392 @@
+/* ─── skin: caltrip ────────────────────────────────────────────────────────
+   A theme takeover: the site wears the Caltrip design system (pronei/caltrip, packages/ui),
+   always in its dark theme, Railroad Earth, whatever the visitor's system setting. Plain,
+   specific, calm: a station board. Archivo for what is read, Overpass Mono with tabular
+   figures for what is scanned. No photography; the canvas is a flat token colour.
+
+   Loaded on demand by assets/js/chaos.ts (registered in data/chaos.yaml) and scoped to
+   :root.skin-caltrip, so it is inert until that theme rolls. Fonts arrive through the
+   FontFace API from the same registry, so there are no @font-face rules here.
+
+   Caltrip's rules, kept here:
+   - signal red never means error. It does its own jobs only: the primary action (the theme
+     button), the current tab, and the now line (the right edge of every check strip).
+   - so a service that is down takes the late pair, slow and degraded take the sand pair
+     (the system's "changed"), and the word always travels with the colour.
+   - the route mark is the only ornament: it divides the board's header from its rows. */
+
+@media screen {
+  :root.skin-caltrip {
+    /* design-system tokens, Railroad Earth values, verbatim from tokens.css */
+    --ct-canvas: #0e1014;
+    --ct-surface: #171a20;
+    --ct-surface-2: #1e222a;
+    --ct-ink: #f1f2f4;
+    --ct-ink-2: #c9cdd5;
+    --ct-ink-3: #9097a3;
+    --ct-border: #2c313b;
+    --ct-hairline: #232830;
+    --ct-signal: #ff5a5f;
+    --ct-on-signal: #15171c;
+    --ct-signal-ink: #ff8a8e;
+    --ct-limited: #123e41;
+    --ct-limited-ink: #9fdfe2;
+    --ct-local-ring: #6b7280;
+    --ct-sand: #4a3a12;
+    --ct-sand-ink: #f3dba0;
+    --ct-good: #4ccb74;
+    --ct-good-ink: #7fe0a0;
+    --ct-late: #ffa94d;
+    --ct-late-ink: #ffc48a;
+    --ct-link: #8ab4ff;
+    --ct-past: #232830;
+    --ct-font-sans: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --ct-font-mono: "Overpass Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --ct-radius-badge: 6px;
+    --ct-radius-control: 14px;
+    --ct-radius-card: 18px;
+    --ct-radius-pill: 999px;
+    --ct-shadow-card: 0 1px 2px rgba(21, 23, 28, 0.06), 0 10px 30px rgba(21, 23, 28, 0.06);
+    --ct-shadow-sheet: 0 1px 2px rgba(21, 23, 28, 0.06), 0 10px 30px rgba(21, 23, 28, 0.08);
+    --ct-ease-doors: cubic-bezier(0.2, 0, 0, 1);
+    --ct-ease-glide: cubic-bezier(0.3, 0, 0.2, 1);
+    --ct-ease-roll: cubic-bezier(0.4, 0, 0.2, 1);
+    --ct-dur-doors: 220ms;
+    --ct-dur-roll: 180ms;
+    --ct-dur-signal: 1.6s;
+
+    /* the site's own variables, re-pointed at the design system */
+    --c-accent: var(--ct-good);
+    --c-accent-text: var(--ct-link);
+    --c-accent-ink: var(--ct-on-signal);
+    --c-tint: var(--ct-canvas);
+    --ink: var(--ct-ink);
+    --ink-mute: var(--ct-ink-2);
+    --ink-dim: var(--ct-ink-3);
+    --warn: var(--ct-sand-ink);
+    --down: var(--ct-late);
+    --glass: var(--ct-surface);
+    --glass-border: var(--ct-hairline);
+    --hairline: var(--ct-hairline);
+    --scrim-top: 100%;
+    --scrim-mid: 100%;
+    --scrim-bot: 100%;
+    --font-display: var(--ct-font-sans);
+    --font-body: var(--ct-font-sans);
+    --font-mono: var(--ct-font-mono);
+    --radius-sm: var(--ct-radius-badge);
+    --radius-md: 12px;
+    --radius-lg: var(--ct-radius-card);
+    --radius-xl: 22px;
+    --radius: var(--ct-radius-card);
+    --dur-fast: var(--ct-dur-roll);
+    --dur: var(--ct-dur-roll);
+    --ease: var(--ct-ease-roll);
+    color-scheme: dark;
+  }
+
+  :root.skin-caltrip body { font-size: 15px; line-height: 21px; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  :root.skin-caltrip strong, :root.skin-caltrip b { font-weight: 700; }
+  :root.skin-caltrip :focus-visible { outline: 3px solid var(--ct-link); outline-offset: 2px; border-radius: 4px; }
+  :where(:root.skin-caltrip) a { color: var(--ct-link); border-bottom: none; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  :where(:root.skin-caltrip) a:hover { text-decoration-thickness: 2px; }
+
+  /* ── no photography ── */
+  :root.skin-caltrip .bg img { visibility: hidden; }
+
+  /* ── header: the TabBar's top orientation. A surface band the full width of the page with a
+        hairline under it; links in ink-3, the current one in signal-ink at 800 on an 8 % signal
+        wash, each at least 44px. ── */
+  :root.skin-caltrip .top {
+    padding: 4px 0 8px; margin-bottom: 4px;
+    background: var(--ct-surface);
+    box-shadow: 0 0 0 100vmax var(--ct-surface), 0 1px 0 100vmax var(--ct-hairline);
+    clip-path: inset(-40px -100vmax -1px);
+  }
+  :root.skin-caltrip .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: var(--ct-ink); text-decoration: none; }
+  :root.skin-caltrip .brand .at { color: var(--ct-ink-2); font-weight: 500; }
+  :root.skin-caltrip .top nav { gap: 4px; font-size: 15px; line-height: 20px; font-weight: 600; }
+  :root.skin-caltrip .top nav a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: none; border-radius: var(--ct-radius-control);
+    color: var(--ct-ink-3); text-decoration: none; transition: color var(--ct-dur-roll) var(--ct-ease-roll);
+  }
+  :root.skin-caltrip .top nav a:hover { color: var(--ct-ink); }
+  :root.skin-caltrip .top nav a[aria-current="page"] { color: var(--ct-signal-ink); font-weight: 800; background: color-mix(in srgb, var(--ct-signal) 8%, var(--ct-surface)); }
+  :root.skin-caltrip .top nav a:focus-visible { outline-offset: -3px; }
+
+  /* buttons: secondary is surface with a border; the theme button is the screen's one primary,
+     in Caltrain red. 40px tall, radius-control, 1px press, nothing bounces. */
+  :root.skin-caltrip .btn {
+    min-height: 40px; padding: 0 16px; border-radius: var(--ct-radius-control); font-size: 15px; font-weight: 700; line-height: 1;
+    transition: transform var(--ct-dur-roll) var(--ct-ease-roll), background-color var(--ct-dur-roll) var(--ct-ease-roll), filter var(--ct-dur-roll) var(--ct-ease-roll);
+  }
+  :root.skin-caltrip .btn:active { transform: translateY(1px); }
+  :root.skin-caltrip .btn-ghost { color: var(--ct-ink); background: var(--ct-surface); border-color: var(--ct-border); }
+  :root.skin-caltrip .btn-ghost:hover { background: var(--ct-surface-2); }
+  :root.skin-caltrip .breaker, :root.skin-caltrip .btn-solid { font-weight: 800; color: var(--ct-on-signal); background: var(--ct-signal); border-color: var(--ct-signal); }
+  :root.skin-caltrip .breaker:hover, :root.skin-caltrip .btn-solid:hover,
+  :root.skin-caltrip .breaker[aria-pressed="true"] { color: var(--ct-on-signal); background: var(--ct-signal); border-color: var(--ct-signal); filter: brightness(0.94); }
+  :root.skin-caltrip kbd { font-family: var(--ct-font-mono); font-weight: 700; border-color: color-mix(in srgb, currentColor 35%, transparent); border-radius: 4px; }
+
+  /* ── display type ── */
+  :root.skin-caltrip h1, :root.skin-caltrip .pagetitle { font-weight: 800; letter-spacing: -0.01em; }
+  :root.skin-caltrip .hero h1 { font-size: clamp(2rem, 1.4rem + 2.4vw, 2.75rem); line-height: 1.15; }
+  :root.skin-caltrip .pagetitle { font-size: 2rem; line-height: 40px; }
+  :root.skin-caltrip .hero h1, :root.skin-caltrip .hero .sub, :root.skin-caltrip .pagetitle { text-shadow: none; }
+  :root.skin-caltrip .sub, :root.skin-caltrip .hero .sub { font-size: 16px; line-height: 22px; color: var(--ct-ink-2); }
+  :root.skin-caltrip .logo-cycle .logo img { filter: none; }
+  :root.skin-caltrip .portrait { box-shadow: 0 0 0 1px var(--ct-border); }
+  :root.skin-caltrip .page-portrait { border-radius: var(--ct-radius-card); box-shadow: 0 0 0 1px var(--ct-border); }
+
+  /* ── surfaces: a card is surface on the canvas with a hairline; nothing frosted ── */
+  :root.skin-caltrip .card { background: var(--ct-surface); border: 1px solid var(--ct-hairline); border-radius: var(--ct-radius-card); box-shadow: var(--ct-shadow-card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+  /* ── primitives: the label is the system's label style; the chip is the TrackPill ── */
+  :root.skin-caltrip .label { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-ink-3); }
+  :root.skin-caltrip .label-accent, :root.skin-caltrip .steps .label { color: var(--ct-ink-2); }
+  :root.skin-caltrip .tile { border-color: var(--ct-hairline); border-radius: var(--ct-radius-card); }
+  :root.skin-caltrip .tile-hover:hover { transform: none; border-color: var(--ct-border); }
+  :root.skin-caltrip .tile.tile-hover:hover { background: var(--ct-surface-2); }
+  :root.skin-caltrip .chip { padding: 1px 5px; font-size: 11px; line-height: 14px; font-weight: 700; color: var(--ct-ink-2); border-color: var(--ct-border); border-radius: var(--ct-radius-badge); }
+  :root.skin-caltrip .chip-accent { color: var(--ct-limited-ink); background: var(--ct-limited); border-color: var(--ct-limited); }
+  :root.skin-caltrip .steps li + li { border-top-color: var(--ct-hairline); }
+
+  /* ── the status board, as a station board ─────────────────────────────────
+     Same markup as the default board.
+     - status: the shapes stay; an operational project's mark is the LiveDot (a ring that
+       swells and fades over the Signal 1.6s), which is the only loop.
+     - the check strip is a Cadence strip read backwards: oldest left, and the now mark, in
+       signal, at the right edge.
+     - the host is a TrackPill; the build is a ServiceBadge word: passing is the Local badge,
+       running the Limited pair, failing the sand pair, no build the departed grey.
+     - latency is set like a TimeDisplay: the figure in mono 700, the unit in sans beside it. */
+  :root.skin-caltrip .board {
+    --b-ok: var(--ct-good);
+    --b-ok-text: var(--ct-good-ink);
+    --b-warn: var(--ct-sand-ink);
+    --b-down: var(--ct-late);
+    --b-quiet: var(--ct-ink-3);
+    --b-rule: var(--ct-border);
+    --b-plate: var(--ct-surface-2);
+    --tick-w: 4px; --tick-gap: 3px; --tick-h: 14px; --tick-dip: 5px; --tick-day: 4px;
+    --col-ident: 196px; --col-fresh: 152px; --col-status: 120px;
+    padding: 6px 20px 10px;
+  }
+  :root.skin-caltrip .board [data-status="down"], :root.skin-caltrip .board .state.down { --s: var(--ct-late-ink); }
+  :root.skin-caltrip .board [data-status="degraded"], :root.skin-caltrip .board .state.degraded { --s: var(--ct-sand-ink); }
+  :root.skin-caltrip .board[data-state="unknown"] { --b-ok: var(--ct-ink-2) !important; --b-ok-text: var(--ct-ink-2) !important; --b-warn: var(--ct-ink-3) !important; --b-down: var(--ct-ink-3) !important; }
+
+  /* the LiveDot: no breathing; a ring swells from the dot and fades */
+  :root.skin-caltrip .board .row > .mark, :root.skin-caltrip .board .state > .mark { position: relative; animation: none; }
+  :root.skin-caltrip .board .proj[data-status="operational"] .row > .mark::after,
+  :root.skin-caltrip .board .state.ok > .mark::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--ct-good);
+    animation: ct-live var(--ct-dur-signal) cubic-bezier(0.2, 0, 0, 1) infinite;
+  }
+  :root.skin-caltrip .board .proj[data-stale] .row > .mark::after { content: none; }
+  @keyframes ct-live { from { transform: scale(1); opacity: 0.55; } to { transform: scale(2.75); opacity: 0; } }
+
+  /* header: the label, the state as a display line, the tally as small print, then the route
+     mark: a hairline with 31 ticks, the end ticks taller, where the header's rule was */
+  :root.skin-caltrip .board-head { position: relative; padding: 18px 0 28px; border-bottom: none; }
+  :root.skin-caltrip .board-head::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 12px; color: var(--ct-border);
+    background:
+      linear-gradient(currentColor, currentColor) left center / 2px 12px no-repeat,
+      linear-gradient(currentColor, currentColor) right center / 2px 12px no-repeat,
+      linear-gradient(currentColor, currentColor) left center / 100% 1px no-repeat,
+      linear-gradient(to right, currentColor 1px, transparent 1px) left center / calc((100% - 1px) / 30) 7px repeat-x;
+  }
+  :root.skin-caltrip .board[data-state="unknown"] .board-head::after { opacity: 0.4; }   /* the empty state's mark */
+  :root.skin-caltrip .board .state { gap: 12px; font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -0.01em; --mark: 14px; }
+  :root.skin-caltrip .board .tally { font-family: var(--ct-font-sans); font-size: 13px; line-height: 18px; letter-spacing: 0; color: var(--ct-ink-2); }
+  :root.skin-caltrip .board .tally [data-status] { font-weight: 700; }
+  :root.skin-caltrip .board-key { font-family: var(--ct-font-sans); font-size: 12px; line-height: 16px; color: var(--ct-ink-3); }
+  :root.skin-caltrip .board .board-key .strip { padding: 0 3px; background: none; }   /* the key shows marks, not a moment: no now mark */
+  /* the unknown notice is the OfflineBanner: a sand strip saying what is shown instead */
+  :root.skin-caltrip .board-note { margin: 0 0 6px; padding: 8px 12px; border: none; border-radius: var(--ct-radius-badge); background: var(--ct-sand); font-family: var(--ct-font-sans); font-size: 13px; line-height: 18px; color: var(--ct-sand-ink); }
+  :root.skin-caltrip .board-note::before { border-color: var(--ct-sand-ink); }
+
+  /* rows: the name is a heading, the gloss small print; hover lifts to surface-2 */
+  :root.skin-caltrip .board .row { padding-block: 11px; border-radius: 12px; }
+  :root.skin-caltrip .board .name { font-size: 15px; line-height: 20px; font-weight: 800; }
+  :root.skin-caltrip .board a.name { color: var(--ct-ink); text-decoration: none; }
+  :root.skin-caltrip .board a.name:hover { color: var(--ct-link); }
+  :root.skin-caltrip .board .gloss, :root.skin-caltrip .board .subject { font-size: 13px; line-height: 18px; color: var(--ct-ink-2); }
+  :root.skin-caltrip .board .gloss { color: var(--ct-ink-3); }
+  :root.skin-caltrip .board .pip-name { font-family: var(--ct-font-sans); font-size: 13px; font-weight: 600; color: var(--ct-ink-2); }
+  :root.skin-caltrip .board .svc .name { font-size: 14px; font-weight: 700; }
+  :root.skin-caltrip .board .svc.repo .name { font-weight: 600; color: var(--ct-ink-3); }
+  :root.skin-caltrip .board .fresh, :root.skin-caltrip .board .facts { font-family: var(--ct-font-sans); font-size: 13px; line-height: 18px; }
+  :root.skin-caltrip .board .under { font-family: var(--ct-font-sans); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-ink-3); }
+  :root.skin-caltrip .board summary.row:hover { background: var(--ct-surface-2); }
+  :root.skin-caltrip .board details[open] > summary.row:hover { background: color-mix(in srgb, var(--ct-ink) 4%, var(--ct-surface-2)); }
+  :root.skin-caltrip .board summary.row:hover .chev { border-color: var(--ct-ink); }
+  :root.skin-caltrip .board summary.row:focus-visible { outline: 3px solid var(--ct-link); outline-offset: -3px; border-radius: 12px; }
+  :root.skin-caltrip .board details[open] { border-radius: 14px; }
+
+  /* status words: plain words in their ink; a down service is set heavy, like a delay */
+  :root.skin-caltrip .board .status { font-family: var(--ct-font-sans); font-size: 13px; line-height: 18px; font-weight: 600; }
+  :root.skin-caltrip .board [data-status="down"] > .row .status .word,
+  :root.skin-caltrip .board .svc[data-status="down"] .status .word { font-weight: 800; }
+  :root.skin-caltrip .board .last-known, :root.skin-caltrip .board .missed { font-family: var(--ct-font-sans); font-size: 12px; color: var(--ct-ink-3); }
+
+  /* latency like a TimeDisplay: "698 ms" scans like "6:20 PM" */
+  :root.skin-caltrip .board .lat { font-size: 14px; font-weight: 700; }
+  :root.skin-caltrip .board .lat .u { margin-left: 2px; font-family: var(--ct-font-sans); font-size: 12px; font-weight: 600; color: var(--ct-ink-3); }
+  :root.skin-caltrip .board .pip .lat { font-size: 13px; }
+
+  /* the check strip, Cadence style: 4px ticks, radius 2, the now mark in signal at the right */
+  :root.skin-caltrip .board .strip {
+    padding-right: 6px;
+    background: linear-gradient(var(--ct-signal), var(--ct-signal)) right top / 2px 100% no-repeat;
+  }
+  :root.skin-caltrip .board .t { border-radius: 2px 2px 0 0; }
+  :root.skin-caltrip .board .t.down { border-radius: 0 0 2px 2px; }
+  :root.skin-caltrip .board .pip .strip { --tick-w: 3px; --tick-gap: 1px; --tick-h: 10px; --tick-dip: 3px; --tick-day: 3px; padding-right: 4px; }
+
+  /* host: the TrackPill. build: a ServiceBadge word. */
+  :root.skin-caltrip .board .chip.host { padding: 1px 5px; font-size: 11px; line-height: 14px; }
+  :root.skin-caltrip .board .chip.build {
+    height: 20px; padding: 0 6px; border: none; border-radius: var(--ct-radius-badge);
+    font-family: var(--ct-font-sans); font-size: 11px; line-height: 1; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ct-ink); background: var(--ct-surface); box-shadow: inset 0 0 0 1.5px var(--ct-local-ring);
+  }
+  :root.skin-caltrip .board .chip.build[data-status="failing"] { color: var(--ct-sand-ink); background: var(--ct-sand); box-shadow: none; }
+  :root.skin-caltrip .board .chip.build[data-status="running"] { color: var(--ct-limited-ink); background: var(--ct-limited); box-shadow: none; --s-fill: var(--ct-limited-ink); }
+  :root.skin-caltrip .board .chip.build[data-status="unknown"] { color: var(--ct-ink-3); background: var(--ct-past); box-shadow: none; }
+  :root.skin-caltrip .board .chip.build .mark { --mark: 6px; }
+
+  /* the commit and the release are numbers to scan; the counts too */
+  :root.skin-caltrip .board .drift { color: var(--ct-ink-2); }
+  :root.skin-caltrip .board .rel code { font-size: 12px; font-weight: 700; color: var(--ct-ink-3); }
+  :root.skin-caltrip .board .count b { font-family: var(--ct-font-mono); font-weight: 700; color: var(--ct-ink-2); }
+  :root.skin-caltrip .board .ext, :root.skin-caltrip .board .more { font-size: 14px; font-weight: 700; color: var(--ct-link); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* footer: the Provenance line, 12px ink-3, the source in 600 */
+  :root.skin-caltrip .board-foot { font-family: var(--ct-font-sans); font-size: 12px; line-height: 16px; color: var(--ct-ink-3); border-top-color: var(--ct-hairline); }
+  :root.skin-caltrip .board-foot a { color: var(--ct-link); }
+  :root.skin-caltrip .board-foot .orpheus { color: var(--ct-ink-3); text-decoration: none; }
+  :root.skin-caltrip .board-foot .orpheus b { font-weight: 600; letter-spacing: 0; color: var(--ct-ink-2); }
+
+  /* ── round 2: the fifth mark, the card, the percentiles ──
+     noisy is a diamond in a pale green between good and sand: running, with a note, like a
+     train that is on time but crowded. The card is the InfoTip panel on surface-2, radius
+     control, the sheet shadow; it opens on Doors (Arrive, 220ms, 8px), the figures never fade. */
+  :root.skin-caltrip .board { --b-noisy: color-mix(in oklab, var(--ct-good-ink) 50%, var(--ct-sand-ink)); }
+  :root.skin-caltrip .board[data-state="unknown"] { --b-noisy: var(--ct-ink-2) !important; }
+  :root.skin-caltrip .board .pop {
+    padding: 12px 12px 10px; border: 1px solid var(--ct-border); border-radius: var(--ct-radius-control);
+    background: var(--ct-surface-2); box-shadow: var(--ct-shadow-sheet), 0 18px 40px -16px rgba(0, 0, 0, 0.6); translate: 0 8px;
+  }
+  :root.skin-caltrip .board .svc > .pop { padding-inline: 12px; }
+  :root.skin-caltrip .board .svc > .pop:not(:popover-open) { left: -12px; right: -12px; }
+  :root.skin-caltrip .board .pop[popover][popover]:popover-open { animation-duration: var(--ct-dur-doors); animation-timing-function: var(--ct-ease-doors); }
+  :root.skin-caltrip .board .pop-head { font-family: var(--ct-font-sans); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-ink-3); }
+  :root.skin-caltrip .board .pop-title { color: var(--ct-ink-2); }
+  :root.skin-caltrip .board .pop-win { font-family: var(--ct-font-mono); font-weight: 600; letter-spacing: 0; text-transform: none; }
+  :root.skin-caltrip .board .pop-line { font-family: var(--ct-font-sans); font-size: 15px; line-height: 20px; color: var(--ct-ink); }
+  :root.skin-caltrip .board .pop-line b { font-family: var(--ct-font-mono); font-size: 13px; font-weight: 700; }
+  :root.skin-caltrip .board .pop-note { font-family: var(--ct-font-sans); font-size: 12px; color: var(--ct-ink-3); }
+  :root.skin-caltrip .board .ep { border-top-color: var(--ct-hairline); }
+  :root.skin-caltrip .board .ep .name { font-family: var(--ct-font-sans); font-size: 14px; font-weight: 700; color: var(--ct-ink); }
+  :root.skin-caltrip .board .ep .status { font-family: var(--ct-font-sans); font-size: 13px; font-weight: 600; }
+  :root.skin-caltrip .board .pct { font-family: var(--ct-font-mono); font-size: 12px; font-weight: 600; color: var(--ct-ink-2); }
+  :root.skin-caltrip .board .pct .q i, :root.skin-caltrip .board .pct .u { font-family: var(--ct-font-sans); font-weight: 600; color: var(--ct-ink-3); }
+  :root.skin-caltrip .board button.name { font-family: var(--ct-font-sans); font-size: 14px; font-weight: 700; color: var(--ct-ink); text-decoration: underline; text-decoration-color: var(--ct-local-ring); text-underline-offset: 3px; }
+  :root.skin-caltrip .board .ep-n { font-family: var(--ct-font-sans); font-size: 12px; font-weight: 600; color: var(--ct-ink-3); }
+  :root.skin-caltrip .board button.name:hover, :root.skin-caltrip .board button.drift:hover { color: var(--ct-link); text-decoration-color: currentColor; }
+  :root.skin-caltrip .board button.drift { font-family: var(--ct-font-sans); font-size: 13px; color: var(--ct-ink-2); text-decoration: underline; text-decoration-color: var(--ct-local-ring); text-underline-offset: 3px; }
+  :root.skin-caltrip .board .pop-btn:focus-visible { outline: 3px solid var(--ct-link); outline-offset: 2px; border-radius: 4px; }
+  :root.skin-caltrip .board .sha { font-size: 12px; font-weight: 700; color: var(--ct-ink-3); }
+  @media (prefers-reduced-motion: reduce) { :root.skin-caltrip .board .pop { translate: 0 !important; } }
+
+  @container board (max-width: 612px) {
+    :root.skin-caltrip .board { padding-inline: 16px; }
+    :root.skin-caltrip .board .state { font-size: 22px; line-height: 28px; --mark: 12px; }
+    :root.skin-caltrip .board .svc .strip { --tick-w: 9px; --tick-gap: 3px; --tick-day: 4px; }
+  }
+
+  /* reduced motion: the LiveDot keeps its dot and loses the ring */
+  @media (prefers-reduced-motion: reduce) {
+    :root.skin-caltrip .board .row > .mark::after, :root.skin-caltrip .board .state > .mark::after { content: none; animation: none; }
+  }
+
+  /* ── project plaques ── */
+  :root.skin-caltrip .plaque h2 { font-size: 1.15rem; font-weight: 800; }
+  :root.skin-caltrip .plaque h2 a { color: var(--ct-ink); text-decoration: none; }
+  :root.skin-caltrip .plaque h2 a:hover { color: var(--ct-link); }
+  :root.skin-caltrip .glyph { color: color-mix(in srgb, var(--ct-ink) 5%, transparent); }
+  :root.skin-caltrip .glyph.big { color: color-mix(in srgb, var(--ct-ink) 22%, transparent); }
+  :root.skin-caltrip .myth { font-family: var(--ct-font-sans); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-ink-3); opacity: 1; }
+  :root.skin-caltrip .summary { color: var(--ct-ink-2); }
+  :root.skin-caltrip .metrics { font-size: 12.5px; color: var(--ct-ink-2); }
+  :root.skin-caltrip .metrics li::before { color: var(--ct-ink-3); }
+  :root.skin-caltrip .links { font-size: 14px; font-weight: 700; }
+  :root.skin-caltrip .connector code { color: var(--ct-ink); }
+  :root.skin-caltrip .projhead { border-bottom-color: var(--ct-hairline); }
+
+  /* ── content pages + cv ── */
+  :root.skin-caltrip .prose h2, :root.skin-caltrip .prose h3 { font-size: 20px; line-height: 26px; font-weight: 800; letter-spacing: -0.01em; }
+  :root.skin-caltrip .prose th { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-ink-3); border-bottom-color: var(--ct-border); }
+  :root.skin-caltrip .prose td { border-bottom-color: var(--ct-hairline); }
+  :root.skin-caltrip .rail-label, :root.skin-caltrip .cvsec { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-ink-3); }
+  :root.skin-caltrip .affil-meta b { font-size: 14px; font-weight: 700; }
+  :root.skin-caltrip .cvtop strong { font-weight: 800; }
+
+  /* ── footer ── */
+  :root.skin-caltrip .bottom { font-family: var(--ct-font-sans); font-size: 12px; line-height: 16px; color: var(--ct-ink-3); border-top-color: var(--ct-hairline); }
+  :root.skin-caltrip .bottom a { color: var(--ct-link); }
+
+  /* ── ⌘K palette: a Dialog. Surface, the sheet shadow, radius-card ── */
+  :root.skin-caltrip dialog#palette { background: var(--ct-surface); border: 1px solid var(--ct-border); border-radius: var(--ct-radius-card); box-shadow: var(--ct-shadow-sheet); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :root.skin-caltrip dialog#palette::backdrop { background: color-mix(in srgb, var(--ct-canvas) 70%, transparent); backdrop-filter: none; }
+  :root.skin-caltrip #pal-q { font-family: var(--ct-font-sans); font-size: 16px; }
+  :root.skin-caltrip .pal-item.sel { background: var(--ct-surface-2); }
+  :root.skin-caltrip .pal-title { font-size: 14px; font-weight: 700; }
+  :root.skin-caltrip .pal-ask { border-color: var(--ct-border); }
+  :root.skin-caltrip .pal-ask:hover { background: var(--ct-surface-2); }
+  :root.skin-caltrip .tty-line.q { color: var(--ct-link); }
+
+  /* ── title card: the Platform. A peek sheet rises from the foot like train doors (up 24px and
+        in over 220ms, no spring) with the label "Now arriving", the name, the slate, and the
+        route mark filling as a progress line on Glide; then it leaves the way it came.
+        chaos.ts shows it once when the theme lands and skips it for reduced motion. ── */
+  :root.skin-caltrip .skin-titlecard {
+    position: fixed; left: 50%; bottom: 0; z-index: 60; pointer-events: none;
+    display: grid; gap: 2px; box-sizing: border-box; width: min(560px, 100vw); padding: 22px 24px 26px;
+    transform: translateX(-50%);
+    background: var(--ct-surface); border: 1px solid var(--ct-border); border-bottom: none;
+    border-radius: var(--ct-radius-card) var(--ct-radius-card) 0 0; box-shadow: var(--ct-shadow-sheet);
+    animation: ct-doors 2.6s var(--ct-ease-doors) both;
+  }
+  :root.skin-caltrip .skin-titlecard::before { content: "Now arriving"; margin-bottom: 4px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-ink-3); }
+  :root.skin-caltrip .skin-titlecard .t { font-size: 20px; line-height: 26px; font-weight: 800; letter-spacing: -0.01em; color: var(--ct-ink); }
+  :root.skin-caltrip .skin-titlecard .s { margin-bottom: 14px; font-size: 13px; line-height: 18px; color: var(--ct-ink-2); }
+  :root.skin-caltrip .skin-titlecard::after {
+    content: ""; height: 12px; color: var(--ct-ink);
+    background:
+      linear-gradient(currentColor, currentColor) left center / 2px 12px no-repeat,
+      linear-gradient(currentColor, currentColor) right center / 2px 12px no-repeat,
+      linear-gradient(currentColor, currentColor) left center / 100% 1px no-repeat,
+      linear-gradient(to right, currentColor 1px, transparent 1px) left center / calc((100% - 1px) / 30) 7px repeat-x;
+    -webkit-mask: linear-gradient(#000, #000) left / var(--ct-progress, 0%) 100% no-repeat, linear-gradient(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.22));
+    mask: linear-gradient(#000, #000) left / var(--ct-progress, 0%) 100% no-repeat, linear-gradient(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.22));
+    animation: ct-progress 1.5s var(--ct-ease-glide) 0.3s both;
+  }
+  @keyframes ct-progress { from { --ct-progress: 0%; } to { --ct-progress: 100%; } }
+  @keyframes ct-doors {
+    0% { opacity: 0; transform: translate(-50%, 24px); }
+    8.5%, 91.5% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, 24px); }
+  }
+
+  @media (max-width: 640px) {
+    :root.skin-caltrip .top nav a { padding: 0 9px; }
+    :root.skin-caltrip .btn { padding: 0 12px; }
+    :root.skin-caltrip .skin-titlecard { padding: 18px 16px 22px; }
+  }
+}
+
+/* the route mark's fill on the title card animates a registered length; @property cannot sit inside @media */
+@property --ct-progress { syntax: "<percentage>"; inherits: false; initial-value: 0%; }

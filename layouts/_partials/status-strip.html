@@ -1,0 +1,19 @@
+{{- /* The check strip: one <i> per check, oldest first. one mark per 6-hour slot: ok stands on the baseline,
+     slow is half height, down hangs below it, none is a dot on it (board.css). Called with
+     (dict "h" history "decor" bool): the collapsed row's copy is decorative, the sub-row's
+     carries the whole story as its label. */ -}}
+{{- $ok := 0 -}}{{- $slow := 0 -}}{{- $down := 0 -}}{{- $none := 0 -}}
+{{- range .h -}}
+  {{- if eq . "ok" }}{{ $ok = add $ok 1 }}{{ else if eq . "slow" }}{{ $slow = add $slow 1 }}{{ else if eq . "down" }}{{ $down = add $down 1 }}{{ else }}{{ $none = add $none 1 }}{{ end -}}
+{{- end -}}
+{{- if .decor -}}
+<span class="strip" aria-hidden="true">{{ range .h }}<i class="t {{ . }}"></i>{{ end }}</span>
+{{- else -}}
+{{- $parts := slice -}}
+{{- if $ok }}{{ $parts = $parts | append (printf "%d ok" $ok) }}{{ end -}}
+{{- if $slow }}{{ $parts = $parts | append (printf "%d slow" $slow) }}{{ end -}}
+{{- if $down }}{{ $parts = $parts | append (printf "%d down" $down) }}{{ end -}}
+{{- if $none }}{{ $parts = $parts | append (printf "%d with no probe" $none) }}{{ end -}}
+{{- $last := index .h (sub (len .h) 1) -}}
+<span class="strip" role="img" aria-label="{{ len .h }} six-hour slots over the last 7 days: {{ delimit $parts ", " }}. Latest slot, still filling: {{ cond (eq $last "none") "no probe yet" $last }}.">{{ range .h }}<i class="t {{ . }}"></i>{{ end }}</span>
+{{- end -}}
