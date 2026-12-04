@@ -1,3 +1,4 @@
+{{- $status := partial "status-ai.html" . -}}
 # Pranay Mundra — full site corpus
 # Generated at build time from the site content. Grounds /llms.txt agents and the on-site oracle.
 
@@ -8,9 +9,9 @@ linkedin: {{ site.Params.linkedin }}
 location: {{ site.Params.location }}
 cv pdf: {{ "cv/pranay-mundra-cv.pdf" | absURL }}
 
-CURRENT WORKLOADS (checked {{ now.UTC.Format "2006-01-02" }} against the GitHub API)
-{{ range hugo.Data.now.workloads }}- {{ .name }} ({{ .gloss }}): {{ .status }}{{ with .subject }} — {{ . }}{{ end }}{{ with .pushed_at }} (pushed {{ . }}){{ end }}{{ with .ci }}, ci {{ . }}{{ end }}
-{{ end }}
+CURRENT WORKLOADS ({{ $status.head }})
+{{ $status.body }}
+
 {{ range site.RegularPages.ByWeight }}
 == {{ upper .Title }} ({{ .Permalink }}) ==
 {{ with .Params.summary }}{{ . }}
