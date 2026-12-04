@@ -94,6 +94,31 @@ notes:
       from photos and listing text; adding photo vectors moved NDCG@10 from 0.824 to 0.900
       and P@10 from 0.887 to 0.940, with no empty results. The code is private; Pranay walks
       through it on request.
+  - topic: orpheus and the status board
+    text: |
+      Orpheus is the service Pranay wrote that the status board on his site's front page is
+      built from (project page: /projects/orpheus/; the code is private). It runs on Fly.io,
+      probes every service on the board every 5 minutes, all from one region (sjc, San Jose,
+      named in the snapshot's probedFrom), and reads each project's repository every 6 hours
+      with read-only tokens. It folds the probes into 6-hour slots: each service's history is
+      28 marks covering the last 7 days, the newest slot still filling, and each mark is ok,
+      slow (the slot's p95 over the service's threshold, 3 seconds for every service in
+      December 2026), down, or no probe. The board shows each service's status (operational,
+      degraded, down or unknown), its latest response time, its p50, p95 and p99 over the 7
+      days once it has enough probes, and whether its errors are quiet or noisy (a noisy
+      service is still up and is counted apart, never as degraded); each repository's build
+      verdict, open issues and pull requests, latest release and last push; and for a
+      deployed project the commit it last shipped and, where it has a staging branch, its
+      drift: the commits there that the production branch does not have yet. A service
+      Orpheus has stopped probing, or a repository it could not read, keeps its last known
+      state, marked "last known" with the time. The public document (schemaVersion 1) names
+      endpoints by label only and carries no error text and no issue or pull-request titles.
+      The site's Hugo build fetches it every 6 hours and on each push to the site, publishes
+      it unchanged at /status.json, and falls back to that copy when Orpheus gives nothing
+      usable; a snapshot more than two slots (12 hours) old is drawn as "status unknown".
+      Between builds a script on the front page fetches the document again, at most once a
+      minute while the tab is visible. In December 2026 the board shows 7 projects and 5
+      services.
   - topic: working style and interests
     text: |
       Pranay names his systems after Greek and Roman mythology and the names encode
