@@ -111,6 +111,9 @@
 /* board-level notice (everything unknown) */
 .board-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 0; border-bottom: 1px solid var(--hairline); font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; color: var(--ink-mute); }
 .board-note::before { content: ""; flex: none; width: 6px; height: 9px; margin-top: 4px; border: 1px dashed var(--ink-mute); }
+/* an empty board ("orpheus reports no projects") has no rows: the note meets the foot, whose rule is the
+   one between them. A skin that draws the note as a box keeps its own border (its rule is more specific). */
+.board-note:has(+ .board-foot) { border-bottom: none; }
 
 /* ── rows ── */
 .board .rows { list-style: none; margin: 0; padding: 0; }
