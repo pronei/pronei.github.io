@@ -341,10 +341,13 @@
 .board .drift { position: relative; }
 .board .fresh .pop, .board .drift > .pop { top: 100%; left: -10px; width: max-content; max-width: min(300px, 86cqi); }
 .board .pop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; font-family: var(--font-display); font-size: 10.5px; letter-spacing: 0.06em; color: var(--ink-dim); }
-/* the endpoint card's head is its window ("7 days · 2,016 probes"), over the labels. The card
-   hangs from its service's name, so it does not repeat it, or the count beside it: its title is
-   seen only on the sheet a browser without anchor positioning opens it as, away from its row */
-.board .eps-card .pop-head { padding-left: calc(12px + 10px); }
+/* the endpoint card's head is its window ("7 days · 2,016 probes"), over the labels: it stands in
+   from the edge by the marks' column and the gap after it, the two lengths the list below is
+   built on, so the two cannot part. The card hangs from its service's name, so it does not repeat
+   it, or the count beside it: its title is seen only on the sheet a browser without anchor
+   positioning opens it as, away from its row */
+.board .eps-card { --ep-mark: 12px; --ep-gap: 10px; }
+.board .eps-card .pop-head { padding-left: calc(var(--ep-mark) + var(--ep-gap)); }
 .board .eps-card .pop-title { display: none; }
 .board .pop-title { color: var(--ink-mute); }
 .board .pop-win { font-family: var(--font-mono); letter-spacing: 0; }
@@ -354,8 +357,10 @@
 /* the list owns the columns: mark, label, latency, percentiles, status. Each row takes them as a
    subgrid, so the figures line up down the card; a label longer than the card allows ends in an
    ellipsis, and the other columns keep their width. The gaps are the narrow board's, a card being
-   a small table; the percentiles drop their "ms" where the latency beside them says it */
-.board .eps { display: grid; grid-template-columns: 12px minmax(0, max-content) max-content max-content max-content; column-gap: 10px; list-style: none; margin: 0; padding: 0; }
+   a small table. Where the latency beside them shows "ms", the percentiles' "ms" is left to
+   screen readers (with the board's other words for them, below), so it is seen once and read
+   with both */
+.board .eps { display: grid; grid-template-columns: var(--ep-mark) minmax(0, max-content) max-content max-content max-content; column-gap: var(--ep-gap); list-style: none; margin: 0; padding: 0; }
 .board .ep { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding: 5px 0; border-top: 1px solid var(--hairline); --mark: 8px; }
 .board .ep > .mark { grid-area: 1 / 1; justify-self: center; }
 .board .ep > .ident { grid-area: 1 / 2; }
@@ -363,7 +368,6 @@
 .board .ep .lat { justify-self: end; }
 .board .ep > .status { grid-area: 1 / -2; }
 .board .ep .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 11.5px; }
-.board .ep:has(.lat > .u) .pct > .u { display: none; }
 
 /* shown: by hover in place, or open in the top layer */
 /* the hover target is the service's name, the collapsed row's drift, or the repository's
@@ -411,8 +415,9 @@
   .board .eps-card:popover-open .pop-title { display: inline; }
 }
 
-/* words for screen readers only (the pips' status, "errors", "no response") */
-.board .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* words for screen readers only (the pips' status, "errors", "no response", and an endpoint's
+   percentile unit where its latency shows it) */
+.board .vh, .board .ep:has(.lat > .u) .pct > .u { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ── footer: "as of …" on the left; "powered by orpheus" and "project details →" on the right,
       as the header sets its title against its key. The words on a line share its baseline. ── */
@@ -546,7 +551,11 @@
    A row's fixed columns take 552px and its signal about 316, so under 868px the signal would
    be squeezed and spill over the "fresh" column. That column goes: a project row lets it go,
    as on the phone (its sub-rows carry those facts), and a sub-row folds it under its signal as
-   one wrapping line. The caret keeps its column. */
+   one wrapping line. The caret keeps its column.
+   A container query takes no variables, so the three widths are written out where they are used,
+   and change together: 867/868 here and in print's endpoint table; 703/704 here only; 612/613
+   here, in the narrow block below, in print's endpoint table and in each skin's narrow block
+   (belladonna, grepthink, caltrip, manteion). */
 @container board (min-width: 613px) and (max-width: 867px) {
   .board .row { grid-template-columns: 12px var(--col-ident) minmax(0, 1fr) var(--col-status) 12px; grid-template-areas: "mark ident sig status chev" "mark ident sig build chev"; }
   .board [data-kind="library"] > .row { grid-template-areas: "mark ident sig build chev"; }
@@ -587,7 +596,7 @@
   .board .ep-trig { position: static; }
   .board .eps-card { top: auto; left: -8px; right: -8px; width: auto; max-width: none; }
   .board .eps-card .pop-head { flex-wrap: wrap; }
-  .board .eps { grid-template-columns: 12px minmax(0, 1fr) max-content; }
+  .board .eps { grid-template-columns: var(--ep-mark) minmax(0, 1fr) max-content; }
   .board .ep { row-gap: 3px; }
   .board .ep > .sig { grid-area: 2 / 2 / auto / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
   @supports (anchor-scope: --a) {
