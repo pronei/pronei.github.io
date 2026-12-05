@@ -542,6 +542,26 @@
   }
 }
 
+/* ── between phone and full width (613 to 867px of content, about a 700 to 950px window) ──
+   A row's fixed columns take 552px and its signal about 316, so under 868px the signal would
+   be squeezed and spill over the "fresh" column. That column goes: a project row lets it go,
+   as on the phone (its sub-rows carry those facts), and a sub-row folds it under its signal as
+   one wrapping line. The caret keeps its column. */
+@container board (min-width: 613px) and (max-width: 867px) {
+  .board .row { grid-template-columns: 12px var(--col-ident) minmax(0, 1fr) var(--col-status) 12px; grid-template-areas: "mark ident sig status chev" "mark ident sig build chev"; }
+  .board [data-kind="library"] > .row { grid-template-areas: "mark ident sig build chev"; }
+  .board .row .fresh { display: none; }
+  .board .svc { grid-template-columns: 12px var(--col-ident) minmax(0, 1fr) var(--col-status) 12px; grid-template-areas: "mark ident sig status ." "mark ident fresh status ."; row-gap: 4px; }
+  .board .svc .fresh { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+}
+/* under 704px a 28-mark strip no longer fits beside a 196px name: the name's column narrows,
+   and the strips (a project's and its sub-rows') show the latest 14 marks, as on the phone */
+@container board (min-width: 613px) and (max-width: 703px) {
+  .board .rows { --col-ident: 160px; }
+  .board .pip .strip .t:nth-child(-n + 14), .board .svc .strip .t:nth-child(-n + 14) { display: none; }
+  .board .narrow { display: inline; }
+}
+
 /* ── narrow board (the card under about 612px, a 640px viewport): status, name, one signal ── */
 @container board (max-width: 612px) {
   .board .state { gap: 9px; font-size: 16.5px; --mark: 12px; }   /* the longest headline stays on one line */
@@ -589,6 +609,7 @@
   .board .mark, .board .t, .board .strip::after, .board .drift-g, .board .err::before, .board .svc::before, .board .svc::after { print-color-adjust: exact; -webkit-print-color-adjust: exact; animation: none !important; }
   /* paper is narrower than the strip: the sentence beside it ("28 checks · 26 ok · 2 down") carries it */
   .board .chev, .board .under, .board-key, .board .strip, .board summary .sig, .board summary .fresh { display: none; }
+  .board .narrow { display: none; }   /* nor the "last 14 shown" a narrower board puts beside it */
   /* every card's content is part of the table: endpoints under their service, across its
      signal-to-status columns; the drift sentence under the repository's push */
   .board .eps-card[popover], .board .fresh > .pop[popover] { display: grid !important; position: static; opacity: 1; visibility: visible; translate: 0; margin: 6px 0 0; padding: 4px 0 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; box-shadow: none; background: none; max-width: none; }
@@ -601,6 +622,9 @@
   .board .ep-trig ~ .chip { grid-area: host; align-self: start; justify-self: start; }
   .board .eps-card[popover] { grid-area: eps; justify-self: start; width: auto; }   /* as wide as its table */
   .board .svc:has(> .ident > .ep-trig) { row-gap: 4px; grid-template-areas: "mark ident sig fresh status ." "mark host sig fresh status ." ". . eps eps eps ."; }
+  @container board (min-width: 613px) and (max-width: 867px) {
+    .board .svc:has(> .ident > .ep-trig) { grid-template-areas: "mark ident sig status ." "mark host fresh status ." ". . eps eps ."; }
+  }
   @container board (max-width: 612px) {
     .board .svc:has(> .ident > .ep-trig) { grid-template-areas: "mark ident status" ". host host" ". sig sig" ". fresh fresh" ". eps eps"; }
   }
