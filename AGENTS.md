@@ -8,11 +8,12 @@ when it builds. [README.md](README.md) explains each part at length, and
 ## Commands
 
 `hugo server` serves the site at localhost:1313 (`.claude/launch.json` starts the same). The
-three gates, which CI runs before every deploy and on every pull request to `main`:
+four gates, which CI runs before every deploy and on every pull request to `main`:
 
 ```sh
 npx -y -p typescript@7.0.2 tsc -p .                  # Hugo's esbuild strips types unchecked
 node --check workers/oracle/src/index.js             # the worker's syntax
+node tests/status-live/scan-templates.cjs            # no `with partial` (the board's contract)
 hugo --panicOnWarning --destination "$(mktemp -d)"   # any Hugo warning fails the build
 ```
 
@@ -39,7 +40,7 @@ A failed fetch from Orpheus falls back and never fails a build. A push to `main`
 - `data/`: `chaos.yaml` (the skins), `palettes.yaml` (written by `scripts/palette.py`),
   `status.fallback.json` (Orpheus's sample), `llm_extra.yaml` (notes for `/llms-full.txt`).
 - `content/projects/orpheus.md`: Orpheus's page, which states its cadence in words.
-- `tests/status-live/`: the board script's checks against Hugo's own builds.
+- `tests/status-live/`: the board script's checks against Hugo's own builds, and the template scan.
 - `workers/oracle/`: the Cloudflare Worker behind the chat, the repository's one npm package.
 - `.github/`: `workflows/hugo.yml` (deploy), `workflows/check.yml` (pull requests), `dependabot.yml`.
 
@@ -50,8 +51,7 @@ A failed fetch from Orpheus falls back and never fails a build. A push to `main`
 - The scripts only enhance what Hugo built. `status-live.ts` fetches the snapshot again and
   updates the rows the page has, never which rows exist, and prints each `<time>` in the
   visitor's zone. `board-fold.ts` only holds a project open (`data-closing`) while it folds.
-- Every word the script writes comes from `status-words.html`, through `@params`; it has none
-  of its own.
+- The script has no words of its own: each comes from `status-words.html`, through `@params`.
 - Some template rules are written a second time in `status-live.ts`; its header lists them. A
   change to one changes the template, the script and `tests/status-live` together: what the
   script draws must equal Hugo's build of the same document in Chromium, Firefox and WebKit.
@@ -59,7 +59,7 @@ A failed fetch from Orpheus falls back and never fails a build. A push to `main`
   `tests/status-live`. Search all three before renaming or moving one.
 - Assign a partial's result, then `with` the variable: never `with partial`, `partialCached` or
   `partials.*` directly, in parentheses or after `:=`. Since 0.154 Hugo turns that form into a
-  partial decorator, which fails in the partials behind the guest fragment (check 7 enforces it).
+  partial decorator, which fails in the partials behind the guest fragment (a gate enforces it).
 
 ## Styling
 

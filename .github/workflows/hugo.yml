@@ -32,8 +32,10 @@
 # token, not GITHUB_TOKEN, so it needs none of these.
 #
 # Gates (a failure here stops the deploy): TypeScript type-check (Hugo's esbuild strips types
-# without checking them), worker syntax, and a --panicOnWarning build — which is what turns
-# the "background has no palette entry" warning into a hard failure.
+# without checking them), worker syntax, a scan of the templates for `with partial` (a form
+# Hugo 0.154 and later fail on in the guest fragment's partials, but only when a guest document
+# reaches them; AGENTS.md), and a --panicOnWarning build — which is what turns the "background
+# has no palette entry" warning into a hard failure.
 # A pull request to main runs the same gates without deploying (.github/workflows/check.yml).
 # Its Hugo and TypeScript versions and its checkout pin equal this file's; change both together.
 # The lighthouse job is a separate, NON-gating budget check on pushes (lab perf is noisy on
@@ -89,6 +91,8 @@ jobs:
         run: npx -y -p typescript@${TYPESCRIPT_VERSION} tsc -p .
       - name: worker syntax
         run: node --check workers/oracle/src/index.js
+      - name: template scan (no `with partial`)
+        run: node tests/status-live/scan-templates.cjs
 
       - name: keepalive (cron auto-disables after 60 idle days)
         run: |
@@ -116,7 +120,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15   # above deploy-pages' own 10-minute timeout, so its message shows
     needs: build
     permissions:
       pages: write      # deploy-pages creates the Pages deployment

@@ -1,6 +1,6 @@
 # Check a pull request to main with the gates the deploy runs (.github/workflows/hugo.yml):
-# the TypeScript type-check, the worker syntax check and the strict build. It deploys nothing,
-# pushes nothing and has no keepalive, so its token only reads.
+# the TypeScript type-check, the worker syntax check, the template scan and the strict build.
+# It deploys nothing, pushes nothing and has no keepalive, so its token only reads.
 #
 # Its Hugo and TypeScript versions and its checkout pin equal hugo.yml's; change both together.
 # A newer push to the same pull request cancels the check still running for it.
@@ -9,6 +9,9 @@ name: check
 on:
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read    # the job below sets the same
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -38,6 +41,8 @@ jobs:
         run: npx -y -p typescript@${TYPESCRIPT_VERSION} tsc -p .
       - name: worker syntax
         run: node --check workers/oracle/src/index.js
+      - name: template scan (no `with partial`)
+        run: node tests/status-live/scan-templates.cjs
 
       - name: build (strict — any Hugo warning fails)
         run: hugo --minify --panicOnWarning

@@ -10,9 +10,11 @@ hugo                     # production build into public/
 ```
 
 CI gates every deploy on: a TypeScript 7 type-check (`tsc -p .` — Hugo's esbuild strips
-types without checking them), a worker syntax check, and a `--panicOnWarning` build, which
+types without checking them), a worker syntax check, a scan of the templates for
+`with partial` ([scan-templates.cjs](tests/status-live/scan-templates.cjs)), a form that
+fails the build only once a guest document reaches it, and a `--panicOnWarning` build, which
 also fails if any background lacks a palette entry. A pull request to `main` runs the same
-three gates with a read-only token and deploys nothing
+four gates with a read-only token and deploys nothing
 ([check.yml](.github/workflows/check.yml)). A separate non-gating Lighthouse job
 ([lighthouserc.json](lighthouserc.json)) holds pushes to mobile budgets — performance ≥ 90,
 accessibility 100, LCP ≤ 3s, ≤ 600KB — and uploads reports as a workflow artifact.
