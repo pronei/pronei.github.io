@@ -1,16 +1,23 @@
 # Checks for the status board's refresh in the browser
 
 `assets/js/status-live.ts` brings the front page's status board up to date from Orpheus between
-builds. These checks build the site with Hugo against a fake Orpheus, serve each build from its
-own local origin, and drive it with Playwright. Nothing is installed into the repository, and
-every build goes to a scratch directory (`$STATUS_LIVE_TMP`, else the system's temp directory).
+builds, and prints the board's times in the visitor's zone. These checks build the site with
+Hugo against a fake Orpheus, serve each build from its own local origin, and drive it with
+Playwright. Nothing is installed into the repository, and every build goes to a scratch
+directory (`$STATUS_LIVE_TMP`, else the system's temp directory).
+
+They check what the script draws, and when and how it fetches. They do not check the fold
+(`board-fold.ts`, which the same module loads), how an endpoint card opens and where it stands,
+or how the board lays itself out at each width. Look at those in each engine and each look, by
+hand or with a one-off script on `lib.cjs` kept outside the repository.
 
 ## Running them
 
-You need Hugo 0.166.0 extended, Node 20 or later, and Playwright's client (`playwright-core`)
-with its browsers. Each Playwright version drives the browser builds it was released with, so
-install the client outside the repository at a version whose builds are the ones installed on
-your machine, and point `NODE_PATH` at it. To see the builds a version wants, run
+You need Hugo extended (CI pins 0.166.0; 0.170.1 runs them too, with the one difference check
+6 notes), Node 20 or later, and Playwright's client (`playwright-core`) with its browsers. Each
+Playwright version drives the browser builds it was released with, so install the client
+outside the repository at a version whose builds are the ones installed on your machine, and
+point `NODE_PATH` at it. To see the builds a version wants, run
 `npx -y playwright-core@<version> install --dry-run`: for each browser it prints the folder it
 looks in, named after the build (`chromium-<build>`, `firefox-<build>`, `webkit-<build>`); the
 browsers whose folders exist are installed for that version. With none that match, install the
@@ -48,12 +55,13 @@ script's), and any difference is printed.
 1. **Equivalence.** A page built from one sample, after the script applies another sample
    dated five minutes later, against two builds of Hugo's: (a) the applied sample itself, in
    every part the script owns (`lib.cjs`'s `NOT_OWNED` lists the parts left out: percentiles,
-   "shipped", drift, repository facts, build chips); (b) the page's own document with the
-   script's fields taken from the applied one (`lib.cjs`'s `merged` and `OWNED`), the whole
-   board, which also shows that nothing the script does not own has moved. Cases: each of the
-   five samples, a silent service days old, a page built from the repository's sample (the
-   "everything unknown" state) taken out by a fresh document, and a document that lacks a
-   project and a service the page has and has others the page lacks.
+   an endpoint card's probe count, "shipped", drift, repository facts, build chips); (b) the
+   page's own document with the script's fields taken from the applied one (`lib.cjs`'s
+   `merged` and `OWNED`), the whole board, which also shows that nothing the script does not
+   own has moved. Cases: each of the five samples, a silent service days old, a page built
+   from the repository's sample (the "everything unknown" state) taken out by a fresh
+   document, and a document that lacks a project and a service the page has and has others
+   the page lacks.
 2. **Byte for byte.** A 503 with Retry-After, a 404, a dead port, an older document, an equal
    `generatedAt`, `schemaVersion: 2`, a body that does not parse, and a document with no
    projects on a board with rows: after the script's first attempt the board's `outerHTML`

@@ -11,9 +11,18 @@ hugo                     # production build into public/
 
 CI gates every deploy on: a TypeScript 7 type-check (`tsc -p .` — Hugo's esbuild strips
 types without checking them), a worker syntax check, and a `--panicOnWarning` build, which
-also fails if any background lacks a palette entry. A separate non-gating Lighthouse job
+also fails if any background lacks a palette entry. A pull request to `main` runs the same
+three gates with a read-only token and deploys nothing
+([check.yml](.github/workflows/check.yml)). A separate non-gating Lighthouse job
 ([lighthouserc.json](lighthouserc.json)) holds pushes to mobile budgets — performance ≥ 90,
 accessibility 100, LCP ≤ 3s, ≤ 600KB — and uploads reports as a workflow artifact.
+
+The deploy workflow's token reads by default, and each job asks only for what its own steps
+use. The actions are pinned to the commits of their releases. Once a week Dependabot
+([.github/dependabot.yml](.github/dependabot.yml)) proposes newer actions, all in one pull
+request, and newer packages for the worker, each release at least 7 days old. It does not
+read the Hugo and TypeScript versions, which are pinned in the `env` of both workflows:
+change them by hand, in both. Where to report a vulnerability: [SECURITY.md](SECURITY.md).
 
 ## The gimmicks (all load-bearing)
 
@@ -101,23 +110,53 @@ document is fresh at build time. It is built into one fingerprinted fragment und
 page, the search index, the files for AI agents or `/status.json`.
 
 Between builds the front page brings the board's numbers up to date itself
-([assets/js/status-live.ts](assets/js/status-live.ts), 4 KB gzipped, loaded on the front
-page only). Once the page is idle it fetches the snapshot again, then at most once a
-minute while the tab is visible and never while it is hidden. It applies a document only
-if the answer is a 200 that parses, has `schemaVersion` 1 and a newer `generatedAt`;
-anything else (an error, no answer within 20 s, an older document) leaves the board as it
-is. It sends no cookie and no referrer. It updates what already has a place on the
+([assets/js/status-live.ts](assets/js/status-live.ts), about 12 KB with the fold script
+below, 5 KB gzipped, loaded on the front page only). Once the page is idle it fetches the
+snapshot again, then at most once a minute while the tab is visible and never while it is
+hidden. It applies a document only if the answer is a 200 that parses, has `schemaVersion` 1
+and a newer `generatedAt`; anything else (an error, no answer within 20 s, an older
+document) leaves the board as it is. It sends no cookie and no referrer. It updates what already has a place on the
 board, matched by name: statuses and their words, latencies, the history strips and their
 summaries, "last known" times, each project's roll-up, the headline and the tally's status
 words (the counts before them are `chaos.ts`'s, and "N builds failing" stays as built), the
-"checked" line, and the "status unknown" state, judged by the visitor's clock. While the
-Belladonna skin is on it does the same for the guest row; it never fetches the guest
+time on the "as of" line, and the "status unknown" state, judged by the visitor's clock.
+While the Belladonna skin is on it does the same for the guest row; it never fetches the guest
 document otherwise. Which projects and services exist, repository facts, drift, releases,
 percentiles and the files for AI agents wait for the next build. Its words come from Hugo
 ([status-words.html](layouts/_partials/status-words.html), handed over through `@params`).
 Its checks, against Hugo's own builds in Chromium, Firefox and WebKit, are in
 [tests/status-live](tests/status-live/README.md) (Node and Playwright, installed outside
 the repository).
+
+The foot says "as of" and when the snapshot drawn was made. Every absolute time on the board
+(that one, the "has not reported since" notice, each "last known") is a `<time>` that Hugo
+writes in UTC, and the script prints it again in the visitor's own zone, named in English
+("PST", "GMT+5:30"), so no state shows two zones at once. With JavaScript off, or where the
+browser names no zone, the times stay in UTC; one the script cannot read is left as built.
+"powered by orpheus" links Orpheus's page ([content/projects/orpheus.md](content/projects/orpheus.md)),
+and the board's usual cadence ("probed every 5 min · one mark per 6 h · 7 days") is a tooltip
+on that link, shown after the 0.3 s hover wait or on keyboard focus. A touch screen has no
+hover: it reads the cadence on the Orpheus page.
+
+A project unfolds into its sub-rows and folds back. A browser shuts a `<details>` at once, so
+a small script, [board-fold.ts](assets/js/board-fold.ts) (imported by `status-live.ts`), holds
+a project open while it folds, and it folds in every engine. Without the script Chromium still
+folds it by CSS and WebKit shuts it at once; with reduced motion it opens and shuts at once.
+
+A service with endpoints has a name that is a button, its endpoint count beside it. The card
+it opens lists each endpoint with its status, its latest latency and, once there are enough
+probes, its percentiles. It shows on hover over the name, after the same wait, and a click, a
+tap, Enter or Space opens it in the top layer against the name, flipped above it or to its
+other side near the window's edges. A browser without CSS anchor positioning opens it as a
+sheet in the middle of the window, which names its service; on a phone-width board it is a
+sheet across the board.
+
+The board lays itself out by its own width. From 868 px of content it has every column; at
+612 px and under it is the phone layout, one signal per row. Between the two a row's signal
+would spill over the "fresh" column (shipped, pushed, drift), so that column gives way: a
+project row drops it, as on the phone, since its sub-rows carry those facts, and a sub-row
+folds it under its signal. Under 704 px the name's column narrows and the strips show their
+latest 14 marks.
 
 How the built page stays fresh:
 
@@ -147,6 +186,8 @@ optional, both picked up automatically at build.
 | What | Where |
 |---|---|
 | status board rows | Orpheus's config, not this repo; the fallback sample is [data/status.fallback.json](data/status.fallback.json) (Orpheus's own all-up sample, not hand-edited) |
+| status board words | the ones the browser script writes too are in [status-words.html](layouts/_partials/status-words.html), which the templates and `status-live.ts` both read; the rest are in the `status-*.html` partials beside it |
+| Orpheus's cadence in words | the board's tooltip reads it from the snapshot; [content/projects/orpheus.md](content/projects/orpheus.md), and anything about Orpheus in [data/llm_extra.yaml](data/llm_extra.yaml), state it by hand, so change them when Orpheus's changes |
 | CV (page + corpus) | [data/cv.yaml](data/cv.yaml) — keep `static/cv/pranay-mundra-cv.pdf` in sync |
 | projects | one markdown file each in [content/projects/](content/projects/); front matter takes `stack`, `metrics`, `links.github` / `links.live` / `links.note`, `connector`, and `status` (shown as a chip, e.g. `in progress`); `mark: {svg, href, title}` puts a linked logo from `assets/` in the page header (it spins on hover) |
 | about / contact | [content/about.md](content/about.md), [content/contact.md](content/contact.md) |
@@ -154,7 +195,8 @@ optional, both picked up automatically at build.
 | AI-agent depth notes (llms-full.txt) | [data/llm_extra.yaml](data/llm_extra.yaml) |
 | agent profile — the bullets in /llms.txt | [data/profile.yaml](data/profile.yaml) |
 | theme-button skins (weight, stylesheet, fonts, title card, guest row) | [data/chaos.yaml](data/chaos.yaml); skin styles in [assets/css/skins/](assets/css/skins/) |
-| styles | one file per component in [assets/css/components/](assets/css/components/); [assets/css/main.css](assets/css/main.css) is the ordered `@import` index. New UI starts from the five primitives in [primitives.css](assets/css/components/primitives.css) (`label`, `tile`, `chip`, `btn`, `steps`) and the scales in `tokens.css` (`--radius-*`, `--tint-*`, `--dur*`) |
+| styles | one file per component in [assets/css/components/](assets/css/components/); [assets/css/main.css](assets/css/main.css) is the ordered `@import` index. New UI starts from the five primitives in [primitives.css](assets/css/components/primitives.css) (`label`, `tile`, `chip`, `btn`, `steps`) and the scales in `tokens.css` (`--radius-*`, `--tint-*`, `--dur*`); the status board adds its own `--b-*` variables at the top of [board.css](assets/css/components/board.css), which the skins re-point |
+| the Hugo and TypeScript versions CI uses | the `env` of [hugo.yml](.github/workflows/hugo.yml) and [check.yml](.github/workflows/check.yml), changed together |
 | a step list in a writeup | the `{{</* steps "title" */>}}` shortcode ([layouts/_shortcodes/steps.html](layouts/_shortcodes/steps.html)): a markdown list per lane, bold term first |
 
 ## Deploy
@@ -172,10 +214,11 @@ directory `public`, env var `HUGO_VERSION=0.166.0`.
 Mobile Lighthouse: 100 performance / 100 accessibility on every main page, LCP 1.2–1.9s,
 ~320–410KB per page (Dec 2026, with the status board). No JS runs until a visitor presses
 "fail over" or opens the palette (tiny inline loaders gate the dynamic imports), except
-the front page's board refresh above, a module that starts at idle. One stylesheet (18
-component files bundled and minified by Hugo's built-in `css.Build`, no npm; chaos skins
-fetch their own CSS and fonts only when rolled), one self-hosted display font
-(Departure Mono, 22KB woff2, OFL). The background is webp at 1280/1920w, q60, and is
+the front page's board script above, a module that prints the board's times in the visitor's
+zone and listens for a fold as soon as the page is parsed, and starts its refresh at idle.
+One stylesheet (18 component files bundled and minified by Hugo's built-in `css.Build`, no
+npm; chaos skins fetch their own CSS and fonts only when rolled), one self-hosted display
+font (Departure Mono, 22KB woff2, OFL). The background is webp at 1280/1920w, q60, and is
 deliberately **not** preloaded and fetched at `fetchpriority=low`: Chrome excludes
 full-viewport images from LCP, so a high-priority background only starves the CSS and font
 the headline needs — that mistake cost a 7.8s mobile LCP until Sept 2026.

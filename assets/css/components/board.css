@@ -1,9 +1,15 @@
 /* ─── status board ────────────────────────────────────────────────────────
-   Projects that contain services, rendered by Hugo from data/status.json. No JavaScript:
-   rows open with <details>, the check strip is plain HTML.
-   Built on the primitives (label, chip, btn). Every colour, radius, tint and duration comes
-   from tokens.css; the only literals are the board's own geometry. A skin re-points the
-   site tokens and the --b-* variables below. It adds no markup.
+   Projects that contain services, rendered by Hugo from Orpheus's snapshot
+   (layouts/_partials/status-board.html). It is whole without JavaScript: rows open with
+   <details>, the check strip is plain HTML, a card is a native popover. The front page's script
+   only brings it up to date (assets/js/status-live.ts) and holds a project open while it folds
+   (assets/js/board-fold.ts).
+   Built on the primitives (label, chip, btn). Colours, radii and tints come from tokens.css,
+   directly or through the --b-* variables below, but for a few written where they are used (the
+   card's surface, the strip's marks, paper's ink). A hover's answer and a card's arrival take
+   tokens.css's --dur and --ease; everything else that moves has the board's own lengths, the
+   --b-* ones below and the grammar written out under "motion". A skin re-points the site tokens
+   and the --b-* variables below. It adds no markup.
 
    Status is always three things together: a shape (.mark), a word, and a colour (--s).
    The nearest [data-status] ancestor decides all three, so a down service inside a
@@ -429,8 +435,9 @@
 .board-foot a, .board-foot .orpheus { border: none; color: var(--ink-mute); }
 .board-foot .orpheus { white-space: nowrap; }
 .board-foot a:hover { color: var(--c-accent-text); }
-/* the board's usual rate is said once, in the card on the orpheus mark; a service probed at
-   another rate says so in its row */
+/* not the foot's: a sub-row's "probed every …" (.rate, in its facts). It stands here because the
+   two say one thing: the board's usual rate is said once, in the card on the orpheus mark, and
+   only a service probed at another rate says so in its row */
 .board .rate { color: var(--ink-mute); }
 /* the orpheus text mark: the name behind a small lyre (a U with one string). The name keeps the
    line's baseline; the lyre is centred on the line and takes no part in it. */

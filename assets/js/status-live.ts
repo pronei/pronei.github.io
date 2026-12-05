@@ -1,5 +1,6 @@
-// The status board's refresh in the browser. Loaded on the front page only (layouts/baseof.html),
-// as a module, so it runs after the page is parsed; it imports nothing from chaos.ts.
+// The status board in the browser: its refresh between builds, its times in the visitor's zone,
+// and, through board-fold.ts, its fold. Loaded on the front page only (layouts/baseof.html), as a
+// module, so it runs after the page is parsed; it imports nothing from chaos.ts.
 //
 // Hugo builds the board from Orpheus's snapshot (layouts/_partials/status-board.html), and the
 // page is complete without this script. Once the page has loaded and is idle, it fetches the
@@ -25,10 +26,10 @@
 //
 // Every word comes from Hugo (status-words.html, through @params). The rules that put them
 // together are the templates', written once more here and checked against them by
-// tests/status-live: status-board.html (headline, tally, notice), status-state.html (unknown),
-// status-project.html (marks and the unknown state's overrides), status-rollup.html,
-// status-strip.html, status-strip-sum.html, status-slow.html, status-latency.html,
-// status-last-known.html, status-endpoints.html.
+// tests/status-live: status-board.html (headline, tally, notice, the foot's time),
+// status-state.html (unknown), status-project.html (marks and the unknown state's overrides),
+// status-rollup.html, status-strip.html, status-strip-sum.html, status-slow.html,
+// status-latency.html, status-last-known.html, status-endpoints.html.
 //
 // The guest row, which chaos.ts adds while its skin is on, gets the same from that skin's guest
 // document, fetched only while the skin is on and the row is in the page. It never enters the
@@ -37,7 +38,8 @@
 // Every time the board prints (the "as of" line, the notice, "last known") Hugo writes in UTC, in
 // a <time> that holds the instant. The script prints each in the visitor's local time, named by
 // the zone's short name in English, as soon as it runs (the guest row's as soon as chaos.ts adds
-// it), and writes every time it draws so too.
+// it), and writes every time it draws so too. A time it cannot read keeps Hugo's words, and where
+// the browser names no zone every time stays in UTC.
 
 import { live as P } from "@params";
 import "./board-fold";
