@@ -302,7 +302,8 @@
 .board .ext:hover, .board .more:hover { color: var(--c-accent-text); }
 
 /* ── percentiles: p50, p95 and p99 over the week, figures only. No gauge, no %, nothing
-      that reads as an uptime claim. Absent under 100 probes: the latest figure stands alone. ── */
+      that reads as an uptime claim. Absent under 1,000 successful probes: the latest figure
+      stands alone. ── */
 .board .pct { display: inline-flex; align-items: baseline; gap: 9px; font-family: var(--font-mono); font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--ink-mute); white-space: nowrap; }
 .board .pct .q i { margin-right: 4px; font-style: normal; color: var(--ink-dim); }
 .board .pct .u { margin-left: -6px; color: var(--ink-dim); }

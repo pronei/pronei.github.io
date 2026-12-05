@@ -1,6 +1,7 @@
 {{- /* p50, p95 and p99 over the week, figures only: no gauge, no %, nothing that reads as an
-     uptime claim. Orpheus leaves `latency` out under 100 probes: then nothing is drawn, and the
-     latest figure (status-latency.html) stands alone. Called with a latency object or nil. */ -}}
+     uptime claim. Orpheus leaves `latency` out under 1,000 successful probes in the 7 days: then
+     nothing is drawn, and the latest figure (status-latency.html) stands alone. Called with a
+     latency object or nil. */ -}}
 {{- with . -}}
 <span class="pct" title="latency percentiles over 7 days">
   {{- range slice "50" "95" "99" -}}<span class="q"><i>p{{ . }}</i>{{ index $ (printf "p%s" .) }}</span>{{- end -}}
