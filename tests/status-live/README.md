@@ -96,7 +96,9 @@ script's), and any difference is printed.
    time in the same zone. On a board built in the "everything unknown" state, and on one the
    visitor's clock puts there (the script draws its notice and "last known" times), the notice
    carries the foot's time, every "last known" time names the foot's zone, and one of each
-   layout reads exactly (`19:45 GMT+5:30`, and a dated one three days before). The zone's name
+   layout reads exactly (`19:45 GMT+5:30`, and a dated one three days before). At 375px the
+   notice's words before and after its time share a left edge, and a "last known" time follows
+   its words on their line: a time is a run of words, not a column of its own. The zone's name
    stays English in an Arabic (`ar-EG`, Kolkata) and a German (`de-DE`, Berlin) browser. A
    `<time>` the script cannot read (an unknown layout, a datetime that is not a time) keeps
    Hugo's words while the rest is drawn and the refresh still runs. The guest row's times are

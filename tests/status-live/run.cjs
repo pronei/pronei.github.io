@@ -657,6 +657,36 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
         await r.close();
       }
 
+      // a time is one more run of words, not a box of its own: at 375px the notice's words after its
+      // time wrap back to the left edge of the words before it, and a "last known" time follows
+      // its words on their line, or starts a line at their left edge
+      {
+        orf.answers.main = { code: 503 };
+        // still: the projects open at once; and they are opened, then measured a moment later, as
+        // WebKit lays an opened panel out after the step that opens it
+        const p = await open(builtOld, { zone: "America/Los_Angeles", clock: H13, still: true });
+        await p.settled(1);
+        await p.page.setViewportSize({ width: 375, height: 900 });
+        await p.page.evaluate(() => document.querySelectorAll(".board details").forEach((d) => { d.open = true; }));
+        await p.page.waitForTimeout(300);
+        const got = await p.page.evaluate(() => {
+          const rects = (node) => { const r = document.createRange(); r.selectNodeContents(node); return [...r.getClientRects()]; };
+          const note = document.querySelector(".board > .board-note > time");
+          const missed = document.querySelector(".board .svc .missed > time");
+          const words = rects(missed.previousSibling), at = rects(missed.firstChild)[0], last = words[words.length - 1];
+          return {
+            before: Math.min(...rects(note.previousSibling).map((x) => x.left)),
+            after: Math.min(...rects(note.nextSibling).map((x) => x.left)),
+            follows: Math.abs(at.top - last.top) <= 1 && Math.abs(at.left - last.right) <= 1,
+            starts: at.top >= last.bottom - 1 && Math.abs(at.left - Math.min(...words.map((x) => x.left))) <= 0.5,
+          };
+        });
+        await p.close();
+        report(`at 375px the notice's words share a left edge either side of its time (${got.before.toFixed(1)}, ${got.after.toFixed(1)}), and a "last known" time ${got.follows ? "follows its words" : got.starts ? "starts a line at their edge" : "stands apart"}`,
+          problems(Math.abs(got.before - got.after) <= 0.5 ? "" : "  the notice's words after the time stand in a column of their own",
+            got.follows || got.starts ? "" : '  the "last known" time stands in a column of its own'));
+      }
+
       // the zone's name is in English whatever the visitor's language: the board's words are English
       for (const [locale, zone, want] of [["ar-EG", "Asia/Kolkata", "as of 2026-12-02 19:45 GMT+5:30"], ["de-DE", "Europe/Berlin", "as of 2026-12-02 15:15 GMT+1"]]) {
         orf.answers.main = { code: 503 };

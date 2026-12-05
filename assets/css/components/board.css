@@ -183,6 +183,10 @@
    One sign for it everywhere: a dashed, empty slot. */
 .board .last-known, .board .missed { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-mute); }
 .board .last-known::before, .board .missed::before { content: ""; flex: none; width: 6px; height: 9px; border: 1px dashed var(--b-warn); }
+/* the time in a "last known" line, and in the notice, makes no box of its own: in these flex rows
+   a box would stand as a column between the words. Its words and theirs are one run of text,
+   which wraps as a paragraph beside the mark. */
+.board-note > time, .board .missed > time { display: contents; }
 
 /* disclosure control: a 12px box that is the same open and shut and on every frame between.
    The caret is drawn in it, its ink centred on the box, and turns over by mirroring, in step
