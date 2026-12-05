@@ -87,7 +87,13 @@ script's), and any difference is printed.
    every `<time>` keeps the `datetime` Hugo gave it; a newer document moves the foot to its own
    time in the same zone. On a board built in the "everything unknown" state, and on one the
    visitor's clock puts there (the script draws its notice and "last known" times), the notice
-   carries the foot's time and every "last known" time names the foot's zone. Where
+   carries the foot's time, every "last known" time names the foot's zone, and one of each
+   layout reads exactly (`19:45 GMT+5:30`, and a dated one three days before). The zone's name
+   stays English in an Arabic (`ar-EG`, Kolkata) and a German (`de-DE`, Berlin) browser. A
+   `<time>` the script cannot read (an unknown layout, a datetime that is not a time) keeps
+   Hugo's words while the rest is drawn and the refresh still runs. The guest row's times are
+   the visitor's as soon as `chaos.ts` adds the row (its "last known" time is added to the
+   fragment as served: Hugo 0.170 does not build a guest document with a stale service). Where
    `Intl.DateTimeFormat` throws, or names no zone, the foot is Hugo's UTC words, before and
    after a newer document.
 

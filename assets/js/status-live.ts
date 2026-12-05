@@ -35,8 +35,8 @@
 //
 // Every time the board prints (the "as of" line, the notice, "last known") Hugo writes in UTC, in
 // a <time> that holds the instant. The script prints each in the visitor's local time, named by
-// the zone's short name, as soon as it runs (the guest row's when it first sees the row), and
-// writes every time it draws so too.
+// the zone's short name in English, as soon as it runs (the guest row's as soon as chaos.ts adds
+// it), and writes every time it draws so too.
 
 import { live as P } from "@params";
 
@@ -59,10 +59,12 @@ function fill(f: string, ...args: (string | number)[]): string {
   return f.replace(/%[ds]/g, () => String(args[i++]));
 }
 
-// the visitor's zone's short name at t ("PST", "GMT+5:30"), or "" when the browser cannot say
+// the visitor's zone's short name at t ("PST", "GMT+5:30"), or "" when the browser cannot say.
+// The zone is the visitor's; its name is in English, as every other word on the board is,
+// whatever the browser's language (German would give "MEZ", Arabic a name in Arabic digits).
 function zoneName(t: Date): string {
   try {
-    return new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(t).find((p) => p.type === "timeZoneName")?.value ?? "";
+    return new Intl.DateTimeFormat("en-US", { timeZoneName: "short" }).formatToParts(t).find((p) => p.type === "timeZoneName")?.value ?? "";
   } catch {
     return "";
   }
@@ -84,7 +86,8 @@ function layout(f: string, ms: number): string {
 
 // The board's absolute times, as Hugo writes them: <time datetime="<the instant, RFC 3339 in
 // UTC, to the second>" data-layout="<its layout's name>">, its text from layout.
-type Layout = "checkedAt" | "lkTime" | "lkDate";
+const LAYOUTS = ["checkedAt", "lkTime", "lkDate"] as const;
+type Layout = (typeof LAYOUTS)[number];
 function stamp(el: HTMLTimeElement, k: Layout, ms: number): HTMLTimeElement {
   el.dateTime = new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
   el.dataset.layout = k;
@@ -93,10 +96,14 @@ function stamp(el: HTMLTimeElement, k: Layout, ms: number): HTMLTimeElement {
 }
 const timeOf = (k: Layout, ms: number) => stamp(document.createElement("time"), k, ms);
 
-// every time under root (the board, the guest row) in the visitor's zone, from its datetime
+// every time under root (the board, the guest row) in the visitor's zone, from its datetime; one
+// whose layout is not a time layout, or whose datetime is not a time, keeps Hugo's words
 function localize(root: ParentNode): void {
-  for (const el of root.querySelectorAll<HTMLTimeElement>("time[data-layout]"))
-    el.textContent = layout(W[el.dataset.layout as Layout], Date.parse(el.dateTime));
+  for (const el of root.querySelectorAll<HTMLTimeElement>("time[data-layout]")) {
+    const k = el.dataset.layout as Layout;
+    const ms = Date.parse(el.dateTime);
+    if (LAYOUTS.includes(k) && !Number.isNaN(ms)) el.textContent = layout(W[k], ms);
+  }
 }
 
 // a word whose "%s" is an element: the words either side of it, as text
@@ -477,9 +484,8 @@ async function refreshGuests(): Promise<void> {
     // chaos.ts's class for the skin (skinClass) and its row
     if (!row || !document.documentElement.classList.contains(`skin-${g.skin}`)) continue;
     if (row !== guestRow) {
-      guestRow = row; // a row chaos.ts has (re)added: as the build drew it, its times in UTC
+      guestRow = row; // a row chaos.ts has (re)added: as the build drew it
       guestAt = time(g.at);
-      localize(row);
     }
     const d = await get(g.url);
     const p = d?.project;
@@ -535,8 +541,14 @@ function start(): void {
   void tick();
 }
 
-// the board's times in the visitor's zone at once; the refresh waits for idle
+// the board's times in the visitor's zone at once, and a row's as soon as chaos.ts adds it (the
+// guest row), so no zone stands beside another; the refresh waits for idle
 if (board) localize(board);
+if (rows) {
+  new MutationObserver((records) => {
+    for (const r of records) for (const n of r.addedNodes) if (n instanceof Element) localize(n);
+  }).observe(rows, { childList: true });
+}
 const idle = () => ("requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 1));
 if (document.readyState === "complete") idle();
 else addEventListener("load", idle, { once: true });

@@ -164,11 +164,19 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
     return builds.get(key);
   }
 
-  async function open(dir, { clock = C, script = true, skin = null, js = true, still = false, noTimeout = false, throwOnce = false, cookie = false, zone = "UTC", intl = null } = {}) {
+  // rewrite(path, html): a change to the page's HTML, or to a guest fragment's, before the browser
+  // reads it
+  async function open(dir, { clock = C, script = true, skin = null, js = true, still = false, noTimeout = false, throwOnce = false, cookie = false, zone = "UTC", locale = "en-US", intl = null, rewrite = null } = {}) {
     const srv = await L.serveDir(dir);
     const ctx = await browser.newContext({ javaScriptEnabled: js, viewport: { width: 1280, height: 900 }, reducedMotion: still ? "reduce" : "no-preference",
-      timezoneId: zone, locale: "en-US" });
+      timezoneId: zone, locale });
     if (!script) await ctx.route(/\/js\/status-live\.[0-9a-f]+\.js$/, (r) => r.abort());
+    if (rewrite) {
+      await ctx.route((u) => u.pathname === "/" || u.pathname.startsWith("/status/"), async (r) => {
+        const res = await r.fetch();
+        await r.fulfill({ response: res, body: rewrite(new URL(r.request().url()).pathname, await res.text()) });
+      });
+    }
     // a cookie for Orpheus's host, which a request with credentials would carry
     if (cookie) await ctx.addCookies([{ name: "visitor", value: "1", url: orf.base }]);
     if (js) await ctx.addInitScript(pageHook, { skin, noTimeout, throwOnce, intl });
@@ -571,7 +579,7 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
           footTime: b.querySelector(":scope > .board-foot > .foot-when > time")?.textContent ?? null,
           note: b.querySelector(":scope > .board-note > time")?.textContent ?? null,
           lastKnown: b.querySelectorAll(".missed > time").length,
-          times: [...b.querySelectorAll("time")].map((t) => ({ at: t.getAttribute("datetime"), text: t.textContent })),
+          times: [...b.querySelectorAll("time")].map((t) => ({ at: t.getAttribute("datetime"), layout: t.dataset.layout, text: t.textContent })),
         };
       });
       const hugoStamps = async (dir, clock = C) => {
@@ -593,6 +601,11 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
         got.lastKnown >= 2 ? "" : `  ${got.lastKnown} "last known" times`,
         ...got.times.filter((t) => zoneOf(t.text) !== zone).map((t) => `  "${t.text}" (${t.at}) is not named ${zone}`),
       ].filter(Boolean).join("\n");
+      // the times with these datetimes and layouts read exactly so
+      const exactly = (got, want) => want.map(([at, layout, text]) => {
+        const t = got.times.find((x) => x.at === at && x.layout === layout);
+        return !t ? `  no ${layout} time at ${at}` : t.text === text ? "" : `  the ${layout} time at ${at} reads ${JSON.stringify(t.text)} (want ${JSON.stringify(text)})`;
+      }).filter(Boolean).join("\n");
       const problems = (...ps) => ps.filter(Boolean).join("\n");
 
       const pageDir = await site("page:all-up", F("all-up", T0));
@@ -607,9 +620,14 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
       // and every "last known" time (= Hugo's build at that clock, check 3)
       const hugoAt13 = await hugoStamps(await site("hugo:all-up@13 h", F("all-up", T0), { clock: H13 }), H13);
 
-      for (const [zone, name, at, later] of [
-        ["America/Los_Angeles", "PST", "2026-12-02 06:15 PST", "2026-12-02 06:20 PST"],
-        ["Asia/Kolkata", "GMT+5:30", "2026-12-02 19:45 GMT+5:30", "2026-12-02 19:50 GMT+5:30"],
+      // per zone: its name, the foot before and after the newer document, and the "last known"
+      // times of a service probed at 14:15 UTC (lkTime) and of slug-mcp's, three days before at
+      // 11:40 UTC (lkDate, its joiners and NO-BREAK SPACEs as status-words.html writes them)
+      for (const [zone, name, at, later, lkTime, lkDate] of [
+        ["America/Los_Angeles", "PST", "2026-12-02 06:15 PST", "2026-12-02 06:20 PST",
+          "06:15 PST", "2026\u2060-\u206011\u2060-\u206029\u00a003:40\u00a0PST"],
+        ["Asia/Kolkata", "GMT+5:30", "2026-12-02 19:45 GMT+5:30", "2026-12-02 19:50 GMT+5:30",
+          "19:45 GMT+5:30", "2026\u2060-\u206011\u2060-\u206029\u00a017:10\u00a0GMT+5:30"],
       ]) {
         orf.answers.main = { code: 503 };
         const p = await open(pageDir, { zone });
@@ -627,14 +645,62 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
         const q = await open(builtOld, { zone, clock: H13 });
         await q.settled(1);
         got = await stamps(q);
-        report(`built in the unknown state: the notice and ${got.lastKnown} "last known" times name ${name}`, problems(oneZone(got, name), kept(hugoBuiltOld, got)));
+        report(`built in the unknown state: the notice and ${got.lastKnown} "last known" times name ${name}; "${lkTime}" and "${lkDate}" exactly`,
+          problems(oneZone(got, name), exactly(got, [["2026-12-02T14:15:00Z", "lkTime", lkTime], ["2026-11-29T11:40:00Z", "lkDate", lkDate]]), kept(hugoBuiltOld, got)));
         await q.close();
 
         const r = await open(pageDir, { zone, clock: H13 });
         await r.settled(1);
         got = await stamps(r);
-        report(`put in the unknown state by the visitor's clock: the notice and ${got.lastKnown} "last known" times name ${name}`, problems(oneZone(got, name), kept(hugoAt13, got)));
+        report(`put in the unknown state by the visitor's clock: the notice and ${got.lastKnown} "last known" times name ${name}; "${lkTime}" exactly`,
+          problems(oneZone(got, name), exactly(got, [["2026-12-02T14:15:00Z", "lkTime", lkTime]]), kept(hugoAt13, got)));
         await r.close();
+      }
+
+      // the zone's name is in English whatever the visitor's language: the board's words are English
+      for (const [locale, zone, want] of [["ar-EG", "Asia/Kolkata", "as of 2026-12-02 19:45 GMT+5:30"], ["de-DE", "Europe/Berlin", "as of 2026-12-02 15:15 GMT+1"]]) {
+        orf.answers.main = { code: 503 };
+        const p = await open(pageDir, { zone, locale });
+        await p.settled(1);
+        const got = await stamps(p);
+        report(`${zone} in ${locale}: "${got.foot}"`, problems(got.foot === want ? "" : `  want "${want}"`, kept(hugo, got)));
+        await p.close();
+      }
+
+      // a <time> the script cannot read (a layout it does not know, a datetime that is not a time)
+      // keeps Hugo's words; the times after it are still the visitor's, and the refresh still runs
+      {
+        const unreadable = (path, html) => html
+          .replace(/(class=board-note>[^<]*<time datetime=)[^ >]+/, "$1not-a-time")
+          .replace(/(class=missed>[^<]*<time datetime=[^ >]+ data-layout=)lkTime/, "$1lkSoon");
+        orf.answers.main = { code: 503 };
+        const p = await open(builtOld, { zone: "Asia/Kolkata", clock: H13, rewrite: unreadable });
+        const started = await p.settled(1).then(() => true, () => false);
+        const got = await stamps(p);
+        await p.close();
+        const bad = got.times.map((t, i) => [t, hugoBuiltOld.times[i]]).filter(([t]) => t.at === "not-a-time" || t.layout === "lkSoon");
+        report(`unreadable times keep Hugo's words (${bad.map(([t]) => `"${t.text}"`).join(", ")}); the foot reads "${got.foot}"`, problems(
+          bad.length === 2 ? "" : `  ${bad.length} unreadable times in the page (the rewrite did not take)`,
+          ...bad.map(([t, h]) => (t.text === h.text ? "" : `  "${t.text}" (want Hugo's "${h.text}")`)),
+          got.foot === "as of 2026-12-02 19:45 GMT+5:30" ? "" : "  want the foot in the visitor's zone",
+          started ? "" : "  the refresh never started"));
+      }
+
+      // the guest row chaos.ts adds: its times are the visitor's as soon as it is in the page, not
+      // at the next attempt. Hugo 0.170 does not build a guest document with a stale service, so
+      // the fragment as served gets the "last known" time Hugo writes for one probed at 11:40 UTC,
+      // last in its facts
+      {
+        const lastKnown = '<span class="missed">orpheus did not probe · last known <time datetime="2026-12-02T11:40:00Z" data-layout="lkTime">11:40 UTC</time></span>';
+        const stale = (path, html) => (path.startsWith("/status/") ? html.replace(/(<span class="sum">.*?<\/span><\/span>)/, `$1${lastKnown}`) : html);
+        orf.answers.main = { code: 503 };
+        orf.answers.guest = { body: F("belladonna") };
+        const p = await open(pageDir, { zone: "Asia/Kolkata", skin: "belladonna", rewrite: stale });
+        const sel = ".board .rows > .guest .missed > time";
+        await p.page.waitForSelector(sel, { state: "attached", timeout: 10_000 });
+        const text = await p.page.evaluate((s) => document.querySelector(s).textContent, sel);
+        await p.close();
+        report(`the guest row, as soon as chaos.ts adds it: "last known ${text}"`, text === "17:10 GMT+5:30" ? "" : '  want "17:10 GMT+5:30"');
       }
 
       // a browser that cannot name the zone: Hugo's UTC words, before and after a newer document
