@@ -137,7 +137,7 @@ writes in UTC, and the script prints it again in the visitor's own zone, named i
 browser names no zone, the times stay in UTC; one the script cannot read is left as built.
 "powered by orpheus" links Orpheus's page ([content/projects/orpheus.md](content/projects/orpheus.md)),
 and the board's usual cadence ("probed every 5 min · one mark per 6 h · 7 days") is a tooltip
-on that link, shown after the 0.3 s hover wait or on keyboard focus. A touch screen has no
+on that link, shown on hover or keyboard focus, after the 0.3 s wait. A touch screen has no
 hover: it reads the cadence on the Orpheus page.
 
 A project unfolds into its sub-rows and folds back. A browser shuts a `<details>` at once, so
@@ -155,10 +155,10 @@ sheet across the board.
 
 The board lays itself out by its own width. From 868 px of content it has every column; at
 612 px and under it is the phone layout, one signal per row. Between the two a row's signal
-would spill over the "fresh" column (shipped, pushed, drift), so that column gives way: a
-project row drops it, as on the phone, since its sub-rows carry those facts, and a sub-row
-folds it under its signal. Under 704 px the name's column narrows and the strips show their
-latest 14 marks.
+would spill over the "fresh" column (shipped, pushed, drift), so that column gives way. A
+project row drops it, as the phone layout does: a site's facts stay in its sub-rows, and a
+library's "pushed" goes. A sub-row folds it under its signal. Under 704 px the name's column
+narrows and the strips show their latest 14 marks.
 
 How the built page stays fresh:
 

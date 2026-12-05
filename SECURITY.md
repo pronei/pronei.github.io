@@ -8,7 +8,9 @@ This policy covers what this repository builds and deploys:
 - the Cloudflare Worker in [workers/oracle](workers/oracle), which answers the site's
   "ask an agent" chat
 
-Neither has releases: what `main` deploys is the only version.
+Neither has releases: the only version of each is the one running now, the site as `main`
+last deployed it, and the Worker as it was last deployed by hand from
+[workers/oracle](workers/oracle/README.md).
 
 The status board's data comes from Orpheus, a separate service, and the board's rows describe
 other projects; neither is covered here. Problems in GitHub Pages or Cloudflare Workers themselves

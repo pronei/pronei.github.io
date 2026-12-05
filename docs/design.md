@@ -124,4 +124,8 @@ Theme swap: switching `background` to signal-dusk re-derived every accent to amb
   under a skin. The deploy's token reads by default and each job asks for what it uses; its
   actions are pinned to commits, Dependabot proposes updates weekly, a pull request runs the
   gates (`.github/workflows/check.yml`), and `SECURITY.md` says where to report. `AGENTS.md`
-  is for coding agents.
+  is for coding agents. A guest document with a stale service, slow marks or a stale
+  repository failed the whole build with Hugo 0.170.1, and by Hugo's source with CI's 0.166.0
+  too (that version was not run), because from 0.154 Hugo makes a `with` on a partial call a
+  partial decorator, which fails in the guest fragment's partials; the templates now assign a
+  partial's result first, the rule `AGENTS.md` states and a scan in CI enforces.

@@ -100,7 +100,7 @@ scripts reuse `tests/status-live/lib.cjs` and stay outside the repository.
 - Comments and commit messages are plain declarative sentences that say what is true and why:
   no marketing words, no filler. A comment describes the code as it is, not how it got there.
 - A commit subject is `area: what changed`, in lower case: `status board: …`, `docs: …`,
-  `deploy: …`, `tests/status-live: …`, `projects: …`, `site: …`. The body says why.
+  `deploy: …`, `deps: …`, `tests/status-live: …`, `projects: …`, `site: …`. The body says why.
 
 ## Never in the repository
 

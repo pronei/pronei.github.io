@@ -451,8 +451,8 @@
 /* the cadence: the card at its smallest, a tooltip over the orpheus mark. Its surface is the
    card's (.pop); its size, type, place and when it shows are its own, not the foot's (a skin's
    foot may be tracked capitals). It rises over the mark's right end (its left, on a narrow
-   board) after the hover wait, or on keyboard focus, and takes no pointer, so it never holds
-   itself open or stands between the pointer and a row. */
+   board) on hover or keyboard focus, after the hover wait, and takes no pointer, so it never
+   holds itself open or stands between the pointer and a row. */
 .board-foot .by { position: relative; }
 .board-foot .pop.tip {
   position: absolute; inset: auto 0 calc(100% + 6px) auto; margin: 0; z-index: 4;
@@ -560,9 +560,9 @@
 
 /* ── between phone and full width (613 to 867px of content, about a 700 to 950px window) ──
    A row's fixed columns take 552px and its signal about 316, so under 868px the signal would
-   be squeezed and spill over the "fresh" column. That column goes: a project row lets it go,
-   as on the phone (its sub-rows carry those facts), and a sub-row folds it under its signal as
-   one wrapping line. The caret keeps its column.
+   be squeezed and spill over the "fresh" column. That column goes: a project row drops it, as
+   the phone layout does (a site's facts stay in its sub-rows; a library's "pushed" goes), and a
+   sub-row folds it under its signal as one wrapping line. The caret keeps its column.
    A container query takes no variables, so the three widths are written out where they are used,
    and change together: 867/868 here and in print's endpoint table; 703/704 here only; 612/613
    here, in the narrow block below, in print's endpoint table and in each skin's narrow block
