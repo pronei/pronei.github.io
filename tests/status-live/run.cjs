@@ -11,12 +11,12 @@ const L = require("./lib.cjs");
 const pw = require("playwright-core");
 
 // ── options ──
-const opt = { browser: "chromium", checks: [1, 2, 3, 4, 5, 6] };
+const opt = { browser: "chromium", checks: [1, 2, 3, 4, 5, 6, 7] };
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (a === "--browser") opt.browser = process.argv[++i];
   else if (a === "--checks") opt.checks = process.argv[++i].split(",").map(Number);
-  else throw new Error(`unknown argument ${a} (use --browser chromium|firefox|webkit, --checks 1,2,3,4,5,6)`);
+  else throw new Error(`unknown argument ${a} (use --browser chromium|firefox|webkit, --checks 1,2,3,4,5,6,7)`);
 }
 
 // ── times: the samples are all generated at T0; Hugo and the page both run at clock C ──
@@ -59,6 +59,16 @@ function guestDown(at) {
   s.history = [...s.history.slice(0, -2), "down", "down"];
   return d;
 }
+
+// the guest sample (one service, "site") with its project and service changed by `change`
+function guestWith(change) {
+  const d = F("belladonna");
+  change(d.project, d.project.services[0]);
+  return d;
+}
+
+// a guest document whose service is stale, last probed at 11:40 UTC (3 h 5 min before C)
+const guestStale = () => guestWith((p, s) => Object.assign(s, { stale: true, checkedAt: "2026-12-02T11:40:00Z" }));
 
 // ── report ──
 let failures = 0;
@@ -717,15 +727,13 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
       }
 
       // the guest row chaos.ts adds: its times are the visitor's as soon as it is in the page, not
-      // at the next attempt. Hugo 0.170 does not build a guest document with a stale service, so
-      // the fragment as served gets the "last known" time Hugo writes for one probed at 11:40 UTC,
-      // last in its facts
+      // at the next attempt. Its document's service is stale, last probed at 11:40 UTC, so the
+      // fragment Hugo built has a "last known" time
       {
-        const lastKnown = '<span class="missed">orpheus did not probe · last known <time datetime="2026-12-02T11:40:00Z" data-layout="lkTime">11:40 UTC</time></span>';
-        const stale = (path, html) => (path.startsWith("/status/") ? html.replace(/(<span class="sum">.*?<\/span><\/span>)/, `$1${lastKnown}`) : html);
+        const guestDir = await site("page:all-up, guest stale", F("all-up", T0), { guest: guestStale() });
         orf.answers.main = { code: 503 };
-        orf.answers.guest = { body: F("belladonna") };
-        const p = await open(pageDir, { zone: "Asia/Kolkata", skin: "belladonna", rewrite: stale });
+        orf.answers.guest = { body: guestStale() };
+        const p = await open(guestDir, { zone: "Asia/Kolkata", skin: "belladonna" });
         const sel = ".board .rows > .guest .missed > time";
         await p.page.waitForSelector(sel, { state: "attached", timeout: 10_000 });
         const text = await p.page.evaluate((s) => document.querySelector(s).textContent, sel);
@@ -748,6 +756,93 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
           problems(before === hugo.foot ? "" : `  want "${hugo.foot}"`, got.foot === hugoNewer.foot ? "" : `  then want "${hugoNewer.foot}"`, kept(hugoNewer, got)));
         await p.close();
       }
+    }
+
+    // ── 7. builds: a guest document in every state builds. The guest fragment is built through
+    // resources.ExecuteAsTemplate (chaos-params.html), and each document below takes a branch of
+    // the templates it reaches (assets/status/guest.html) that the guest sample does not; the
+    // fragment must say so in Hugo's own words ──
+    if (opt.checks.includes(7)) {
+      console.log("\n7. builds: a guest document in every state builds, and its row says so");
+      // the form that failed: no template puts a partial's result straight into a `with`, in any
+      // of the ways Hugo reads as a partial decorator (AGENTS.md says why)
+      {
+        const files = (dir) => fs.readdirSync(dir, { withFileTypes: true })
+          .flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+        const form = /\{\{-?\s*(?:else\s+)?with\s+(?:\$\w+\s*:?=\s*)?\(*\s*(?:partial|partialCached|partials\.Include(?:Cached)?)\b/;
+        const found = [...files(path.join(L.REPO, "layouts")), ...files(path.join(L.REPO, "assets")).filter((f) => f.endsWith(".html"))]
+          .flatMap((f) => fs.readFileSync(f, "utf8").split("\n").map((line, i) => [f, i + 1, line]))
+          .filter(([, , line]) => form.test(line))
+          .map(([f, n]) => `  ${path.relative(L.REPO, f)}:${n}`);
+        report("no template writes {{ with partial … }}", found.join("\n"));
+      }
+      const staleRepo = { checkedAt: "2026-12-02T06:00:00Z", stale: true, ci: "success", pushedAt: "2026-11-19T21:58:12Z",
+        issues: 6, prs: 1, release: { tag: "v1.2.0", at: "2026-11-19T18:28:37Z" } };
+      const ok = (n) => Array(n).fill("ok");
+      // name, document, and what its row says: the row's and each service's status, each "last
+      // known" line (where it is, its words, its <time>'s datetime and layout), each strip's
+      // summary and label, each errors value, the endpoint cards and the drift buttons
+      const shapes = [
+        ["a stale service", guestStale(), {
+          missed: ["service: orpheus did not probe · last known 11:40 UTC [2026-12-02T11:40:00Z lkTime]"] }],
+        ["slow and down marks with a slowMs", guestWith((p, s) => Object.assign(s, { slowMs: 3000, history: [...ok(24), "slow", "down", "slow", "ok"] })), {
+          sums: ["28 slots · 25 ok · 2 slow (p95 over 3\u00a0s) · 1 down"],
+          labels: ["28 six-hour slots over the last 7 days: 25 ok, 2 slow (p95 over 3\u00a0s), 1 down. Latest slot, still filling: ok."] }],
+        ["a noisy service", guestWith((p, s) => Object.assign(s, { errors: "noisy" })), { services: ["noisy"], errors: ["noisy"] }],
+        ["a stale repository", guestWith((p) => Object.assign(p, { repo: staleRepo })), {
+          missed: ["repository: facts last known 06:00 UTC [2026-12-02T06:00:00Z lkTime]"] }],
+        ["no services, a stale repository", guestWith((p) => { delete p.services; Object.assign(p, { kind: "library", repo: staleRepo }); }), {
+          row: "passing", services: [], missed: ["row: facts last known 06:00 UTC [2026-12-02T06:00:00Z lkTime]"] }],
+        ["no services and no repository", guestWith((p) => { delete p.services; }), { row: "unknown", services: [], missed: [] }],
+        ["everything unknown, the service silent for days", guestWith((p, s) => {
+          p.status = "unknown";
+          Object.assign(s, { status: "unknown", stale: true, latencyMs: null, history: [], checkedAt: "2026-11-29T11:40:00Z" });
+        }), {
+          row: "unknown", services: ["unknown"], sums: ["28 slots · 28 no probe"],
+          missed: ["service: orpheus did not probe · last known 2026\u2060-\u206011\u2060-\u206029\u00a011:40\u00a0UTC [2026-11-29T11:40:00Z lkDate]"] }],
+        ["endpoints, a repository, drift", { ...F("belladonna"), project: F("degraded").projects.find((p) => p.name === "grepthink2") }, {
+          services: ["operational", "degraded"], cards: ["ep-grepthink2-frontend", "ep-grepthink2-backend"], drift: ["behind"], missed: [] }],
+      ];
+      // Runs in the page: what a guest fragment's row says, parsed as chaos.ts parses it
+      const says = (html) => {
+        const tpl = document.createElement("template");
+        tpl.innerHTML = html.trim();
+        const row = tpl.content.firstElementChild;
+        const all = (sel, f) => [...row.querySelectorAll(sel)].map(f);
+        const where = (el) => (el.closest(".svc.repo") ? "repository" : el.closest(".svc") ? "service" : "row");
+        return {
+          row: row.dataset.status,
+          services: all(".svc:not(.repo)", (el) => el.dataset.status),
+          missed: all(".missed", (el) => `${where(el)}: ${el.textContent} ${[...el.querySelectorAll("time")].map((t) => `[${t.getAttribute("datetime")} ${t.dataset.layout}]`).join(" ")}`),
+          sums: all(".svc .sum", (el) => el.firstChild.textContent),
+          labels: all(".svc .strip[role=img]", (el) => el.getAttribute("aria-label")),
+          errors: all(".svc .err", (el) => el.dataset.errors),
+          cards: all(".eps-card", (el) => el.id),
+          drift: all(".svc.repo button.drift", (el) => el.dataset.drift),
+        };
+      };
+      const page = await browser.newPage();
+      for (const [name, doc, want] of shapes) {
+        let dir;
+        try {
+          dir = await site(`guest:${name}`, F("all-up", T0), { guest: doc });
+        } catch (e) {
+          // Hugo's error is one long line: its start and its end name the page and the template
+          const line = (e.message.match(/^ERROR .*$/m) || [e.message])[0];
+          report(`${name}: the build fails`, `  ${line.length > 640 ? `${line.slice(0, 240)} … ${line.slice(-400)}` : line}`);
+          continue;
+        }
+        const frag = fs.existsSync(path.join(dir, "status")) && fs.readdirSync(path.join(dir, "status")).find((f) => f.endsWith(".html"));
+        if (!frag) {
+          report(`${name}: builds, with a guest fragment`, "  no guest fragment was built");
+          continue;
+        }
+        const got = await page.evaluate(says, fs.readFileSync(path.join(dir, "status", frag), "utf8"));
+        const shown = Object.keys(want).map((k) => `${k} ${JSON.stringify(got[k])}`).join("; ");
+        report(`${name}: builds; ${shown}`, Object.entries(want).filter(([k, v]) => JSON.stringify(got[k]) !== JSON.stringify(v))
+          .map(([k, v]) => `  ${k}: ${JSON.stringify(got[k])}\n  want${" ".repeat(k.length - 2)}${JSON.stringify(v)}`).join("\n"));
+      }
+      await page.close();
     }
   } finally {
     await browser.close();

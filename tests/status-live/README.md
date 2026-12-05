@@ -6,18 +6,19 @@ Hugo against a fake Orpheus, serve each build from its own local origin, and dri
 Playwright. Nothing is installed into the repository, and every build goes to a scratch
 directory (`$STATUS_LIVE_TMP`, else the system's temp directory).
 
-They check what the script draws, and when and how it fetches. They do not check the fold
-(`board-fold.ts`, which the same module loads), how an endpoint card opens and where it stands,
-or how the board lays itself out at each width. Look at those in each engine and each look, by
-hand or with a one-off script on `lib.cjs` kept outside the repository.
+They check what the script draws, and when and how it fetches, and that a guest document in
+each state builds. They do not check the fold (`board-fold.ts`, which the same module loads),
+how an endpoint card opens and where it stands, or how the board lays itself out at each width.
+Look at those in each engine and each look, by hand or with a one-off script on `lib.cjs` kept
+outside the repository.
 
 ## Running them
 
-You need Hugo extended (CI pins 0.166.0; 0.170.1 runs them too, with the one difference check
-6 notes), Node 20 or later, and Playwright's client (`playwright-core`) with its browsers. Each
-Playwright version drives the browser builds it was released with, so install the client
-outside the repository at a version whose builds are the ones installed on your machine, and
-point `NODE_PATH` at it. To see the builds a version wants, run
+You need Hugo extended (CI pins 0.166.0; 0.170.1 runs them too), Node 20 or later, and
+Playwright's client (`playwright-core`) with its browsers. Each Playwright version drives the
+browser builds it was released with, so install the client outside the repository at a version
+whose builds are the ones installed on your machine, and point `NODE_PATH` at it. To see the
+builds a version wants, run
 `npx -y playwright-core@<version> install --dry-run`: for each browser it prints the folder it
 looks in, named after the build (`chromium-<build>`, `firefox-<build>`, `webkit-<build>`); the
 browsers whose folders exist are installed for that version. With none that match, install the
@@ -36,7 +37,7 @@ HUGO=/path/to/hugo-0.166.0 NODE_PATH=~/.cache/pw164/node_modules node tests/stat
 HUGO=/path/to/hugo-0.166.0 NODE_PATH=~/.cache/pw164/node_modules node tests/status-live/run.cjs --browser webkit --checks 1,2
 ```
 
-`--browser` is `chromium` (the default), `firefox` or `webkit`; `--checks` picks among 1 to 6.
+`--browser` is `chromium` (the default), `firefox` or `webkit`; `--checks` picks among 1 to 7.
 A run takes about 20 seconds. It prints one line per check and exits with 1 if any fails.
 
 Hugo 0.166 refuses to fetch from localhost. Each run writes a one-line override that allows it
@@ -102,10 +103,18 @@ script's), and any difference is printed.
    stays English in an Arabic (`ar-EG`, Kolkata) and a German (`de-DE`, Berlin) browser. A
    `<time>` the script cannot read (an unknown layout, a datetime that is not a time) keeps
    Hugo's words while the rest is drawn and the refresh still runs. The guest row's times are
-   the visitor's as soon as `chaos.ts` adds the row (its "last known" time is added to the
-   fragment as served: Hugo 0.170 does not build a guest document with a stale service). Where
-   `Intl.DateTimeFormat` throws, or names no zone, the foot is Hugo's UTC words, before and
-   after a newer document.
+   the visitor's as soon as `chaos.ts` adds the row (its document's service is stale, so Hugo's
+   fragment has a "last known" time). Where `Intl.DateTimeFormat` throws, or names no zone, the
+   foot is Hugo's UTC words, before and after a newer document.
+7. **Builds.** No template under `layouts/` or `assets/` puts a partial's result straight into
+   `with` (`{{ with partial … }}`, `partialCached`, `partials.Include`; `AGENTS.md` says why).
+   Guest documents that take the branches of the templates the guest fragment reaches each
+   build, and the fragment says so in Hugo's words: a stale service ("orpheus did not probe ·
+   last known" and its `<time>`), slow and down marks with a `slowMs` (the strip's summary and
+   label, "2 slow (p95 over 3 s)"), a noisy service, a stale repository ("facts last known"
+   and its `<time>`), a project with no services and a stale repository, one with neither,
+   everything unknown with the service silent for days (a dated "last known", 28 slots with no
+   probe), and endpoints with a repository and drift.
 
 The files: `run.cjs` (the checks), `lib.cjs` (the fake Orpheus, the static server, the Hugo
 build, the comparison) and `fixtures/` (the samples).

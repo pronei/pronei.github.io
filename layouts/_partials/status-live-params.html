@@ -27,7 +27,8 @@
   {{- range hugo.Data.chaos.skins -}}
     {{- $skin := .name -}}
     {{- if .guest -}}
-      {{- with partialCached "status-guest-data.html" $skin $skin -}}
+      {{- $doc := partialCached "status-guest-data.html" $skin $skin -}}
+      {{- with $doc -}}
         {{- $guests = $guests | append (dict "skin" $skin "url" (printf "%s/v1/public/status/%s" $base $skin) "at" .generatedAt) -}}
       {{- end -}}
     {{- end -}}

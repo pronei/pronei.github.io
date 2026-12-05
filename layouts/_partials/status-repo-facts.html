@@ -13,5 +13,5 @@
   {{- if .chip }}<span class="chip build" data-status="{{ $build.state }}"><span class="mark" aria-hidden="true"></span>{{ $build.word }}</span>{{ end -}}
   {{- with $r.release }}<span class="rel"><code>{{ .tag }}</code>{{ with .at }} {{ partial "rel-time.html" . }}{{ end }}</span>{{ end -}}
   <span class="count"><b>{{ $ni }}</b> {{ cond (eq $ni 1) "issue" "issues" }}</span><span class="count"><b>{{ $np }}</b> {{ cond (eq $np 1) "pr" "prs" }}</span>
-  {{- if $r.stale }}<span class="missed">facts last known{{ with partial "status-last-known.html" $r.checkedAt }} {{ . }}{{ end }}</span>{{ end -}}
+  {{- if $r.stale }}<span class="missed">facts last known{{ $lk := partial "status-last-known.html" $r.checkedAt }}{{ with $lk }} {{ . }}{{ end }}</span>{{ end -}}
   </span>

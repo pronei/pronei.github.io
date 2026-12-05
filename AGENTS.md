@@ -17,11 +17,9 @@ hugo --panicOnWarning --destination "$(mktemp -d)"   # any Hugo warning fails th
 ```
 
 CI pins Hugo 0.166.0 extended and TypeScript 7.0.2 in the `env` of both workflows
-(`.github/workflows/hugo.yml`, `check.yml`); change them together. A local Hugo may be newer:
-with 0.170.1 a build fails when the Belladonna guest document it fetches has a stale service
-(the error names a partial decorator, from a `{{ with partial … }}` reached through
-`resources.ExecuteAsTemplate`). 0.166.0 has not shown it, and it is not fixed. A failed fetch
-from Orpheus falls back and never fails a build. A push to `main` deploys the site.
+(`.github/workflows/hugo.yml`, `check.yml`); change them together. A local Hugo may be newer.
+A failed fetch from Orpheus falls back and never fails a build. A push to `main` deploys the
+site.
 
 ## Where things live
 
@@ -60,6 +58,16 @@ from Orpheus falls back and never fails a build. A push to `main` deploys the si
   script draws must equal Hugo's build of the same document in Chromium, Firefox and WebKit.
 - The board's classes and nesting are read by the skins, by `status-live.ts` and by
   `tests/status-live`. Search all three before renaming or moving one.
+- No template puts a partial's result straight into `with`: not `{{ with partial … }}`, nor
+  the same with `partialCached` or `partials.Include`, in parentheses or after `$x :=`. Assign
+  it, then `with` the variable, which means the same in every Hugo version:
+  `{{ $lk := partial "status-last-known.html" $s.checkedAt }}{{ with $lk }}…{{ end }}`. Since
+  0.154 Hugo reads `{{ with partial … }}` as a partial decorator, whose state lives in the
+  context of the render that runs it. The partials behind the guest fragment run when its
+  fingerprinted link is read (`resources.ExecuteAsTemplate` in `chaos-params.html`), without
+  that state: there Hugo 0.170.1 failed the whole build when a guest document had a stale
+  service, slow marks or a stale repository. Check 7 of `tests/status-live` looks for the form
+  and builds a guest document in each state.
 
 ## Styling
 
@@ -91,9 +99,10 @@ HUGO=$(which hugo) NODE_PATH=<client>/node_modules node tests/status-live/run.cj
 
 Add `--browser firefox` or `--browser webkit` for the other engines (`--checks 1,2` picks some),
 and run all three after a change to the board's templates, styles or scripts. They check what
-the script draws and the times it prints. They do not check the fold, how a card opens and
-where it stands, or the layout at each width: look at those in each engine and look. Measuring
-scripts reuse `tests/status-live/lib.cjs` and stay outside the repository.
+the script draws and the times it prints, and that a guest document in each state builds. They
+do not check the fold, how a card opens and where it stands, or the layout at each width: look
+at those in each engine and look. Measuring scripts reuse `tests/status-live/lib.cjs` and stay
+outside the repository.
 
 ## Voice
 

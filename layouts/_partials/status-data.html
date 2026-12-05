@@ -39,7 +39,8 @@
   {{- ($res | resources.Copy "status.json").Publish -}}
 {{- else -}}
   {{- $d = index hugo.Data "status.fallback" -}}
-  {{- with partial "status-data-check.html" (dict "doc" $d "key" "projects" "from" "data/status.fallback.json") -}}
+  {{- $why := partial "status-data-check.html" (dict "doc" $d "key" "projects" "from" "data/status.fallback.json") -}}
+  {{- with $why -}}
     {{- errorf "status: data/status.fallback.json is not a usable snapshot: %s" . -}}
   {{- end -}}
   {{- (debug.Timer "status: snapshot from sample, data/status.fallback.json (not published)").Stop -}}
