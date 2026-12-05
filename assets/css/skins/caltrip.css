@@ -220,10 +220,10 @@
   :root.skin-caltrip .board .fresh, :root.skin-caltrip .board .facts { font-family: var(--ct-font-sans); font-size: 13px; line-height: 18px; }
   :root.skin-caltrip .board .under { font-family: var(--ct-font-sans); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-ink-3); }
   :root.skin-caltrip .board summary.row:hover { background: var(--ct-surface-2); }
-  :root.skin-caltrip .board details[open] > summary.row:hover { background: color-mix(in srgb, var(--ct-ink) 4%, var(--ct-surface-2)); }
+  :root.skin-caltrip .board details[open]:not([data-closing]) > summary.row:hover { background: color-mix(in srgb, var(--ct-ink) 4%, var(--ct-surface-2)); }
   :root.skin-caltrip .board summary.row:hover .chev { border-color: var(--ct-ink); }
   :root.skin-caltrip .board summary.row:focus-visible { outline: 3px solid var(--ct-link); outline-offset: -3px; border-radius: 12px; }
-  :root.skin-caltrip .board details[open] { border-radius: 14px; }
+  :root.skin-caltrip .board details[open]:not([data-closing]) { border-radius: 14px; }
 
   /* status words: plain words in their ink; a down service is set heavy, like a delay */
   :root.skin-caltrip .board .status { font-family: var(--ct-font-sans); font-size: 13px; line-height: 18px; font-weight: 600; }

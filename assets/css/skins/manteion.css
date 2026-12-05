@@ -218,9 +218,9 @@
   /* the open project's edge: a border open or closed (transparent when closed), its 1px taken back
      by the margin, so opening a project moves nothing */
   :root.skin-manteion .board details { border: 1px solid transparent; margin: -1px -9px; }
-  :root.skin-manteion .board details[open] { border-color: var(--mt-border); }
-  :root.skin-manteion .board details[open] > summary.row { background: var(--mt-card); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
-  :root.skin-manteion .board details[open] > summary.row:hover { background: var(--mt-accent); }
+  :root.skin-manteion .board details[open]:not([data-closing]) { border-color: var(--mt-border); }
+  :root.skin-manteion .board details[open]:not([data-closing]) > summary.row { background: var(--mt-card); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  :root.skin-manteion .board details[open]:not([data-closing]) > summary.row:hover { background: var(--mt-accent); }
 
   /* the status word as a status Badge */
   :root.skin-manteion .board .status { gap: 4px; }

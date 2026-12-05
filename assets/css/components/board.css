@@ -147,16 +147,18 @@
 /* an open project is one block: the row and its sub-rows share a plate, 8px proud of the list.
    The plate's box is the same open or closed, so opening a project moves nothing: only its
    ground fades in (and out as it closes). Its border colour is transparent until a look
-   draws an edge, so a look that loads with one (manteion) has no colour to fade from. */
+   draws an edge, so a look that loads with one (manteion) has no colour to fade from. A look
+   that rounds the open plate more (caltrip) has its corners move with the ground. */
 .board details {
   margin: 0 -8px; padding: 0 8px; border-radius: var(--radius-md); border-color: transparent;
-  transition: background-color var(--b-fold) var(--b-fold-ease), box-shadow var(--b-fold) var(--b-fold-ease), border-color var(--b-fold) var(--b-fold-ease);
+  transition: background-color var(--b-fold) var(--b-fold-ease), box-shadow var(--b-fold) var(--b-fold-ease), border-color var(--b-fold) var(--b-fold-ease), border-radius var(--b-fold) var(--b-fold-ease);
 }
 .board details[open]:not([data-closing]) { background-color: var(--b-plate); transition-duration: var(--b-unfold); transition-timing-function: var(--ease); }
 /* a project folding is held open by board-fold.ts (data-closing) until its panel has shut. The
-   open project's rules leave it out, so in all that moves it is already shut. A look's own open
-   plate (an edge, a ring) goes too, !important to beat the look's longer selector. */
-.board details[data-closing] { background-color: transparent !important; box-shadow: none !important; border-color: transparent !important; }
+   open project's rules leave it out, and so do a look's, so in all that moves it is already
+   shut. Its row lets go of a look's open treatment (manteion's head, an open hover shade) at
+   the fold's pace, the same in every look. */
+.board details[data-closing] > summary.row { transition: background var(--b-fold) var(--b-fold-ease), border-radius var(--b-fold) var(--b-fold-ease); }
 .board summary.row::-webkit-details-marker { display: none; }
 .board summary.row:hover { background: color-mix(in oklab, var(--c-accent) var(--tint-1), transparent); }
 .board summary.row:focus-visible { outline: 2px solid var(--c-accent-text); outline-offset: -2px; }

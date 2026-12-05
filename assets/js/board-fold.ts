@@ -5,9 +5,9 @@
 // a <details> at once, and WebKit then has nothing left on screen to fold. So a click that would
 // shut an open project is held: the project stays open with data-closing, which board.css draws
 // as shut in everything that moves, until the fold has ended (or the fold's length and 80ms more,
-// whichever comes first). Then open and data-closing go in the same frame, which changes nothing
-// on screen. A click during the fold lets go of data-closing, and the project unfolds from where
-// it was.
+// whichever comes first). Then open and data-closing go together, after the fold's last frame is
+// painted, which changes nothing on screen. A click during the fold lets go of data-closing, and
+// the project unfolds from where it was.
 // No engine sends transition events for the panel (::details-content), so the end of the plate's
 // fade stands for the fold's: the plate fades with the panel, for the same length, on the same
 // curve, from the same frame.
@@ -29,12 +29,14 @@ function foldMs(d: Element): number {
 
 function fold(d: HTMLDetailsElement): void {
   d.setAttribute("data-closing", "");
-  // read after data-closing is set, so the style it forces starts the fold now: an unfold still
-  // running is cancelled, and its end is never taken for the fold's
+  // read after data-closing is set, so the style it forces puts the fold in place at once: an
+  // unfold still running is cancelled, and its end is never taken for the fold's
   const ms = foldMs(d);
   let timer = 0;
+  let frame = 0;
   const release = () => {
     clearTimeout(timer);
+    cancelAnimationFrame(frame);
     d.removeEventListener("transitionend", onEnd);
     folding.delete(d);
   };
@@ -43,11 +45,18 @@ function fold(d: HTMLDetailsElement): void {
     d.removeAttribute("data-closing");
     d.open = false;
   };
+  // the fold's last frame is painted with the project still open, and it shuts on the frame after,
+  // so open goes between two frames that are the same
   const onEnd = (e: TransitionEvent) => {
-    if (e.target === d && e.propertyName === "background-color") shut();
+    if (e.target !== d || e.propertyName !== "background-color") return;
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(shut); });
   };
   d.addEventListener("transitionend", onEnd);
-  timer = window.setTimeout(shut, ms + 80);
+  // the fold's transitions start on the next frame, which a busy page may paint late: its length
+  // and 80ms more are counted from there
+  frame = requestAnimationFrame(() => { timer = window.setTimeout(shut, ms + 80); });
   folding.set(d, release);
 }
 

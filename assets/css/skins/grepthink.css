@@ -212,10 +212,10 @@
 
   /* hover is a grey row, focus is the blue ring, an open project is a bordered card */
   :root.skin-grepthink .board summary.row:hover { background: var(--gt-gray-50); }
-  :root.skin-grepthink .board details[open] > summary.row:hover { background: var(--gt-gray-100); }
+  :root.skin-grepthink .board details[open]:not([data-closing]) > summary.row:hover { background: var(--gt-gray-100); }
   :root.skin-grepthink .board summary.row:hover .chev { border-color: var(--gt-gray-800); }
   :root.skin-grepthink .board summary.row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--gt-blue-500); border-radius: 10px; }
-  :root.skin-grepthink .board details[open] { box-shadow: inset 0 0 0 1px var(--gt-gray-200); }
+  :root.skin-grepthink .board details[open]:not([data-closing]) { box-shadow: inset 0 0 0 1px var(--gt-gray-200); }
   :root.skin-grepthink .board-foot { font-size: 12px; }
   :root.skin-grepthink .board-foot a { color: var(--gt-gray-700); }
   :root.skin-grepthink .board-foot a:hover { color: var(--gt-blue-600); }
