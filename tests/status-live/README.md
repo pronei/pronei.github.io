@@ -106,15 +106,16 @@ script's), and any difference is printed.
    the visitor's as soon as `chaos.ts` adds the row (its document's service is stale, so Hugo's
    fragment has a "last known" time). Where `Intl.DateTimeFormat` throws, or names no zone, the
    foot is Hugo's UTC words, before and after a newer document.
-7. **Builds.** No template under `layouts/` or `assets/` puts a partial's result straight into
-   `with` (`{{ with partial … }}`, `partialCached`, `partials.Include`; `AGENTS.md` says why).
-   Guest documents that take the branches of the templates the guest fragment reaches each
-   build, and the fragment says so in Hugo's words: a stale service ("orpheus did not probe ·
-   last known" and its `<time>`), slow and down marks with a `slowMs` (the strip's summary and
-   label, "2 slow (p95 over 3 s)"), a noisy service, a stale repository ("facts last known"
-   and its `<time>`), a project with no services and a stale repository, one with neither,
-   everything unknown with the service silent for days (a dated "last known", 28 slots with no
-   probe), and endpoints with a repository and drift.
+7. **Builds.** No file under `layouts/`, and no `.html` file under `assets/`, puts a partial's
+   result straight into `with` (`partial`, `partialCached` or `partials.*`, in parentheses or
+   after `:=`, on one line or several; `AGENTS.md` says why). Guest documents that take the
+   branches of the templates the guest fragment reaches each build, and the fragment says so
+   in Hugo's words: a stale service ("orpheus did not probe · last known" and its `<time>`),
+   slow and down marks with a `slowMs` (the strip's summary and label, "2 slow (p95 over
+   3 s)"), a noisy service, a stale repository ("facts last known" and its `<time>`), a project
+   with no services and a stale repository, one with neither, everything unknown with the
+   service silent for days (a dated "last known", 28 slots with no probe), and endpoints with a
+   repository and drift.
 
 The files: `run.cjs` (the checks), `lib.cjs` (the fake Orpheus, the static server, the Hugo
 build, the comparison) and `fixtures/` (the samples).

@@ -765,15 +765,18 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
     if (opt.checks.includes(7)) {
       console.log("\n7. builds: a guest document in every state builds, and its row says so");
       // the form that failed: no template puts a partial's result straight into a `with`, in any
-      // of the ways Hugo reads as a partial decorator (AGENTS.md says why)
+      // of the ways Hugo reads as a partial decorator (AGENTS.md says why). Every file under
+      // layouts/ and every .html file under assets/ is read whole, so an action that runs over
+      // several lines is found too; each is named by the line its {{ is on
       {
         const files = (dir) => fs.readdirSync(dir, { withFileTypes: true })
           .flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]));
-        const form = /\{\{-?\s*(?:else\s+)?with\s+(?:\$\w+\s*:?=\s*)?\(*\s*(?:partial|partialCached|partials\.Include(?:Cached)?)\b/;
+        const form = /\{\{-?\s*(?:else\s+)?with\b\s*(?:\$\w+\s*:?=\s*)?(?:\(\s*)*(?:partial|partialCached|partials\.\w+)\b/g;
         const found = [...files(path.join(L.REPO, "layouts")), ...files(path.join(L.REPO, "assets")).filter((f) => f.endsWith(".html"))]
-          .flatMap((f) => fs.readFileSync(f, "utf8").split("\n").map((line, i) => [f, i + 1, line]))
-          .filter(([, , line]) => form.test(line))
-          .map(([f, n]) => `  ${path.relative(L.REPO, f)}:${n}`);
+          .flatMap((f) => {
+            const text = fs.readFileSync(f, "utf8");
+            return [...text.matchAll(form)].map((m) => `  ${path.relative(L.REPO, f)}:${text.slice(0, m.index).split("\n").length}`);
+          });
         report("no template writes {{ with partial … }}", found.join("\n"));
       }
       const staleRepo = { checkedAt: "2026-12-02T06:00:00Z", stale: true, ci: "success", pushedAt: "2026-11-19T21:58:12Z",
