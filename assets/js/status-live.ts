@@ -13,7 +13,7 @@
 // document lacks keep the look they last had; ones the page lacks are ignored): each service's
 // and endpoint's status, word, latency, history strip and summary, errors, stale marks and "last
 // known" time; each project's status and roll-up word ("1 of 2 down"); then, from the rows as they
-// now stand, the headline and the tally's bits, and the "checked … UTC" line. "Everything
+// now stand, the headline and the tally's bits, and the "as of" line's time. "Everything
 // unknown" is judged against the visitor's clock on every attempt, for whichever document is
 // drawn: one older than two slots puts the board in that state (as the build does by Hugo's
 // clock), a newer one takes it out. The state takes in every row, those the document lacks too,
@@ -32,6 +32,11 @@
 // The guest row, which chaos.ts adds while its skin is on, gets the same from that skin's guest
 // document, fetched only while the skin is on and the row is in the page. It never enters the
 // headline, the tally or the unknown state, as in the build.
+//
+// Every time the board prints (the "as of" line, the notice, "last known") Hugo writes in UTC, in
+// a <time> that holds the instant. The script prints each in the visitor's local time, named by
+// the zone's short name, as soon as it runs (the guest row's when it first sees the row), and
+// writes every time it draws so too.
 
 import { live as P } from "@params";
 
@@ -54,13 +59,50 @@ function fill(f: string, ...args: (string | number)[]): string {
   return f.replace(/%[ds]/g, () => String(args[i++]));
 }
 
-// a Go time layout, in UTC; the words use these five fields only
+// the visitor's zone's short name at t ("PST", "GMT+5:30"), or "" when the browser cannot say
+function zoneName(t: Date): string {
+  try {
+    return new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(t).find((p) => p.type === "timeZoneName")?.value ?? "";
+  } catch {
+    return "";
+  }
+}
+
+// a Go time layout (status-words.html) in the visitor's local time, its "UTC" replaced by the
+// zone's name; in UTC, as Hugo prints it, when the zone has no name. The words use these five
+// fields and "UTC" only.
 function layout(f: string, ms: number): string {
   const t = new Date(ms);
+  const zone = zoneName(t);
+  const [y, mo, d, h, mi] = zone
+    ? [t.getFullYear(), t.getMonth() + 1, t.getDate(), t.getHours(), t.getMinutes()]
+    : [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes()];
   const two = (n: number) => String(n).padStart(2, "0");
-  return f.replace(/2006|01|02|15|04/g, (k) =>
-    k === "2006" ? String(t.getUTCFullYear())
-      : two(k === "01" ? t.getUTCMonth() + 1 : k === "02" ? t.getUTCDate() : k === "15" ? t.getUTCHours() : t.getUTCMinutes()));
+  return f.replace(/2006|01|02|15|04|UTC/g, (k) =>
+    k === "2006" ? String(y) : k === "01" ? two(mo) : k === "02" ? two(d) : k === "15" ? two(h) : k === "04" ? two(mi) : zone || k);
+}
+
+// The board's absolute times, as Hugo writes them: <time datetime="<the instant, RFC 3339 in
+// UTC, to the second>" data-layout="<its layout's name>">, its text from layout.
+type Layout = "checkedAt" | "lkTime" | "lkDate";
+function stamp(el: HTMLTimeElement, k: Layout, ms: number): HTMLTimeElement {
+  el.dateTime = new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
+  el.dataset.layout = k;
+  el.textContent = layout(W[k], ms);
+  return el;
+}
+const timeOf = (k: Layout, ms: number) => stamp(document.createElement("time"), k, ms);
+
+// every time under root (the board, the guest row) in the visitor's zone, from its datetime
+function localize(root: ParentNode): void {
+  for (const el of root.querySelectorAll<HTMLTimeElement>("time[data-layout]"))
+    el.textContent = layout(W[el.dataset.layout as Layout], Date.parse(el.dateTime));
+}
+
+// a word whose "%s" is an element: the words either side of it, as text
+function fillWith(f: string, el: Node): (string | Node)[] {
+  const i = f.indexOf("%s");
+  return [f.slice(0, i), el, f.slice(i + 2)].filter((x) => x !== "");
 }
 
 const time = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : NaN);
@@ -129,10 +171,10 @@ function summary(h: string[], slowMs: unknown): string {
 }
 
 // the time in "last known …": its time of day while under a day old, else its date too
-// (status-last-known.html); "" when there is none
-function lastKnown(v: unknown, now: number): string {
+// (status-last-known.html); null when there is none
+function lastKnown(v: unknown, now: number): HTMLTimeElement | null {
   const t = time(v);
-  return Number.isNaN(t) ? "" : layout(now - t > DAY ? W.lkDate : W.lkTime, t);
+  return Number.isNaN(t) ? null : timeOf(now - t > DAY ? "lkDate" : "lkTime", t);
 }
 
 // ── elements ──
@@ -254,7 +296,7 @@ function drawService(el: HTMLElement, s: Service | null, unknown: boolean, now: 
   else {
     if (!missed) facts.append((missed = span("missed", "")));
     const t = lastKnown(s ? s.checkedAt : el.dataset.checked, now);
-    missed.textContent = W.missed + (t ? fill(W.missedAt, t) : "");
+    missed.replaceChildren(...(t ? fillWith(W.missed + W.missedAt, t) : [W.missed]));
   }
 }
 
@@ -328,9 +370,8 @@ function drawBoard(unknown: boolean): void {
   if (!board) return;
   if (unknown) board.dataset.state = "unknown";
   else delete board.dataset.state;
-  const checked = layout(W.checkedAt, at);
-  const foot = board.querySelector(":scope > .board-foot > .foot-when > span:first-child");
-  if (foot) foot.textContent = fill(W.checked, checked);
+  const foot = board.querySelector<HTMLTimeElement>(":scope > .board-foot > .foot-when > time");
+  if (foot) stamp(foot, "checkedAt", at);
   if (!rows) return; // an empty board: its notice and nothing else stay as built
 
   const svcs = [...rows.querySelectorAll<HTMLElement>(":scope > .proj:not(.guest) .svc[data-status]")];
@@ -380,7 +421,7 @@ function drawBoard(unknown: boolean): void {
       note.className = "board-note";
       board.querySelector(":scope > .board-head")?.after(note);
     }
-    note.textContent = fill(W.since, checked);
+    note.replaceChildren(...fillWith(W.since, timeOf("checkedAt", at)));
   }
 }
 
@@ -436,8 +477,9 @@ async function refreshGuests(): Promise<void> {
     // chaos.ts's class for the skin (skinClass) and its row
     if (!row || !document.documentElement.classList.contains(`skin-${g.skin}`)) continue;
     if (row !== guestRow) {
-      guestRow = row; // a row chaos.ts has (re)added: as the build drew it
+      guestRow = row; // a row chaos.ts has (re)added: as the build drew it, its times in UTC
       guestAt = time(g.at);
+      localize(row);
     }
     const d = await get(g.url);
     const p = d?.project;
@@ -493,6 +535,8 @@ function start(): void {
   void tick();
 }
 
+// the board's times in the visitor's zone at once; the refresh waits for idle
+if (board) localize(board);
 const idle = () => ("requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 1));
 if (document.readyState === "complete") idle();
 else addEventListener("load", idle, { once: true });

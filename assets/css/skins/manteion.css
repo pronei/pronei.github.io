@@ -258,7 +258,7 @@
 
   /* footer: the sidebar's version line */
   :root.skin-manteion .board-foot { font-family: var(--mt-font-mono); font-size: 11px; line-height: 16px; color: var(--mt-muted-foreground); border-top-color: var(--mt-border); }
-  :root.skin-manteion .board-foot a { color: var(--mt-muted-foreground); }
+  :root.skin-manteion .board-foot a, :root.skin-manteion .board-foot .orpheus { color: var(--mt-muted-foreground); }
   :root.skin-manteion .board-foot a:hover { color: var(--mt-primary); text-decoration: none; }
   :root.skin-manteion .board-foot .orpheus b { font-weight: 600; letter-spacing: 0; color: var(--mt-foreground); }
 

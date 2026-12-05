@@ -385,17 +385,48 @@
 /* words for screen readers only (the pips' status, "errors", "no response") */
 .board .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ── footer ── */
-.board-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; padding: 10px 0 8px; border-top: 1px solid var(--hairline); font-family: var(--font-display); font-size: 11px; color: var(--ink-dim); }
-.board-foot a { border: none; color: var(--ink-mute); }
-/* the board's usual rate lives here, once; a service probed at another rate says so in its row */
-.board-foot .foot-when { display: inline-flex; flex-wrap: wrap; gap: 2px 16px; }
-.board .rate { color: var(--ink-mute); }
+/* ── footer: "as of …" on the left; "powered by orpheus" and "project details →" on the right,
+      as the header sets its title against its key. The words on a line share its baseline. ── */
+.board-foot { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; padding: 10px 0 8px; border-top: 1px solid var(--hairline); font-family: var(--font-display); font-size: 11px; color: var(--ink-dim); }
+/* the links wrap one under the other before the orpheus mark breaks in two (a 320px board) */
+.board-foot .foot-links { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; }
+/* the orpheus mark is a link once orpheus has a project page; until then a span in the link's
+   colour, which does not answer the pointer */
+.board-foot a, .board-foot .orpheus { border: none; color: var(--ink-mute); }
+.board-foot .orpheus { white-space: nowrap; }
 .board-foot a:hover { color: var(--c-accent-text); }
-/* the orpheus text mark: the name behind a small lyre (a U with one string) */
-.board-foot .orpheus b { display: inline-flex; align-items: center; gap: 5px; margin-left: 3px; font-weight: 400; letter-spacing: 0.06em; color: var(--ink); vertical-align: bottom; }
-.board-foot .orpheus b::before { content: ""; width: 8px; height: 10px; border: 1.5px solid currentColor; border-top: none; border-radius: 0 0 5px 5px; background: linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat; }
-.board-foot .orpheus:hover b { color: var(--c-accent-text); }
+/* the board's usual rate is said once, in the card on the orpheus mark; a service probed at
+   another rate says so in its row */
+.board .rate { color: var(--ink-mute); }
+/* the orpheus text mark: the name behind a small lyre (a U with one string). The name keeps the
+   line's baseline; the lyre is centred on the line and takes no part in it. */
+.board-foot .orpheus b { display: inline-flex; align-items: baseline; gap: 5px; margin-left: 3px; font-weight: 400; letter-spacing: 0.06em; color: var(--ink); }
+.board-foot .orpheus b::before { content: ""; align-self: center; width: 8px; height: 10px; border: 1.5px solid currentColor; border-top: none; border-radius: 0 0 5px 5px; background: linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat; }
+.board-foot a.orpheus:hover b { color: var(--c-accent-text); }
+/* the cadence: the card at its smallest, a tooltip over the orpheus mark. Its surface is the
+   card's (.pop); its size, type, place and when it shows are its own, not the foot's (a skin's
+   foot may be tracked capitals). It rises over the mark's right end (its left, on a narrow
+   board) after the hover wait, or on keyboard focus, and takes no pointer, so it never holds
+   itself open or stands between the pointer and a row. */
+.board-foot .by { position: relative; }
+.board-foot .pop.tip {
+  position: absolute; inset: auto 0 calc(100% + 6px) auto; margin: 0; z-index: 4;
+  display: none; width: max-content; max-width: min(320px, 86cqi);
+  font-family: var(--font-mono); font-size: 10.5px; line-height: 1.45; letter-spacing: normal; text-transform: none; pointer-events: none;
+  opacity: 0; visibility: hidden; translate: 0 var(--b-peek-rise); transition: none;
+}
+/* its padding outweighs a skin's card padding (:root.skin-… .board .pop), which is a full card's */
+.board .board-foot .by > .pop.tip { padding: 6px 9px; }
+.board-foot .by:is(:hover, :focus-within) > .tip {
+  display: block; opacity: 1; visibility: visible; translate: 0;
+  transition: opacity var(--b-peek) var(--b-peek-ease), translate var(--b-peek) var(--b-peek-ease), visibility var(--b-peek), display var(--b-peek) allow-discrete;
+  transition-delay: var(--b-peek-wait);
+}
+@starting-style { .board-foot .by:is(:hover, :focus-within) > .tip { opacity: 0; visibility: hidden; translate: 0 var(--b-peek-rise); } }
+/* reduced motion: after the same wait it is there, with no rise and no fade */
+@media (prefers-reduced-motion: reduce) {
+  .board-foot .by:is(:hover, :focus-within) > .tip { transition: opacity 0s var(--b-peek-wait), visibility 0s var(--b-peek-wait), display 0s var(--b-peek-wait) allow-discrete !important; }
+}
 
 /* ── motion ──────────────────────────────────────────────────────────────
    One grammar. What arrives rises and fades in, slowing as it lands (--ease); what leaves is
@@ -492,7 +523,9 @@
   .board .svc .strip .t:nth-child(-n + 14) { display: none; }
   .board .narrow { display: inline; }
   .board .wide { display: none; }
-  .board-foot .foot-when { flex-direction: column; }
+  /* the links go under "as of", from the left; the cadence card hangs from the mark's left end */
+  .board-foot { flex-direction: column; align-items: flex-start; }
+  .board-foot .pop.tip { left: 0; right: auto; }
 }
 
 /* ── print: a plain table. Everything open, ink only, shapes kept. ── */
@@ -519,4 +552,7 @@
   .board .row { margin: 0; padding: 8px 0; break-inside: avoid; }
   .board .proj { break-inside: avoid; }
   .board.reveal .rows > li, .board details[open] .svc { animation: none; }
+  /* the cadence card's words in line after "powered by orpheus" */
+  .board-foot .pop.tip { display: inline; position: static; margin-left: 10px; opacity: 1; visibility: visible; translate: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+  .board .board-foot .by > .pop.tip { padding: 0; }
 }

@@ -29,7 +29,7 @@ HUGO=/path/to/hugo-0.166.0 NODE_PATH=~/.cache/pw164/node_modules node tests/stat
 HUGO=/path/to/hugo-0.166.0 NODE_PATH=~/.cache/pw164/node_modules node tests/status-live/run.cjs --browser webkit --checks 1,2
 ```
 
-`--browser` is `chromium` (the default), `firefox` or `webkit`; `--checks` picks among 1 to 5.
+`--browser` is `chromium` (the default), `firefox` or `webkit`; `--checks` picks among 1 to 6.
 A run takes about 20 seconds. It prints one line per check and exits with 1 if any fails.
 
 Hugo 0.166 refuses to fetch from localhost. Each run writes a one-line override that allows it
@@ -39,10 +39,11 @@ repository's own configuration never allows it.
 ## What they check
 
 All builds and pages run at the same fixed clock (`hugo --clock`, Playwright's `page.clock`),
-half an hour after the samples' `generatedAt`. The fixtures are Orpheus's samples, copied from
-the design folder's `samples/`. A board is compared as its DOM, one line per node, attributes
-sorted, the `<details>` `open` attribute left out (the visitor's, never the script's), and any
-difference is printed.
+half an hour after the samples' `generatedAt`, and every page in UTC and `en-US` (check 6 sets
+other zones), so the times the script prints read as Hugo's. The fixtures are Orpheus's
+samples, copied from the design folder's `samples/`. A board is compared as its DOM, one line
+per node, attributes sorted, the `<details>` `open` attribute left out (the visitor's, never the
+script's), and any difference is printed.
 
 1. **Equivalence.** A page built from one sample, after the script applies another sample
    dated five minutes later, against two builds of Hugo's: (a) the applied sample itself, in
@@ -61,7 +62,7 @@ difference is printed.
    its answer is read, leave it so too, and the next attempt, a minute later, still applies a
    document. Without `AbortSignal.timeout` (Safari before 16) a document still applies. On an
    empty board, a document with projects changes nothing, and a newer empty one moves the
-   "checked" line only, as Hugo would draw it.
+   "as of" line only, as Hugo would draw it.
 3. **The visitor's clock.** A fresh build viewed 13 and 30 hours later with every fetch
    failing equals Hugo's build at that clock ("everything unknown", its notice, "last known"
    times with their date after a day); then a newer document that is still old is drawn in that
@@ -81,6 +82,14 @@ difference is printed.
    build of the same document are pixel for pixel the same (screenshots with reduced motion,
    which stops the board's animations), and the only requests the script adds are the script
    itself and Orpheus's document: no font.
+6. **The visitor's zone.** With every fetch failing, in `America/Los_Angeles` the foot reads
+   `as of 2026-12-02 06:15 PST` and in `Asia/Kolkata` `as of 2026-12-02 19:45 GMT+5:30`, and
+   every `<time>` keeps the `datetime` Hugo gave it; a newer document moves the foot to its own
+   time in the same zone. On a board built in the "everything unknown" state, and on one the
+   visitor's clock puts there (the script draws its notice and "last known" times), the notice
+   carries the foot's time and every "last known" time names the foot's zone. Where
+   `Intl.DateTimeFormat` throws, or names no zone, the foot is Hugo's UTC words, before and
+   after a newer document.
 
 The files: `run.cjs` (the checks), `lib.cjs` (the fake Orpheus, the static server, the Hugo
 build, the comparison) and `fixtures/` (the samples).

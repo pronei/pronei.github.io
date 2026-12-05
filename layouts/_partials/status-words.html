@@ -3,15 +3,19 @@
      the script, so no word is written twice. Called anywhere with
        {{ $w := partialCached "status-words.html" "words" }}
      "%d" and "%s" are filled in order: by printf here, by the script's own fill there. The time
-     layouts are Go's (2006 01 02 15 04, always UTC); the script reads those five fields only.
+     layouts are Go's (2006 01 02 15 04) and end in "UTC": Hugo prints them in UTC, each inside a
+     <time datetime="<the instant, RFC 3339 in UTC>" data-layout="<its layout's name>">, and the
+     script prints them again in the visitor's local time, with "UTC" replaced by the zone's short
+     name ("PST", "GMT+5:30"); it reads those five fields and "UTC" only.
      The board's other words (the notice for the sample and for an empty board, the cadence, the
      repository facts, drift) are not here: the script never writes them.
 
      state    the headline, by its class: ok, down, degraded, unknown
      tally    the header's bits after the counts; build/builds name the failing ones; known is
               the bit in the "everything unknown" state; sep joins the bits
-     since    the notice in that state, with the snapshot's generatedAt ("checkedAt" layout)
-     checked  the foot's "checked … UTC" line
+     since    the notice in that state, with the snapshot's generatedAt (a checkedAt <time>)
+     asOf     the foot's "as of" line, with the same <time>; the script rewrites only the <time>
+     checkedAt   that time's layout
      rollup   a project's word when K of its N services are down or degraded
      lastKnown, missed, missedAt   a stale service's marks: "last known" by its word, and its
               sub-row's "orpheus did not probe · last known <time>"
@@ -28,9 +32,9 @@
 {{- return dict
   "state" (dict "ok" "all systems operational" "down" "partial outage" "degraded" "degraded performance" "unknown" "status unknown")
   "tally" (dict "down" "%d down" "degraded" "%d degraded" "up" "all up" "noisy" "%d noisy" "failing" "%d %s failing" "build" "build" "builds" "builds" "known" "last known" "sep" " · ")
-  "since" "orpheus has not reported since %s UTC · everything below is the last known state"
-  "checked" "checked %s UTC"
-  "checkedAt" "2006-01-02 15:04"
+  "since" "orpheus has not reported since %s · everything below is the last known state"
+  "asOf" "as of %s"
+  "checkedAt" "2006-01-02 15:04 UTC"
   "rollup" "%d of %d %s"
   "lastKnown" "last known"
   "missed" "orpheus did not probe"

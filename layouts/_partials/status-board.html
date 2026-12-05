@@ -5,7 +5,7 @@
 
      The headline follows services only. A failing build is counted beside it, never as
      "degraded", and so is a noisy service, which stays operational. The board's usual
-     probe rate and slot length are said once, in the foot.
+     probe rate and slot length are said once, in the foot: a card on "powered by orpheus".
 
      "Everything unknown" is decided once, in status-state.html, for the board and the files for
      AI agents alike, and has three ways in: no service has a status; the snapshot's generatedAt
@@ -21,7 +21,9 @@
 {{- $d := $data.d -}}
 {{- $ps := $d.projects -}}
 {{- $rate := $st.rate -}}{{- $slot := $st.slot -}}
-{{- $checked := $st.checked -}}{{- $sample := $st.sample -}}{{- $unknown := $st.unknown -}}
+{{- $sample := $st.sample -}}{{- $unknown := $st.unknown -}}
+{{- /* generatedAt, in UTC; the browser script prints it again in the visitor's zone */ -}}
+{{- $when := printf `<time datetime="%s" data-layout="checkedAt">%s</time>` $st.datetime $st.checked -}}
 {{- $nSvc := 0 -}}{{- $nDown := 0 -}}{{- $nDeg := 0 -}}{{- $nFail := 0 -}}{{- $nNoisy := 0 -}}
 {{- range $ps -}}
   {{- range .services -}}
@@ -71,7 +73,7 @@
 {{ if not $ps -}}
 <p class="board-note">orpheus reports no projects</p>
 {{ else if $unknown -}}
-<p class="board-note">{{ if $sample }}no report from orpheus · showing sample data{{ else }}{{ printf $w.since $checked }}{{ end }}</p>
+<p class="board-note">{{ if $sample }}no report from orpheus · showing sample data{{ else }}{{ printf $w.since $when | safeHTML }}{{ end }}</p>
 {{ end -}}
 {{ if $ps -}}
 <ul class="rows">
@@ -79,10 +81,18 @@
 {{ end -}}
 </ul>
 {{ end -}}
-<div class="board-foot">
+{{- /* the foot mirrors the header: "as of …" on the left; "powered by orpheus" and "project
+     details →" on the right. The board's usual cadence is a card (a tooltip) on the orpheus
+     mark, which names it with aria-describedby; an empty board has no cadence and no card. */ -}}
 {{- $every := printf "%d min" (div $rate 60) -}}{{- if eq (mod $rate 3600) 0 }}{{ $every = printf "%d h" (div $rate 3600) }}{{ end -}}
-<span class="foot-when"><span>{{ printf $w.checked $checked }}</span>{{ if $ps }}<span class="cadence">probed every {{ $every }} · one mark per {{ div $slot 3600 }} h · 7 days</span>{{ end }}</span>
-{{ with site.GetPage "/projects/orpheus" }}<a class="orpheus" href="{{ .RelPermalink }}">powered by <b>orpheus</b></a>{{ else }}<span class="orpheus">powered by <b>orpheus</b></span>{{ end }}
-<a href="{{ "projects/" | relURL }}">project details →</a>
+{{- $cadence := "" -}}{{- if $ps }}{{ $cadence = printf "probed every %s · one mark per %d h · 7 days" $every (div $slot 3600) }}{{ end -}}
+<div class="board-foot">
+<span class="foot-when">{{ printf $w.asOf $when | safeHTML }}</span>
+<span class="foot-links"><span class="by">
+  {{- with site.GetPage "/projects/orpheus" }}<a class="orpheus" href="{{ .RelPermalink }}"{{ if $cadence }} aria-describedby="orpheus-tip"{{ end }}>powered by <b>orpheus</b></a>
+  {{- else }}<span class="orpheus"{{ if $cadence }} aria-describedby="orpheus-tip"{{ end }}>powered by <b>orpheus</b></span>{{ end -}}
+  {{- with $cadence }}<span class="pop tip" id="orpheus-tip" role="tooltip">{{ . }}</span>{{ end -}}
+</span>
+<a href="{{ "projects/" | relURL }}">project details →</a></span>
 </div>
 </section>
