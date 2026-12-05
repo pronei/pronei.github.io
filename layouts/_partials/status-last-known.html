@@ -10,16 +10,19 @@
      itself (textContent) sees the joiners. Measured on macOS in Chromium 159, Firefox 157 and
      WebKit 27.2 (Playwright), five looks at 1280 and 375 px: the date never splits (without
      the joiners, Chromium and WebKit split it at a hyphen), and the joiners add no width.
-     Called with the RFC 3339 time; returns "" when the time is absent or does not parse (the
-     caller then leaves the time out). */ -}}
+     The time is a <time> whose datetime is the instant (RFC 3339 in UTC, to the second) and whose
+     data-layout names the layout, so the browser script can print it in the visitor's zone.
+     Called with the RFC 3339 time; returns that element as HTML, or "" when the time is absent or
+     does not parse (the caller then leaves the time out). */ -}}
 {{- $w := partialCached "status-words.html" "words" -}}
 {{- $out := "" -}}
 {{- with . -}}
   {{- with try (time .) -}}
     {{- if not .Err -}}
       {{- $t := .Value.UTC -}}
-      {{- $out = $t.Format (cond (gt (now.Sub $t).Seconds 86400.0) $w.lkDate $w.lkTime) -}}
+      {{- $k := cond (gt (now.Sub $t).Seconds 86400.0) "lkDate" "lkTime" -}}
+      {{- $out = printf `<time datetime="%s" data-layout="%s">%s</time>` ($t.Format "2006-01-02T15:04:05Z07:00") $k ($t.Format (index $w $k)) -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
-{{- return $out -}}
+{{- return ($out | safeHTML) -}}

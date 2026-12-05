@@ -20,15 +20,30 @@
 #
 # Gotcha this file is built around: GitHub silently DISABLES schedule triggers after 60 days
 # without a commit to this repo (that froze the board in Aug 2026). So the "keepalive" step
-# drops an empty commit if nothing has landed in 45 days, and the job keeps contents: write
-# for that push. Bot pushes with GITHUB_TOKEN never retrigger this workflow, so there is no
-# loop.
+# drops an empty commit if nothing has landed in 45 days, and the build job keeps
+# contents: write for that push. Bot pushes with GITHUB_TOKEN never retrigger this workflow,
+# so there is no loop.
+#
+# Permissions: the token reads by default (contents: read at the top), and each job asks for
+# what its own steps use. build pushes the keepalive commit (contents: write) and reads the
+# Pages site's address through configure-pages (pages: read). deploy creates the Pages
+# deployment (pages: write) with an OIDC token that says where it comes from (id-token: write).
+# lighthouse only checks out (contents: read). Uploading an artifact uses the runner's own
+# token, not GITHUB_TOKEN, so it needs none of these.
 #
 # Gates (a failure here stops the deploy): TypeScript type-check (Hugo's esbuild strips types
-# without checking them), worker syntax, and a --panicOnWarning build — which is what turns
-# the "background has no palette entry" warning into a hard failure.
+# without checking them), worker syntax, a scan of the templates for `with partial` (a form
+# Hugo 0.154 and later fail on in the guest fragment's partials, but only when a guest document
+# reaches them; AGENTS.md), and a --panicOnWarning build — which is what turns the "background
+# has no palette entry" warning into a hard failure.
+# A pull request to main runs the same gates without deploying (.github/workflows/check.yml).
+# Its Hugo and TypeScript versions and its checkout pin equal this file's; change both together.
 # The lighthouse job is a separate, NON-gating budget check on pushes (lab perf is noisy on
 # shared runners; a red X is the signal, the site still ships). Reports: workflow artifact.
+#
+# Actions are pinned to the commit of a release, with the version as a trailing comment.
+# Dependabot (.github/dependabot.yml) proposes newer versions once a week, all actions in one
+# pull request, and moves the commit and the comment together.
 name: deploy
 
 on:
@@ -41,9 +56,7 @@ on:
     - cron: "17 */6 * * *"  # every 6h, offset from the :00 stampede
 
 permissions:
-  contents: write   # the keepalive step pushes an empty commit
-  pages: write
-  id-token: write
+  contents: read    # each job below sets its own
 
 concurrency:
   group: pages
@@ -58,22 +71,28 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # the keepalive step pushes an empty commit
+      pages: read       # configure-pages reads the site's address from the Pages API
     steps:
       - name: install hugo (extended)
         run: |
           wget -qO /tmp/hugo.deb \
             "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb"
           sudo dpkg -i /tmp/hugo.deb
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: true   # needed for the keepalive step's push
       - id: pages
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: type-check (tsc)
         run: npx -y -p typescript@${TYPESCRIPT_VERSION} tsc -p .
       - name: worker syntax
         run: node --check workers/oracle/src/index.js
+      - name: template scan (no `with partial`)
+        run: node tests/status-live/scan-templates.cjs
 
       - name: keepalive (cron auto-disables after 60 idle days)
         run: |
@@ -92,7 +111,7 @@ jobs:
 
       - name: build (strict — any Hugo warning fails)
         run: hugo --minify --panicOnWarning --baseURL "${{ steps.pages.outputs.base_url }}/"
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ./public
 
@@ -101,14 +120,19 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # above deploy-pages' own 10-minute timeout, so its message shows
     needs: build
+    permissions:
+      pages: write      # deploy-pages creates the Pages deployment
+      id-token: write   # and sends an OIDC token with it
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   lighthouse:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -117,12 +141,12 @@ jobs:
           wget -qO /tmp/hugo.deb \
             "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb"
           sudo dpkg -i /tmp/hugo.deb
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: build for a local static server
         run: hugo --minify --baseURL "http://localhost/"
       - name: lighthouse budgets (mobile, median of 3) — see lighthouserc.json
         run: npx -y @lhci/cli@${LHCI_VERSION} autorun
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: lighthouse-reports

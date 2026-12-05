@@ -209,6 +209,9 @@
   :root.skin-belladonna .board summary.row:hover .chev { border-color: var(--ink); }
   :root.skin-belladonna .board .chip.build { font-size: 9px; letter-spacing: 0.08em; }
   :root.skin-belladonna .board-foot { font-family: var(--bd-mono); font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase; }
+  /* the cadence card in the card notes' 9px: this mono is wide, and at 10.5px its one line runs
+     past the card's 320px */
+  :root.skin-belladonna .board-foot .pop.tip { font-size: 9px; }
 
   /* ── round 2: the fifth mark, the card, the percentiles ──
      noisy is entered in the ledger's gold, as everything noisy is, but drawn, not filled: the

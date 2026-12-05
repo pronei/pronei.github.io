@@ -27,7 +27,7 @@
 {{- $data := partialCached "status-data.html" . -}}
 {{- $st := partialCached "status-state.html" $data -}}
 {{- $ps := $data.d.projects -}}
-{{- $head := printf "Orpheus's status snapshot, generated %s UTC" $st.checked -}}
+{{- $head := printf "Orpheus's status snapshot, generated %s" $st.checked -}}
 {{- if $st.sample }}{{ $head = "no report from Orpheus at build time" }}{{ end -}}
 {{- $lines := slice -}}
 {{- if not $ps -}}
@@ -35,7 +35,7 @@
 {{- else if $st.sample -}}
   {{- $lines = $lines | append "status unknown; the lines below are sample data, not a real report:" -}}
 {{- else if $st.unknown -}}
-  {{- $lines = $lines | append (printf "status unknown since %s UTC; last known:" $st.checked) -}}
+  {{- $lines = $lines | append (printf "status unknown since %s; last known:" $st.checked) -}}
 {{- end -}}
 {{- range $p := $ps -}}
   {{- $parts := slice -}}

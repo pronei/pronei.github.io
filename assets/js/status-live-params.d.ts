@@ -5,11 +5,11 @@
 declare module "@params" {
   export type LiveGuest = { skin: string; url: string; at: string };
   // status-words.html: "%d"/"%s" are filled in order; checkedAt, lkTime and lkDate are Go time
-  // layouts (2006 01 02 15 04, UTC)
+  // layouts (2006 01 02 15 04) ending in "UTC"
   export type LiveWords = {
     state: { ok: string; down: string; degraded: string; unknown: string };
     tally: { down: string; degraded: string; up: string; noisy: string; failing: string; build: string; builds: string; known: string; sep: string };
-    since: string; checked: string; checkedAt: string; rollup: string;
+    since: string; asOf: string; checkedAt: string; rollup: string;
     lastKnown: string; missed: string; missedAt: string; lkTime: string; lkDate: string; errors: string;
     lat: { unit: string; dash: string; none: string };
     strip: { label: string; sep: string; ok: string; slow: string; down: string; none: string; yet: string };

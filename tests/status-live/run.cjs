@@ -2,20 +2,22 @@
 // The checks of the status board's refresh in the browser (assets/js/status-live.ts).
 // How to run them: README.md. Each build is Hugo's, at a fixed clock (--clock), against a fake
 // Orpheus; each page is served from its own origin and driven by Playwright with the page's
-// clock set to the same time. Exit status 1 when a check fails.
+// clock set to the same time, in UTC and en-US unless a check says otherwise. Exit status 1 when
+// a check fails.
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const L = require("./lib.cjs");
+const { scan } = require("./scan-templates.cjs");
 const pw = require("playwright-core");
 
 // ── options ──
-const opt = { browser: "chromium", checks: [1, 2, 3, 4, 5] };
+const opt = { browser: "chromium", checks: [1, 2, 3, 4, 5, 6, 7] };
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (a === "--browser") opt.browser = process.argv[++i];
   else if (a === "--checks") opt.checks = process.argv[++i].split(",").map(Number);
-  else throw new Error(`unknown argument ${a} (use --browser chromium|firefox|webkit, --checks 1,2,3,4,5)`);
+  else throw new Error(`unknown argument ${a} (use --browser chromium|firefox|webkit, --checks 1,2,3,4,5,6,7)`);
 }
 
 // ── times: the samples are all generated at T0; Hugo and the page both run at clock C ──
@@ -59,6 +61,16 @@ function guestDown(at) {
   return d;
 }
 
+// the guest sample (one service, "site") with its project and service changed by `change`
+function guestWith(change) {
+  const d = F("belladonna");
+  change(d.project, d.project.services[0]);
+  return d;
+}
+
+// a guest document whose service is stale, last probed at 11:40 UTC (3 h 5 min before C)
+const guestStale = () => guestWith((p, s) => Object.assign(s, { stale: true, checkedAt: "2026-12-02T11:40:00Z" }));
+
 // ── report ──
 let failures = 0;
 function report(name, problem) {
@@ -71,9 +83,24 @@ function report(name, problem) {
 // ── the page: an init script that keeps count of the script's attempts and lets the check
 // hide and show the tab. noTimeout: a browser without AbortSignal.timeout (Safari before 16).
 // throwOnce: the first main document the script reads throws when it asks for its generatedAt,
-// so that the script throws after its answer, before it changes anything ──
-function pageHook({ skin, noTimeout, throwOnce }) {
+// so that the script throws after its answer, before it changes anything. intl: "throws", every
+// new Intl.DateTimeFormat throws; "nameless", its parts have no zone name. Either keeps the
+// native prototype, which Playwright's clock wraps ──
+function pageHook({ skin, noTimeout, throwOnce, intl }) {
   if (skin) sessionStorage.setItem("chaos3", JSON.stringify({ skin }));
+  if (intl) {
+    const Native = Intl.DateTimeFormat;
+    const Planted = function (...args) {
+      if (intl === "throws") throw new Error("planted: no Intl.DateTimeFormat");
+      const f = new Native(...args);
+      const parts = f.formatToParts.bind(f);
+      f.formatToParts = (d) => parts(d).filter((p) => p.type !== "timeZoneName");
+      return f;
+    };
+    Planted.prototype = Native.prototype;
+    Planted.supportedLocalesOf = Native.supportedLocalesOf;
+    Intl.DateTimeFormat = Planted;
+  }
   window.__before = null;
   document.addEventListener("DOMContentLoaded", () => {
     const b = document.querySelector(".board");
@@ -148,13 +175,22 @@ function pageHook({ skin, noTimeout, throwOnce }) {
     return builds.get(key);
   }
 
-  async function open(dir, { clock = C, script = true, skin = null, js = true, still = false, noTimeout = false, throwOnce = false, cookie = false } = {}) {
+  // rewrite(path, html): a change to the page's HTML, or to a guest fragment's, before the browser
+  // reads it
+  async function open(dir, { clock = C, script = true, skin = null, js = true, still = false, noTimeout = false, throwOnce = false, cookie = false, zone = "UTC", locale = "en-US", intl = null, rewrite = null } = {}) {
     const srv = await L.serveDir(dir);
-    const ctx = await browser.newContext({ javaScriptEnabled: js, viewport: { width: 1280, height: 900 }, reducedMotion: still ? "reduce" : "no-preference" });
+    const ctx = await browser.newContext({ javaScriptEnabled: js, viewport: { width: 1280, height: 900 }, reducedMotion: still ? "reduce" : "no-preference",
+      timezoneId: zone, locale });
     if (!script) await ctx.route(/\/js\/status-live\.[0-9a-f]+\.js$/, (r) => r.abort());
+    if (rewrite) {
+      await ctx.route((u) => u.pathname === "/" || u.pathname.startsWith("/status/"), async (r) => {
+        const res = await r.fetch();
+        await r.fulfill({ response: res, body: rewrite(new URL(r.request().url()).pathname, await res.text()) });
+      });
+    }
     // a cookie for Orpheus's host, which a request with credentials would carry
     if (cookie) await ctx.addCookies([{ name: "visitor", value: "1", url: orf.base }]);
-    if (js) await ctx.addInitScript(pageHook, { skin, noTimeout, throwOnce });
+    if (js) await ctx.addInitScript(pageHook, { skin, noTimeout, throwOnce, intl });
     const page = await ctx.newPage();
     const requests = [];
     page.on("request", (r) => requests.push(r.url()));
@@ -288,13 +324,13 @@ function pageHook({ skin, noTimeout, throwOnce }) {
         report("no AbortSignal.timeout (Safari before 16): a newer document applies", gone ? L.difference(want, got) : "  AbortSignal.timeout was still there");
       }
       // an empty board: a document with projects is left for the next build; an empty newer one
-      // moves its "checked" line only, as Hugo would draw it
+      // moves its "as of" line only, as Hugo would draw it
       {
         const emptyDir = await site("page:empty", { ...F("all-up", T0), projects: [] });
         report("empty board, a document with projects", await byteForByte(emptyDir, { body: one }));
         const want = await hugoBoard(await site("hugo:empty", { ...F("all-up", T1), projects: [] }));
         const got = await afterFirst(emptyDir, { body: { ...one, projects: [] } });
-        report("empty board, a newer empty document: its \"checked\" line moves (= Hugo's build)", got.changed ? L.difference(want, got.whole) : "  the board is as built");
+        report("empty board, a newer empty document: its \"as of\" line moves (= Hugo's build)", got.changed ? L.difference(want, got.whole) : "  the board is as built");
       }
     }
 
@@ -385,13 +421,13 @@ function pageHook({ skin, noTimeout, throwOnce }) {
             rows: b.querySelectorAll(".rows > .proj").length,
             services: b.querySelectorAll(".svc:not(.repo)").length,
             marks: [...b.querySelectorAll(".svc .trace .strip")].map((s) => s.children.length).join(","),
-            checked: b.querySelector(".foot-when > span")?.textContent,
+            asOf: b.querySelector(".foot-when")?.textContent,
           };
         });
         await off.close();
         const want = await hugoBoard(pageDir);
         const complete = parts.headline === "all systems operational" && parts.rows === 7 && parts.services === 5
-          && parts.marks === "28,28,28,28,28" && parts.checked === "checked 2026-12-02 14:15 UTC" && /all up/.test(parts.tally);
+          && parts.marks === "28,28,28,28,28" && parts.asOf === "as of 2026-12-02 14:15 UTC" && /all up/.test(parts.tally);
         report(`JavaScript off: the board is complete (${JSON.stringify(parts)})`, complete ? L.difference(want, noScript) : "  something is missing");
       }
       {
@@ -540,6 +576,266 @@ function pageHook({ skin, noTimeout, throwOnce }) {
       const added = withScript.map((u) => u.replace(/^http:\/\/127\.0\.0\.1:\d+/, "")).filter((u) => !without.has(u));
       const unexpected = added.filter((u) => !/^\/js\/status-live\.[0-9a-f]+\.js$/.test(u) && !/^\/v1\/public\/status$/.test(u));
       report(`requests the script adds: ${[...new Set(added)].join(", ")}`, unexpected.length ? `  unexpected: ${unexpected.join(", ")}` : "");
+    }
+
+    // ── 6. the visitor's zone: Hugo prints every time in UTC; the script prints each in the
+    // visitor's zone, named, and each <time> keeps the datetime Hugo gave it ──
+    if (opt.checks.includes(6)) {
+      console.log("\n6. the visitor's zone: the board's times in the visitor's zone, named as the foot names it");
+      // the foot's line, its time, the notice's time, and every <time>'s datetime and text
+      const stamps = (p) => p.page.evaluate(() => {
+        const b = document.querySelector(".board");
+        return {
+          foot: b.querySelector(":scope > .board-foot > .foot-when")?.textContent ?? null,
+          footTime: b.querySelector(":scope > .board-foot > .foot-when > time")?.textContent ?? null,
+          note: b.querySelector(":scope > .board-note > time")?.textContent ?? null,
+          lastKnown: b.querySelectorAll(".missed > time").length,
+          times: [...b.querySelectorAll("time")].map((t) => ({ at: t.getAttribute("datetime"), layout: t.dataset.layout, text: t.textContent })),
+        };
+      });
+      const hugoStamps = async (dir, clock = C) => {
+        const p = await open(dir, { clock, script: false });
+        const s = await stamps(p);
+        await p.close();
+        return s;
+      };
+      // every <time> keeps the datetime Hugo built it with, in order
+      const kept = (want, got) => {
+        const a = want.times.map((t) => t.at).join(" "), b = got.times.map((t) => t.at).join(" ");
+        return a === b ? "" : `  datetimes: ${b || "none"}\n  want       ${a || "none"}`;
+      };
+      // the zone a time is named in: its last word (lkDate joins it with a NO-BREAK SPACE)
+      const zoneOf = (text) => text.split(/[ \u00a0]/).pop();
+      // the notice and every "last known" time name the foot's zone, and the notice's time is the foot's
+      const oneZone = (got, zone) => [
+        got.note === null ? "  no time in the notice" : got.note === got.footTime ? "" : `  the notice's time "${got.note}" is not the foot's "${got.footTime}"`,
+        got.lastKnown >= 2 ? "" : `  ${got.lastKnown} "last known" times`,
+        ...got.times.filter((t) => zoneOf(t.text) !== zone).map((t) => `  "${t.text}" (${t.at}) is not named ${zone}`),
+      ].filter(Boolean).join("\n");
+      // the times with these datetimes and layouts read exactly so
+      const exactly = (got, want) => want.map(([at, layout, text]) => {
+        const t = got.times.find((x) => x.at === at && x.layout === layout);
+        return !t ? `  no ${layout} time at ${at}` : t.text === text ? "" : `  the ${layout} time at ${at} reads ${JSON.stringify(t.text)} (want ${JSON.stringify(text)})`;
+      }).filter(Boolean).join("\n");
+      const problems = (...ps) => ps.filter(Boolean).join("\n");
+
+      const pageDir = await site("page:all-up", F("all-up", T0));
+      const newer = F("one-down", T1);
+      const hugo = await hugoStamps(pageDir);
+      const hugoNewer = await hugoStamps(await site("merged:all-up page, one-down applied", L.merged(F("all-up", T0), newer)));
+      // a board built in the unknown state: the snapshot 13 h old at build time, a stale repository
+      // and a service silent for days (a dated "last known")
+      const builtOld = await site("page:stale-days@13 h", staleDays(T0), { clock: H13 });
+      const hugoBuiltOld = await hugoStamps(builtOld, H13);
+      // a fresh board that the visitor's clock puts in the unknown state: the script draws the notice
+      // and every "last known" time (= Hugo's build at that clock, check 3)
+      const hugoAt13 = await hugoStamps(await site("hugo:all-up@13 h", F("all-up", T0), { clock: H13 }), H13);
+
+      // per zone: its name, the foot before and after the newer document, and the "last known"
+      // times of a service probed at 14:15 UTC (lkTime) and of slug-mcp's, three days before at
+      // 11:40 UTC (lkDate, its joiners and NO-BREAK SPACEs as status-words.html writes them)
+      for (const [zone, name, at, later, lkTime, lkDate] of [
+        ["America/Los_Angeles", "PST", "2026-12-02 06:15 PST", "2026-12-02 06:20 PST",
+          "06:15 PST", "2026\u2060-\u206011\u2060-\u206029\u00a003:40\u00a0PST"],
+        ["Asia/Kolkata", "GMT+5:30", "2026-12-02 19:45 GMT+5:30", "2026-12-02 19:50 GMT+5:30",
+          "19:45 GMT+5:30", "2026\u2060-\u206011\u2060-\u206029\u00a017:10\u00a0GMT+5:30"],
+      ]) {
+        orf.answers.main = { code: 503 };
+        const p = await open(pageDir, { zone });
+        await p.settled(1);
+        let got = await stamps(p);
+        report(`${zone}, every fetch failing: "${got.foot}"`, problems(got.foot === `as of ${at}` ? "" : `  want "as of ${at}"`, kept(hugo, got)));
+        orf.answers.main = { body: newer };
+        await p.page.clock.fastForward(60_000);
+        await p.settled(2);
+        got = await stamps(p);
+        report(`then a newer document: "${got.foot}"`, problems(got.foot === `as of ${later}` ? "" : `  want "as of ${later}"`, kept(hugoNewer, got)));
+        await p.close();
+
+        orf.answers.main = { code: 503 };
+        const q = await open(builtOld, { zone, clock: H13 });
+        await q.settled(1);
+        got = await stamps(q);
+        report(`built in the unknown state: the notice and ${got.lastKnown} "last known" times name ${name}; "${lkTime}" and "${lkDate}" exactly`,
+          problems(oneZone(got, name), exactly(got, [["2026-12-02T14:15:00Z", "lkTime", lkTime], ["2026-11-29T11:40:00Z", "lkDate", lkDate]]), kept(hugoBuiltOld, got)));
+        await q.close();
+
+        const r = await open(pageDir, { zone, clock: H13 });
+        await r.settled(1);
+        got = await stamps(r);
+        report(`put in the unknown state by the visitor's clock: the notice and ${got.lastKnown} "last known" times name ${name}; "${lkTime}" exactly`,
+          problems(oneZone(got, name), exactly(got, [["2026-12-02T14:15:00Z", "lkTime", lkTime]]), kept(hugoAt13, got)));
+        await r.close();
+      }
+
+      // a time is one more run of words, not a box of its own: at 375px the notice's words after its
+      // time wrap back to the left edge of the words before it, and a "last known" time follows
+      // its words on their line, or starts a line at their left edge
+      {
+        orf.answers.main = { code: 503 };
+        // still: the projects open at once; and they are opened, then measured a moment later, as
+        // WebKit lays an opened panel out after the step that opens it
+        const p = await open(builtOld, { zone: "America/Los_Angeles", clock: H13, still: true });
+        await p.settled(1);
+        await p.page.setViewportSize({ width: 375, height: 900 });
+        await p.page.evaluate(() => document.querySelectorAll(".board details").forEach((d) => { d.open = true; }));
+        await p.page.waitForTimeout(300);
+        const got = await p.page.evaluate(() => {
+          const rects = (node) => { const r = document.createRange(); r.selectNodeContents(node); return [...r.getClientRects()]; };
+          const note = document.querySelector(".board > .board-note > time");
+          const missed = document.querySelector(".board .svc .missed > time");
+          const words = rects(missed.previousSibling), at = rects(missed.firstChild)[0], last = words[words.length - 1];
+          return {
+            before: Math.min(...rects(note.previousSibling).map((x) => x.left)),
+            after: Math.min(...rects(note.nextSibling).map((x) => x.left)),
+            follows: Math.abs(at.top - last.top) <= 1 && Math.abs(at.left - last.right) <= 1,
+            starts: at.top >= last.bottom - 1 && Math.abs(at.left - Math.min(...words.map((x) => x.left))) <= 0.5,
+          };
+        });
+        await p.close();
+        report(`at 375px the notice's words share a left edge either side of its time (${got.before.toFixed(1)}, ${got.after.toFixed(1)}), and a "last known" time ${got.follows ? "follows its words" : got.starts ? "starts a line at their edge" : "stands apart"}`,
+          problems(Math.abs(got.before - got.after) <= 0.5 ? "" : "  the notice's words after the time stand in a column of their own",
+            got.follows || got.starts ? "" : '  the "last known" time stands in a column of its own'));
+      }
+
+      // the zone's name is in English whatever the visitor's language: the board's words are English
+      for (const [locale, zone, want] of [["ar-EG", "Asia/Kolkata", "as of 2026-12-02 19:45 GMT+5:30"], ["de-DE", "Europe/Berlin", "as of 2026-12-02 15:15 GMT+1"]]) {
+        orf.answers.main = { code: 503 };
+        const p = await open(pageDir, { zone, locale });
+        await p.settled(1);
+        const got = await stamps(p);
+        report(`${zone} in ${locale}: "${got.foot}"`, problems(got.foot === want ? "" : `  want "${want}"`, kept(hugo, got)));
+        await p.close();
+      }
+
+      // a <time> the script cannot read (a layout it does not know, a datetime that is not a time)
+      // keeps Hugo's words; the times after it are still the visitor's, and the refresh still runs
+      {
+        const unreadable = (path, html) => html
+          .replace(/(class=board-note>[^<]*<time datetime=)[^ >]+/, "$1not-a-time")
+          .replace(/(class=missed>[^<]*<time datetime=[^ >]+ data-layout=)lkTime/, "$1lkSoon");
+        orf.answers.main = { code: 503 };
+        const p = await open(builtOld, { zone: "Asia/Kolkata", clock: H13, rewrite: unreadable });
+        const started = await p.settled(1).then(() => true, () => false);
+        const got = await stamps(p);
+        await p.close();
+        const bad = got.times.map((t, i) => [t, hugoBuiltOld.times[i]]).filter(([t]) => t.at === "not-a-time" || t.layout === "lkSoon");
+        report(`unreadable times keep Hugo's words (${bad.map(([t]) => `"${t.text}"`).join(", ")}); the foot reads "${got.foot}"`, problems(
+          bad.length === 2 ? "" : `  ${bad.length} unreadable times in the page (the rewrite did not take)`,
+          ...bad.map(([t, h]) => (t.text === h.text ? "" : `  "${t.text}" (want Hugo's "${h.text}")`)),
+          got.foot === "as of 2026-12-02 19:45 GMT+5:30" ? "" : "  want the foot in the visitor's zone",
+          started ? "" : "  the refresh never started"));
+      }
+
+      // the guest row chaos.ts adds: its times are the visitor's as soon as it is in the page, not
+      // at the next attempt. Its document's service is stale, last probed at 11:40 UTC, so the
+      // fragment Hugo built has a "last known" time
+      {
+        const guestDir = await site("page:all-up, guest stale", F("all-up", T0), { guest: guestStale() });
+        orf.answers.main = { code: 503 };
+        orf.answers.guest = { body: guestStale() };
+        const p = await open(guestDir, { zone: "Asia/Kolkata", skin: "belladonna" });
+        const sel = ".board .rows > .guest .missed > time";
+        await p.page.waitForSelector(sel, { state: "attached", timeout: 10_000 });
+        const text = await p.page.evaluate((s) => document.querySelector(s).textContent, sel);
+        await p.close();
+        report(`the guest row, as soon as chaos.ts adds it: "last known ${text}"`, text === "17:10 GMT+5:30" ? "" : '  want "17:10 GMT+5:30"');
+      }
+
+      // a browser that cannot name the zone: Hugo's UTC words, before and after a newer document
+      for (const intl of ["throws", "nameless"]) {
+        orf.answers.main = { code: 503 };
+        const p = await open(pageDir, { zone: "Asia/Kolkata", intl });
+        await p.settled(1);
+        let got = await stamps(p);
+        const before = got.foot;
+        orf.answers.main = { body: newer };
+        await p.page.clock.fastForward(60_000);
+        await p.settled(2);
+        got = await stamps(p);
+        report(`Asia/Kolkata, Intl.DateTimeFormat ${intl === "throws" ? "throws" : "gives no zone name"}: "${before}", then "${got.foot}" (= Hugo's)`,
+          problems(before === hugo.foot ? "" : `  want "${hugo.foot}"`, got.foot === hugoNewer.foot ? "" : `  then want "${hugoNewer.foot}"`, kept(hugoNewer, got)));
+        await p.close();
+      }
+    }
+
+    // ── 7. builds: a guest document in every state builds. The guest fragment is built through
+    // resources.ExecuteAsTemplate (chaos-params.html), and each document below takes a branch of
+    // the templates it reaches (assets/status/guest.html) that the guest sample does not; the
+    // fragment must say so in Hugo's own words ──
+    if (opt.checks.includes(7)) {
+      console.log("\n7. builds: a guest document in every state builds, and its row says so");
+      // the form that failed: no template puts a partial's result straight into a `with`, in any
+      // of the ways Hugo reads as a partial decorator. The scan is scan-templates.cjs's, which CI
+      // also runs on its own, without a browser
+      report("no template writes {{ with partial … }}", scan().map((f) => `  ${f}`).join("\n"));
+      const staleRepo = { checkedAt: "2026-12-02T06:00:00Z", stale: true, ci: "success", pushedAt: "2026-11-19T21:58:12Z",
+        issues: 6, prs: 1, release: { tag: "v1.2.0", at: "2026-11-19T18:28:37Z" } };
+      const ok = (n) => Array(n).fill("ok");
+      // name, document, and what its row says: the row's and each service's status, each "last
+      // known" line (where it is, its words, its <time>'s datetime and layout), each strip's
+      // summary and label, each errors value, the endpoint cards and the drift buttons
+      const shapes = [
+        ["a stale service", guestStale(), {
+          missed: ["service: orpheus did not probe · last known 11:40 UTC [2026-12-02T11:40:00Z lkTime]"] }],
+        ["slow and down marks with a slowMs", guestWith((p, s) => Object.assign(s, { slowMs: 3000, history: [...ok(24), "slow", "down", "slow", "ok"] })), {
+          sums: ["28 slots · 25 ok · 2 slow (p95 over 3\u00a0s) · 1 down"],
+          labels: ["28 six-hour slots over the last 7 days: 25 ok, 2 slow (p95 over 3\u00a0s), 1 down. Latest slot, still filling: ok."] }],
+        ["a noisy service", guestWith((p, s) => Object.assign(s, { errors: "noisy" })), { services: ["noisy"], errors: ["noisy"] }],
+        ["a stale repository", guestWith((p) => Object.assign(p, { repo: staleRepo })), {
+          missed: ["repository: facts last known 06:00 UTC [2026-12-02T06:00:00Z lkTime]"] }],
+        ["no services, a stale repository", guestWith((p) => { delete p.services; Object.assign(p, { kind: "library", repo: staleRepo }); }), {
+          row: "passing", services: [], missed: ["row: facts last known 06:00 UTC [2026-12-02T06:00:00Z lkTime]"] }],
+        ["no services and no repository", guestWith((p) => { delete p.services; }), { row: "unknown", services: [], missed: [] }],
+        ["everything unknown, the service silent for days", guestWith((p, s) => {
+          p.status = "unknown";
+          Object.assign(s, { status: "unknown", stale: true, latencyMs: null, history: [], checkedAt: "2026-11-29T11:40:00Z" });
+        }), {
+          row: "unknown", services: ["unknown"], sums: ["28 slots · 28 no probe"],
+          missed: ["service: orpheus did not probe · last known 2026\u2060-\u206011\u2060-\u206029\u00a011:40\u00a0UTC [2026-11-29T11:40:00Z lkDate]"] }],
+        ["endpoints, a repository, drift", { ...F("belladonna"), project: F("degraded").projects.find((p) => p.name === "grepthink2") }, {
+          services: ["operational", "degraded"], cards: ["ep-grepthink2-frontend", "ep-grepthink2-backend"], drift: ["behind"], missed: [] }],
+      ];
+      // Runs in the page: what a guest fragment's row says, parsed as chaos.ts parses it
+      const says = (html) => {
+        const tpl = document.createElement("template");
+        tpl.innerHTML = html.trim();
+        const row = tpl.content.firstElementChild;
+        const all = (sel, f) => [...row.querySelectorAll(sel)].map(f);
+        const where = (el) => (el.closest(".svc.repo") ? "repository" : el.closest(".svc") ? "service" : "row");
+        return {
+          row: row.dataset.status,
+          services: all(".svc:not(.repo)", (el) => el.dataset.status),
+          missed: all(".missed", (el) => `${where(el)}: ${el.textContent} ${[...el.querySelectorAll("time")].map((t) => `[${t.getAttribute("datetime")} ${t.dataset.layout}]`).join(" ")}`),
+          sums: all(".svc .sum", (el) => el.firstChild.textContent),
+          labels: all(".svc .strip[role=img]", (el) => el.getAttribute("aria-label")),
+          errors: all(".svc .err", (el) => el.dataset.errors),
+          cards: all(".eps-card", (el) => el.id),
+          drift: all(".svc.repo button.drift", (el) => el.dataset.drift),
+        };
+      };
+      const page = await browser.newPage();
+      for (const [name, doc, want] of shapes) {
+        let dir;
+        try {
+          dir = await site(`guest:${name}`, F("all-up", T0), { guest: doc });
+        } catch (e) {
+          // Hugo's error is one long line: its start and its end name the page and the template
+          const line = (e.message.match(/^ERROR .*$/m) || [e.message])[0];
+          report(`${name}: the build fails`, `  ${line.length > 640 ? `${line.slice(0, 240)} … ${line.slice(-400)}` : line}`);
+          continue;
+        }
+        const frag = fs.existsSync(path.join(dir, "status")) && fs.readdirSync(path.join(dir, "status")).find((f) => f.endsWith(".html"));
+        if (!frag) {
+          report(`${name}: builds, with a guest fragment`, "  no guest fragment was built");
+          continue;
+        }
+        const got = await page.evaluate(says, fs.readFileSync(path.join(dir, "status", frag), "utf8"));
+        const shown = Object.keys(want).map((k) => `${k} ${JSON.stringify(got[k])}`).join("; ");
+        report(`${name}: builds; ${shown}`, Object.entries(want).filter(([k, v]) => JSON.stringify(got[k]) !== JSON.stringify(v))
+          .map(([k, v]) => `  ${k}: ${JSON.stringify(got[k])}\n  want${" ".repeat(k.length - 2)}${JSON.stringify(v)}`).join("\n"));
+      }
+      await page.close();
     }
   } finally {
     await browser.close();

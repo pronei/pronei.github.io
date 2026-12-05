@@ -9,7 +9,8 @@
                  mark per 6 h) rather than stop the build.
        "defaults" those two defaults, (dict "rate" 300 "slot" 21600), for the browser script,
                  which judges a fetched snapshot's slotSeconds the same way
-       "checked" generatedAt as "2006-01-02 15:04", UTC (status-words.html's checkedAt)
+       "checked" generatedAt as "2006-01-02 15:04 UTC" (status-words.html's checkedAt), and
+       "datetime" as RFC 3339 in UTC, to the second, for its <time>'s datetime
        "sample"  the build fell back to the repository's sample
        "unknown" "everything unknown", which has three ways in: no service has a status; the
                  snapshot's generatedAt is older than two slots (2 × slotSeconds) at build time,
@@ -27,4 +28,4 @@
 {{- $sample := eq .source "sample" -}}
 {{- $old := gt (now.Sub $at).Seconds (float (mul 2 $slot)) -}}
 {{- $unknown := and (gt (len $ps) 0) (or (and (gt $nSvc 0) (eq $nUnk $nSvc)) $old $sample) -}}
-{{- return dict "rate" $rate "slot" $slot "defaults" $defaults "checked" ($at.UTC.Format (partialCached "status-words.html" "words").checkedAt) "sample" $sample "unknown" $unknown -}}
+{{- return dict "rate" $rate "slot" $slot "defaults" $defaults "checked" ($at.UTC.Format (partialCached "status-words.html" "words").checkedAt) "datetime" ($at.UTC.Format "2006-01-02T15:04:05Z07:00") "sample" $sample "unknown" $unknown -}}

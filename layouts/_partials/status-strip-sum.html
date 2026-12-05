@@ -13,7 +13,7 @@
 {{- else -}}
 {{- $parts := slice (printf $w.slots (len $h)) -}}
 {{- if $ok }}{{ $parts = $parts | append (printf $w.ok $ok) }}{{ end -}}
-{{- if $slow }}{{ $sl := printf $w.slow $slow }}{{ with partial "status-slow.html" .slowMs }}{{ $sl = printf "%s %s" $sl . }}{{ end }}{{ $parts = $parts | append $sl }}{{ end -}}
+{{- if $slow }}{{ $sl := printf $w.slow $slow }}{{ $p95 := partial "status-slow.html" .slowMs }}{{ with $p95 }}{{ $sl = printf "%s %s" $sl . }}{{ end }}{{ $parts = $parts | append $sl }}{{ end -}}
 {{- if $down }}{{ $parts = $parts | append (printf $w.down $down) }}{{ end -}}
 {{- if $none }}{{ $parts = $parts | append (printf $w.none $none) }}{{ end -}}
 {{ delimit $parts $w.sep }}

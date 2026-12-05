@@ -29,8 +29,10 @@ failures, scroll-jacking, and broken links.
 - **Type**: Departure Mono (22KB woff2, OFL) for display/labels — the terminal-native
   voice; system sans for body; `ui-monospace` inline. No other downloads.
 - **JS policy**: nothing loads until interaction, with one exception: the front page's
-  status board refresh (`status-live.ts`, ~10KB, 4KB gzipped), a module that starts at
-  idle. The theme button's switcher (`chaos.ts`, ~6.5KB, about half of it the skin list)
+  status board script (`status-live.ts`, which imports `board-fold.ts`; ~12KB, 5KB gzipped),
+  a module. As soon as the page is parsed it prints the board's times in the visitor's zone
+  and listens for a project's fold; its refresh starts at idle. The board is whole without
+  it. The theme button's switcher (`chaos.ts`, ~6.5KB, about half of it the skin list)
   and the palette/oracle (~4KB) are esbuild-bundled TS (`js.Build`, `format: esm`) behind
   dynamic imports. The skins come from `data/chaos.yaml` via `@params` (typed in
   `assets/js/params.d.ts`), validated in `chaos-params.html`. Each skin is a whole design
@@ -58,9 +60,15 @@ failures, scroll-jacking, and broken links.
   minute while the tab is visible; it applies only a 200 that parses, with `schemaVersion`
   1 and a newer `generatedAt`, and updates only what the built board already has a place
   for (statuses, latencies, strips, roll-ups, the headline and the tally's status words,
-  the "checked" line, the unknown state by the visitor's clock). Its words come from Hugo
-  through `@params` (`status-words.html`); `tests/status-live` checks it against Hugo's own
-  builds.
+  the time on the "as of" line, the unknown state by the visitor's clock). Every absolute
+  time on the board is a `<time>` Hugo writes in UTC; the script prints each in the
+  visitor's zone, named in English, and leaves one it cannot read as built. Its words come
+  from Hugo through `@params` (`status-words.html`); `tests/status-live` checks it against
+  Hugo's own builds. `board-fold.ts` holds a project open (`data-closing`) while it folds, so
+  it folds in every engine; meanwhile `board.css` and each skin draw it as shut in everything
+  that moves (`details[open]:not([data-closing])`). The board lays itself out by its own
+  width (container queries): full width, a middle tier from 613 to 867px of content where
+  the "fresh" column gives way to the signal, and the phone layout at 612px and under.
 - **Grounding**: `/llms.txt` (index) and `/llms-full.txt` (full corpus) are Hugo output
   formats of the home page — regenerated every build from the same content the humans see.
 - **Accessibility**: reduced-motion disables all animation including the glitch;
@@ -76,6 +84,9 @@ failures, scroll-jacking, and broken links.
 - The board's rows, repository facts and drift change only when the site rebuilds (every
   6 hours, on a dispatch, or on a push); the browser refresh updates statuses and numbers
   only. With Orpheus unreachable at build time the guest row is simply absent.
+- The cadence tooltip on "powered by orpheus" answers hover and keyboard focus only; a touch
+  screen reads the cadence on the Orpheus page. Without JavaScript, WebKit shuts a project at
+  once where Chromium still folds it by CSS.
 - Palette extraction needs macOS (`sips`) — CI can't generate palettes, it can only
   refuse to build without them. Grayscale photos fall back to the default teal hue.
 - The oracle depends on one external deployable (the Cloudflare Worker); if it's down the
@@ -102,3 +113,19 @@ Theme swap: switching `background` to signal-dusk re-derived every accent to amb
 - 2026-12-04 — the board's projects unfold and fold (WebKit shuts them at once), and an open
   one no longer drops 5px. Hover cards wait 0.3s, then rise and fade in, opaque and above the
   rows under them (they were painted under those rows).
+- 2026-12-04 — a polish of the board, and of the repository around it. The foot reads "as of"
+  the snapshot's time, and every absolute time on the board is printed in the visitor's zone
+  once the script runs (UTC without it). The cadence line became a tooltip on "powered by
+  orpheus", which now links an Orpheus page (`content/projects/orpheus.md`) that states the
+  cadence in words. A project folds as it unfolds in every engine (`board-fold.ts`), its caret
+  turns over in place, and the rows rise once on load. The endpoint card is a small card on
+  the service's name. Between the phone layout and full width, where the signal used to spill
+  over the "fresh" column, a middle tier makes that column give way. Nav links no longer shake
+  under a skin. The deploy's token reads by default and each job asks for what it uses; its
+  actions are pinned to commits, Dependabot proposes updates weekly, a pull request runs the
+  gates (`.github/workflows/check.yml`), and `SECURITY.md` says where to report. `AGENTS.md`
+  is for coding agents. A guest document with a stale service, slow marks or a stale
+  repository failed the whole build with Hugo 0.170.1, and by Hugo's source with CI's 0.166.0
+  too (that version was not run), because from 0.154 Hugo makes a `with` on a partial call a
+  partial decorator, which fails in the guest fragment's partials; the templates now assign a
+  partial's result first, the rule `AGENTS.md` states and a scan in CI enforces.

@@ -32,7 +32,8 @@
   {{- with .guest -}}
     {{- with resources.Get . -}}
       {{- $tpl := . -}}
-      {{- with partialCached "status-guest-data.html" $skin.name $skin.name -}}
+      {{- $doc := partialCached "status-guest-data.html" $skin.name $skin.name -}}
+      {{- with $doc -}}
         {{- $guest = ($tpl | resources.ExecuteAsTemplate (printf "status/%s.html" $skin.name) . | fingerprint).RelPermalink -}}
       {{- end -}}
     {{- else -}}
