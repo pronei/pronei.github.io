@@ -8,7 +8,7 @@
     "tail": "wrangler tail"
   },
   "devDependencies": {
-    "wrangler": "4.140.0"
+    "wrangler": "4.171.0"
   },
   "allowScripts": {
     "esbuild": false,
