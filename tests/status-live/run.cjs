@@ -50,26 +50,15 @@ function mismatched(at, base = "all-up") {
   return d;
 }
 
-// a guest document whose one service went down, newer than the one the row was built from
-function guestDown(at) {
-  const d = F("belladonna", at);
-  const s = d.project.services[0];
-  d.project.status = "down";
-  s.status = "down";
-  s.latencyMs = null;
-  s.history = [...s.history.slice(0, -2), "down", "down"];
+// all-up with one project more: "sample", one service ("site") and no repository, changed by `change`
+function withSample(change) {
+  const d = F("all-up");
+  const s = { name: "site", host: "cloudflare pages", status: "operational", latencyMs: 269, checkedAt: T0, stale: false, history: Array(28).fill("ok") };
+  const p = { name: "sample", kind: "service", status: "operational", services: [s] };
+  change(p, s);
+  d.projects.push(p);
   return d;
 }
-
-// the guest sample (one service, "site") with its project and service changed by `change`
-function guestWith(change) {
-  const d = F("belladonna");
-  change(d.project, d.project.services[0]);
-  return d;
-}
-
-// a guest document whose service is stale, last probed at 11:40 UTC (3 h 5 min before C)
-const guestStale = () => guestWith((p, s) => Object.assign(s, { stale: true, checkedAt: "2026-12-02T11:40:00Z" }));
 
 // ── report ──
 let failures = 0;
@@ -161,12 +150,11 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
 
   // ── builds, each once ──
   const builds = new Map();
-  function site(key, main, { clock = C, guest = F("belladonna"), base = orf.base, deployed = null } = {}) {
+  function site(key, main, { clock = C, base = orf.base, deployed = null } = {}) {
     if (!builds.has(key)) {
       builds.set(key, (async () => {
         await (builds.last || Promise.resolve()).catch(() => {});
         orf.answers.main = main ? { body: main } : null;
-        orf.answers.guest = guest ? { body: guest } : null;
         orf.answers.deployed = deployed ? { body: deployed } : null;
         return L.build(tmp, { clock, base, deployed: `${orf.base}/status.json` });
       })());
@@ -175,17 +163,16 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
     return builds.get(key);
   }
 
-  // rewrite(path, html): a change to the page's HTML, or to a guest fragment's, before the browser
-  // reads it
+  // rewrite(html): a change to the page's HTML before the browser reads it
   async function open(dir, { clock = C, script = true, skin = null, js = true, still = false, noTimeout = false, throwOnce = false, cookie = false, zone = "UTC", locale = "en-US", intl = null, rewrite = null } = {}) {
     const srv = await L.serveDir(dir);
     const ctx = await browser.newContext({ javaScriptEnabled: js, viewport: { width: 1280, height: 900 }, reducedMotion: still ? "reduce" : "no-preference",
       timezoneId: zone, locale });
     if (!script) await ctx.route(/\/js\/status-live\.[0-9a-f]+\.js$/, (r) => r.abort());
     if (rewrite) {
-      await ctx.route((u) => u.pathname === "/" || u.pathname.startsWith("/status/"), async (r) => {
+      await ctx.route((u) => u.pathname === "/", async (r) => {
         const res = await r.fetch();
-        await r.fulfill({ response: res, body: rewrite(new URL(r.request().url()).pathname, await res.text()) });
+        await r.fulfill({ response: res, body: rewrite(await res.text()) });
       });
     }
     // a cookie for Orpheus's host, which a request with credentials would carry
@@ -279,7 +266,7 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
       // a dead port: the page is built from the deployed copy, with base at a port nothing serves
       {
         const dead = `http://127.0.0.1:${await L.deadPort()}`;
-        const deadDir = await site("page:dead", null, { base: dead, deployed: F("all-up", T0), guest: null });
+        const deadDir = await site("page:dead", null, { base: dead, deployed: F("all-up", T0) });
         report("a dead port", await byteForByte(deadDir, null));
       }
       // an attempt that fails other than by its answer: no answer within the script's 20 s, or a
@@ -406,9 +393,9 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
       }
     }
 
-    // ── 4. JavaScript off, cadence, guest ──
+    // ── 4. JavaScript off, cadence ──
     if (opt.checks.includes(4)) {
-      console.log("\n4. JavaScript off, cadence, guest row");
+      console.log("\n4. JavaScript off, cadence");
       const pageDir = await site("page:all-up", F("all-up", T0));
       {
         const off = await open(pageDir, { js: false });
@@ -482,55 +469,6 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
         await p.close();
         report(`cadence and request\n       ${steps.join("\n       ")}`, ok ? "" : "  see above");
       }
-      {
-        const guestBefore = () => orf.count("guest");
-        const twoTicks = async (skin) => {
-          orf.answers.main = { body: F("all-up", T0) };
-          orf.answers.guest = { body: guestDown(T1) };
-          const g0 = guestBefore();
-          const p = await open(pageDir, { skin });
-          await p.settled(1);
-          await p.page.clock.fastForward(60_000);
-          await p.settled(2);
-          await p.close();
-          return guestBefore() - g0;
-        };
-        report("no skin: no guest request over two attempts", (await twoTicks(null)) ? "  the guest document was fetched" : "");
-        report("grepthink skin: no guest request", (await twoTicks("grepthink")) ? "  the guest document was fetched" : "");
-        // Belladonna: the row chaos.ts adds is brought up to a newer guest document. First the
-        // guest route answers the document the row was built from (nothing to do), then a newer one.
-        const newer = guestDown(T1);
-        const wantDir = await site("hugo:guest-down", F("all-up", T1), { guest: newer });
-        const frag = fs.readdirSync(path.join(wantDir, "status")).find((f) => f.endsWith(".html"));
-        orf.answers.main = { body: F("all-up", T0) };
-        orf.answers.guest = { body: F("belladonna") };
-        const p = await open(pageDir, { skin: "belladonna" });
-        await p.page.waitForSelector(".board .rows > .guest", { state: "attached", timeout: 10_000 });
-        await p.settled(1);
-        const idle = async () => {
-          const n = await p.page.evaluate(() => window.__live.started);
-          await p.page.clock.fastForward(60_000);
-          await p.page.waitForFunction((k) => window.__live.started > k && window.__live.settled >= window.__live.started, n);
-          await p.page.waitForTimeout(100);
-        };
-        await idle(); // the row is in the page by now: its document is fetched, and is not newer
-        const asBuilt = await p.board("", ".board .rows > .guest");
-        const g1 = guestBefore();
-        orf.answers.guest = { body: newer };
-        await idle();
-        const got = await p.board("", ".board .rows > .guest");
-        const want = await p.page.evaluate(L.serializeInPage, { html: fs.readFileSync(path.join(wantDir, "status", frag), "utf8") });
-        report(`belladonna skin: a newer guest document updates the guest row (= Hugo's fragment for it; ${guestBefore() - g1} guest request)`,
-          asBuilt === got ? "  the row did not change" : L.difference(want, got));
-        // the skin taken off (✕): no guest request after
-        await p.page.click("#chaos-off");
-        const g0 = guestBefore();
-        await p.page.clock.fastForward(60_000);
-        await p.page.waitForTimeout(400);
-        const left = await p.page.evaluate(() => document.querySelector(".board .rows > .guest") === null);
-        report("skin off: no guest request after", guestBefore() - g0 || !left ? `  ${guestBefore() - g0} guest request(s), row gone: ${left}` : "");
-        await p.close();
-      }
     }
 
     // ── 5. skins: the same look with and without the script, and no font fetched by it ──
@@ -546,11 +484,9 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
       const hugoDir = await site("merged:all-up page, degraded applied", L.merged(F("all-up", T0), doc));
       const shot = async (dir, skin, script) => {
         orf.answers.main = { body: doc };
-        orf.answers.guest = { body: F("belladonna") };
         const p = await open(dir, { skin, script, still: true });
         if (script) await p.settled(1);
         if (skin) await p.page.waitForFunction((s) => document.documentElement.classList.contains(`skin-${s}`), skin);
-        if (skin === "belladonna") await p.page.waitForSelector(".board .rows > .guest", { state: "attached" });
         await p.page.clock.fastForward(2_000); // the skin's 1.5 s wait for its fonts
         await p.page.evaluate(async () => {
           await document.fonts.ready;
@@ -711,7 +647,7 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
       // a <time> the script cannot read (a layout it does not know, a datetime that is not a time)
       // keeps Hugo's words; the times after it are still the visitor's, and the refresh still runs
       {
-        const unreadable = (path, html) => html
+        const unreadable = (html) => html
           .replace(/(class=board-note>[^<]*<time datetime=)[^ >]+/, "$1not-a-time")
           .replace(/(class=missed>[^<]*<time datetime=[^ >]+ data-layout=)lkTime/, "$1lkSoon");
         orf.answers.main = { code: 503 };
@@ -725,21 +661,6 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
           ...bad.map(([t, h]) => (t.text === h.text ? "" : `  "${t.text}" (want Hugo's "${h.text}")`)),
           got.foot === "as of 2026-12-02 19:45 GMT+5:30" ? "" : "  want the foot in the visitor's zone",
           started ? "" : "  the refresh never started"));
-      }
-
-      // the guest row chaos.ts adds: its times are the visitor's as soon as it is in the page, not
-      // at the next attempt. Its document's service is stale, last probed at 11:40 UTC, so the
-      // fragment Hugo built has a "last known" time
-      {
-        const guestDir = await site("page:all-up, guest stale", F("all-up", T0), { guest: guestStale() });
-        orf.answers.main = { code: 503 };
-        orf.answers.guest = { body: guestStale() };
-        const p = await open(guestDir, { zone: "Asia/Kolkata", skin: "belladonna" });
-        const sel = ".board .rows > .guest .missed > time";
-        await p.page.waitForSelector(sel, { state: "attached", timeout: 10_000 });
-        const text = await p.page.evaluate((s) => document.querySelector(s).textContent, sel);
-        await p.close();
-        report(`the guest row, as soon as chaos.ts adds it: "last known ${text}"`, text === "17:10 GMT+5:30" ? "" : '  want "17:10 GMT+5:30"');
       }
 
       // a browser that cannot name the zone: Hugo's UTC words, before and after a newer document
@@ -759,12 +680,11 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
       }
     }
 
-    // ── 7. builds: a guest document in every state builds. The guest fragment is built through
-    // resources.ExecuteAsTemplate (chaos-params.html), and each document below takes a branch of
-    // the templates it reaches (assets/status/guest.html) that the guest sample does not; the
-    // fragment must say so in Hugo's own words ──
+    // ── 7. builds: a project in every state builds, beside all-up's. Each takes a branch of the row
+    // templates (status-project.html and its partials) that all-up does not; its row must say so
+    // in Hugo's own words ──
     if (opt.checks.includes(7)) {
-      console.log("\n7. builds: a guest document in every state builds, and its row says so");
+      console.log("\n7. builds: a project in every state builds, and its row says so");
       // the form that failed: no template puts a partial's result straight into a `with`, in any
       // of the ways Hugo reads as a partial decorator. The scan is scan-templates.cjs's, which CI
       // also runs on its own, without a browser
@@ -772,35 +692,35 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
       const staleRepo = { checkedAt: "2026-12-02T06:00:00Z", stale: true, ci: "success", pushedAt: "2026-11-19T21:58:12Z",
         issues: 6, prs: 1, release: { tag: "v1.2.0", at: "2026-11-19T18:28:37Z" } };
       const ok = (n) => Array(n).fill("ok");
-      // name, document, and what its row says: the row's and each service's status, each "last
+      // name, snapshot, and what its project's row says: the row's and each service's status, each "last
       // known" line (where it is, its words, its <time>'s datetime and layout), each strip's
       // summary and label, each errors value, the endpoint cards and the drift buttons
       const shapes = [
-        ["a stale service", guestStale(), {
+        ["a stale service", withSample((p, s) => Object.assign(s, { stale: true, checkedAt: "2026-12-02T11:40:00Z" })), {
           missed: ["service: orpheus did not probe · last known 11:40 UTC [2026-12-02T11:40:00Z lkTime]"] }],
-        ["slow and down marks with a slowMs", guestWith((p, s) => Object.assign(s, { slowMs: 3000, history: [...ok(24), "slow", "down", "slow", "ok"] })), {
+        ["slow and down marks with a slowMs", withSample((p, s) => Object.assign(s, { slowMs: 3000, history: [...ok(24), "slow", "down", "slow", "ok"] })), {
           sums: ["28 slots · 25 ok · 2 slow (p95 over 3\u00a0s) · 1 down"],
           labels: ["28 six-hour slots over the last 7 days: 25 ok, 2 slow (p95 over 3\u00a0s), 1 down. Latest slot, still filling: ok."] }],
-        ["a noisy service", guestWith((p, s) => Object.assign(s, { errors: "noisy" })), { services: ["noisy"], errors: ["noisy"] }],
-        ["a stale repository", guestWith((p) => Object.assign(p, { repo: staleRepo })), {
+        ["a noisy service", withSample((p, s) => Object.assign(s, { errors: "noisy" })), { services: ["noisy"], errors: ["noisy"] }],
+        ["a stale repository", withSample((p) => Object.assign(p, { repo: staleRepo })), {
           missed: ["repository: facts last known 06:00 UTC [2026-12-02T06:00:00Z lkTime]"] }],
-        ["no services, a stale repository", guestWith((p) => { delete p.services; Object.assign(p, { kind: "library", repo: staleRepo }); }), {
+        ["no services, a stale repository", withSample((p) => { delete p.services; Object.assign(p, { kind: "library", repo: staleRepo }); }), {
           row: "passing", services: [], missed: ["row: facts last known 06:00 UTC [2026-12-02T06:00:00Z lkTime]"] }],
-        ["no services and no repository", guestWith((p) => { delete p.services; }), { row: "unknown", services: [], missed: [] }],
-        ["everything unknown, the service silent for days", guestWith((p, s) => {
+        ["no services and no repository", withSample((p) => { delete p.services; }), { row: "unknown", services: [], missed: [] }],
+        ["everything unknown, the service silent for days", withSample((p, s) => {
           p.status = "unknown";
           Object.assign(s, { status: "unknown", stale: true, latencyMs: null, history: [], checkedAt: "2026-11-29T11:40:00Z" });
         }), {
           row: "unknown", services: ["unknown"], sums: ["28 slots · 28 no probe"],
           missed: ["service: orpheus did not probe · last known 2026\u2060-\u206011\u2060-\u206029\u00a011:40\u00a0UTC [2026-11-29T11:40:00Z lkDate]"] }],
-        ["endpoints, a repository, drift", { ...F("belladonna"), project: F("degraded").projects.find((p) => p.name === "grepthink2") }, {
-          services: ["operational", "degraded"], cards: ["ep-grepthink2-frontend", "ep-grepthink2-backend"], drift: ["behind"], missed: [] }],
+        ["endpoints, a repository, drift", withSample((p) => Object.assign(p, F("degraded").projects.find((q) => q.name === "grepthink2"), { name: "sample" })), {
+          services: ["operational", "degraded"], cards: ["ep-sample-frontend", "ep-sample-backend"], drift: ["behind"], missed: [] }],
       ];
-      // Runs in the page: what a guest fragment's row says, parsed as chaos.ts parses it
+      // Runs in a blank page: what the sample project's row says in a built page's HTML
       const says = (html) => {
-        const tpl = document.createElement("template");
-        tpl.innerHTML = html.trim();
-        const row = tpl.content.firstElementChild;
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const row = [...doc.querySelectorAll(".board .rows > .proj")].find((li) => li.querySelector(".row .name")?.textContent === "sample");
+        if (!row) return null;
         const all = (sel, f) => [...row.querySelectorAll(sel)].map(f);
         const where = (el) => (el.closest(".svc.repo") ? "repository" : el.closest(".svc") ? "service" : "row");
         return {
@@ -818,19 +738,18 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
       for (const [name, doc, want] of shapes) {
         let dir;
         try {
-          dir = await site(`guest:${name}`, F("all-up", T0), { guest: doc });
+          dir = await site(`shape:${name}`, doc);
         } catch (e) {
           // Hugo's error is one long line: its start and its end name the page and the template
           const line = (e.message.match(/^ERROR .*$/m) || [e.message])[0];
           report(`${name}: the build fails`, `  ${line.length > 640 ? `${line.slice(0, 240)} … ${line.slice(-400)}` : line}`);
           continue;
         }
-        const frag = fs.existsSync(path.join(dir, "status")) && fs.readdirSync(path.join(dir, "status")).find((f) => f.endsWith(".html"));
-        if (!frag) {
-          report(`${name}: builds, with a guest fragment`, "  no guest fragment was built");
+        const got = await page.evaluate(says, fs.readFileSync(path.join(dir, "index.html"), "utf8"));
+        if (!got) {
+          report(`${name}: builds, with its row`, "  the project has no row");
           continue;
         }
-        const got = await page.evaluate(says, fs.readFileSync(path.join(dir, "status", frag), "utf8"));
         const shown = Object.keys(want).map((k) => `${k} ${JSON.stringify(got[k])}`).join("; ");
         report(`${name}: builds; ${shown}`, Object.entries(want).filter(([k, v]) => JSON.stringify(got[k]) !== JSON.stringify(v))
           .map(([k, v]) => `  ${k}: ${JSON.stringify(got[k])}\n  want${" ".repeat(k.length - 2)}${JSON.stringify(v)}`).join("\n"));

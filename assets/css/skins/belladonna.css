@@ -139,9 +139,8 @@
      the end of this file. Same markup as the default board: this section only re-points it.
 
      Written in ink. What is well is off-white, what is slow, noisy or failing to build is the
-     one gold, and only a service that is down is entered in red. Oxblood itself appears once:
-     on the rule drawn under a new entry. Marks are square-cut because every radius is 0 here:
-     a diamond for a live service, a square for a build. */
+     one gold, and only a service that is down is entered in red. Marks are square-cut because
+     every radius is 0 here: a diamond for a live service, a square for a build. */
   :root.skin-belladonna .board {
     --b-ok: var(--ink-mute);
     --b-ok-text: var(--ink-dim);
@@ -150,8 +149,6 @@
     --b-quiet: var(--ink-dim);
     --b-rule: var(--bd-line-strong);
     --b-plate: color-mix(in oklab, var(--ink) 3%, transparent);
-    --bd-dolly: cubic-bezier(0.45, 0, 0.2, 1);                              /* DS --ease-dolly */
-    --bd-arrival-wash: color-mix(in srgb, var(--c-accent) 14%, transparent); /* DS --arrival-wash-bg */
     /* the check strip as tally marks: thin strokes, four to a day */
     --tick-w: 2px; --tick-gap: 4px; --tick-h: 14px; --tick-dip: 5px; --tick-day: 5px;
     --col-ident: 196px; --col-fresh: 150px; --col-status: 120px;
@@ -238,30 +235,6 @@
   :root.skin-belladonna .board button.drift { font-family: var(--bd-mono); font-size: 9.5px; text-decoration-color: color-mix(in oklab, var(--c-accent) 75%, transparent); }
   :root.skin-belladonna .board .pop-btn:focus-visible { outline: 1px solid var(--c-accent-text); outline-offset: 3px; }
 
-  /* ── the guest entry ──
-     Mxx Belladonna's own site is entered in the ledger while this skin is on. chaos.ts
-     fetches status.belladonna.json with this stylesheet and appends the row as the last
-     <li class="proj guest">; it adds "arriving" only when the title card plays. The entry
-     lands as the card clears (2.6s): its rule is drawn in oxblood on the dolly, the row
-     opens, and the entry racks into focus (DS rack focus: 0.32s, 4px) under a passing wash.
-     Rolling back removes the <li>. */
-  :root.skin-belladonna .board .guest { position: relative; }
-  :root.skin-belladonna .board .guest .row .name { font-style: italic; text-transform: capitalize; }
-  :root.skin-belladonna .board .guest.arriving { animation: bd-entry-open 0.6s var(--bd-dolly) 2.3s backwards, bd-entry-wash 1.6s var(--bd-ease) 2.3s backwards; }
-  :root.skin-belladonna .board .guest.arriving > * { animation: bd-entry-rack 0.32s var(--bd-ease) 2.8s backwards; }
-  :root.skin-belladonna .board .guest.arriving::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--c-accent); transform-origin: left; animation: bd-entry-rule 1.6s var(--bd-dolly) 2.3s both; }
-  @keyframes bd-entry-open { from { max-height: 0; overflow: clip; } to { max-height: 5rem; overflow: clip; } }
-  @keyframes bd-entry-rack { from { opacity: 0; filter: blur(4px); transform: translateY(10px); } }
-  @keyframes bd-entry-rule { from { transform: scaleX(0); opacity: 1; } 38%, 75% { transform: none; opacity: 1; } to { transform: none; opacity: 0; } }
-  @keyframes bd-entry-wash { from, 40% { background-color: var(--bd-arrival-wash); } to { background-color: transparent; } }
-  /* reduced motion: the entry is simply there */
-  @media (prefers-reduced-motion: reduce) {
-    :root.skin-belladonna .board .guest.arriving,
-    :root.skin-belladonna .board .guest.arriving > *,
-    :root.skin-belladonna .board .guest.arriving::before { animation: none; }
-    :root.skin-belladonna .board .guest.arriving::before { content: none; }
-  }
-
   /* narrow board: wide-tracked caps would crowd the name, so they tighten */
   @container board (max-width: 612px) {
     :root.skin-belladonna .board { padding-inline: 16px; }
@@ -313,16 +286,12 @@
   :root.skin-belladonna .chip-accent { font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-mute); border-color: var(--bd-line-strong); }
   :root.skin-belladonna .pal-ask { border-style: solid; border-color: var(--bd-line-strong); }
 
-  /* ── title card: shown once when the takeover lands (chaos.ts skips it for reduced motion) ── */
+  /* ── title card, the slate line alone: shown once when the takeover lands (chaos.ts skips it for reduced motion) ── */
   :root.skin-belladonna .skin-titlecard {
     position: fixed; inset: 0; z-index: 60; pointer-events: none;
-    display: grid; place-content: center; justify-items: center; gap: 16px;
+    display: grid; place-content: center; justify-items: center;
     background: rgba(10, 10, 11, 0.42);
     animation: bd-titlecard 2.6s var(--bd-ease) both;
-  }
-  :root.skin-belladonna .skin-titlecard .t {
-    font-family: var(--bd-display); font-style: italic; font-size: clamp(2.4rem, 1.6rem + 4vw, 5rem);
-    letter-spacing: 0.01em; color: var(--ink); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
   }
   :root.skin-belladonna .skin-titlecard .s { font-family: var(--bd-mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-mute); }
   @keyframes bd-titlecard { 0% { opacity: 0; } 18%, 70% { opacity: 1; } 100% { opacity: 0; } }

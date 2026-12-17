@@ -22,8 +22,7 @@
      leaves its part out. Above the lines, in the board's "everything unknown" state:
      "status unknown since <generatedAt> UTC; last known:", and the lines give the snapshot's
      own, last known, statuses; for the sample: "status unknown; the lines below are sample
-     data, not a real report:". No projects: one line, "Orpheus reports no projects."
-     The guest row is never here: the main snapshot never holds it. */ -}}
+     data, not a real report:". No projects: one line, "Orpheus reports no projects." */ -}}
 {{- $data := partialCached "status-data.html" . -}}
 {{- $st := partialCached "status-state.html" $data -}}
 {{- $ps := $data.d.projects -}}

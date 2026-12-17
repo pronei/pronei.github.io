@@ -1,13 +1,11 @@
 {{- /* One project on the status board, as an <li>. Called with
-     (dict "p" project "guest" bool "rate" board-probe-seconds "unknown" bool).
+     (dict "p" project "rate" board-probe-seconds "unknown" bool).
      A project with services is a <details> row that opens into one sub-row per service and
      one for the repository (or, with no repository, for the live site). A library is a
-     plain row whose build is its status. "guest" marks the Belladonna entry, which chaos.ts
-     adds to the list while that skin is on (assets/status/guest.html).
+     plain row whose build is its status.
      "unknown" is the board's "everything unknown" state, decided in status-state.html: before
      anything is drawn, every service becomes status "unknown" and stale, and the project, if it
-     has services, status "unknown". A library is untouched: its build is its status. Absent, it
-     is false; the guest row is called without it and keeps its own status.
+     has services, status "unknown". A library is untouched: its build is its status.
      A service with an empty or missing history is drawn as 28 slots with no probe.
      A service's sub-row carries its checkedAt as data-checked, for the browser script
      (assets/js/status-live.ts): when the visitor's clock puts the board in the "everything
@@ -54,7 +52,7 @@
 {{- /* shipped: the project's own shippedAt, which Orpheus takes from its newest deploy */ -}}
 {{- $shipped := $p.shippedAt -}}
 {{- $count := printf "%d %s" $n (cond (eq $n 1) "service" "services") -}}
-<li class="proj{{ if .guest }} guest{{ end }}" data-status="{{ $p.status }}" data-kind="{{ $p.kind }}"{{ if $stale }} data-stale="true"{{ end }}>
+<li class="proj" data-status="{{ $p.status }}" data-kind="{{ $p.kind }}"{{ if $stale }} data-stale="true"{{ end }}>
 <details{{ if gt $down 0 }} open{{ end }}>
 <summary class="row">{{ $mark }}<span class="ident"><span class="name">{{ $p.name }}</span>{{ $gloss | safeHTML }}</span><span class="sig">
   {{- range $svcs -}}

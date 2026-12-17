@@ -21,7 +21,7 @@
 // and a row the next document still lacks gets back the look it had before the state.
 // Never touched: which rows exist, repository facts and build chips (the tally's
 // "N builds failing" counts the chips as built), drift, shipped, release, the percentiles, the
-// tally's counts (chaos.ts's, which add the guest row), and whether a row is open (the visitor's:
+// tally's counts, and whether a row is open (the visitor's:
 // board-fold.ts, imported below, only holds a row open while it folds shut).
 //
 // Every word comes from Hugo (status-words.html, through @params). The rules that put them
@@ -31,14 +31,9 @@
 // status-rollup.html, status-strip.html, status-strip-sum.html, status-slow.html,
 // status-latency.html, status-last-known.html, status-endpoints.html.
 //
-// The guest row, which chaos.ts adds while its skin is on, gets the same from that skin's guest
-// document, fetched only while the skin is on and the row is in the page. It never enters the
-// headline, the tally or the unknown state, as in the build.
-//
 // Every time the board prints (the "as of" line, the notice, "last known") Hugo writes in UTC, in
 // a <time> that holds the instant. The script prints each in the visitor's local time, named by
-// the zone's short name in English, as soon as it runs (the guest row's as soon as chaos.ts adds
-// it), and writes every time it draws so too. A time it cannot read keeps Hugo's words, and where
+// the zone's short name in English, as soon as it runs, and writes every time it draws so too. A time it cannot read keeps Hugo's words, and where
 // the browser names no zone every time stays in UTC.
 
 import { live as P } from "@params";
@@ -50,7 +45,7 @@ type Service = {
   latencyMs?: unknown; errors?: unknown; slowMs?: unknown; endpoints?: unknown;
 };
 type Project = { name?: unknown; status?: unknown; services?: unknown };
-type Doc = { schemaVersion?: unknown; generatedAt?: unknown; slotSeconds?: unknown; projects?: unknown; project?: unknown };
+type Doc = { schemaVersion?: unknown; generatedAt?: unknown; slotSeconds?: unknown; projects?: unknown };
 
 const W = P.words;
 const MINUTE = 60_000;
@@ -100,8 +95,8 @@ function stamp(el: HTMLTimeElement, k: Layout, ms: number): HTMLTimeElement {
 }
 const timeOf = (k: Layout, ms: number) => stamp(document.createElement("time"), k, ms);
 
-// every time under root (the board, the guest row) in the visitor's zone, from its datetime; one
-// whose layout is not a time layout, or whose datetime is not a time, keeps Hugo's words
+// every time under root in the visitor's zone, from its datetime; one whose layout is not
+// a time layout, or whose datetime is not a time, keeps Hugo's words
 function localize(root: ParentNode): void {
   for (const el of root.querySelectorAll<HTMLTimeElement>("time[data-layout]")) {
     const k = el.dataset.layout as Layout;
@@ -357,7 +352,7 @@ function drawRows(rows: Iterable<HTMLElement>, ps: Project[] | null, unknown: bo
 // ── the board ──
 const board = document.querySelector<HTMLElement>(".board");
 const rows = board?.querySelector<HTMLElement>(":scope > .rows") ?? null;
-const mainRows = () => (rows ? [...rows.querySelectorAll<HTMLElement>(":scope > .proj:not(.guest)")] : []);
+const mainRows = () => (rows ? [...rows.querySelectorAll<HTMLElement>(":scope > .proj")] : []);
 
 let at = time(P.at); // generatedAt of the document drawn: the build's, then the last applied
 let doc: Project[] | null = null; // its projects; null while the build's document is drawn
@@ -375,8 +370,7 @@ function isUnknown(now: number): boolean {
   return (svcs.length > 0 && svcs.every((s) => s?.status === "unknown")) || old;
 }
 
-// The header and foot (status-board.html), from the rows as they now stand: the guest row is
-// not counted, as in the build.
+// The header and foot (status-board.html), from the rows as they now stand.
 function drawBoard(unknown: boolean): void {
   if (!board) return;
   if (unknown) board.dataset.state = "unknown";
@@ -385,7 +379,7 @@ function drawBoard(unknown: boolean): void {
   if (foot) stamp(foot, "checkedAt", at);
   if (!rows) return; // an empty board: its notice and nothing else stay as built
 
-  const svcs = [...rows.querySelectorAll<HTMLElement>(":scope > .proj:not(.guest) .svc[data-status]")];
+  const svcs = [...rows.querySelectorAll<HTMLElement>(":scope > .proj .svc[data-status]")];
   const n = (k: string) => svcs.filter((s) => s.dataset.status === k).length;
   const down = n("down"), deg = n("degraded"), noisy = n("noisy");
   const failing = mainRows().filter((li) => li.querySelector(`.chip.build[data-status="${P.failing}"]`)).length;
@@ -399,7 +393,7 @@ function drawBoard(unknown: boolean): void {
     else head.append(W.state[cls]);
   }
 
-  // the tally's bits after its counts (.tally-head, which chaos.ts keeps)
+  // the tally's bits after its counts (.tally-head, which stays as built)
   const tallyHead = board.querySelector(":scope > .board-head .tally > .tally-head");
   const t = W.tally;
   if (tallyHead?.parentElement) {
@@ -465,7 +459,7 @@ async function get(url: string): Promise<Doc | null> {
   }
 }
 
-async function refreshMain(): Promise<void> {
+async function refresh(): Promise<void> {
   if (!P.url || !board) return;
   const d = await get(P.url);
   const t = time(d?.generatedAt);
@@ -477,27 +471,6 @@ async function refreshMain(): Promise<void> {
   at = t;
   slot = s > 0 ? s : P.slotDefault;
   draw(true);
-}
-
-let guestRow: Element | null = null;
-let guestAt = NaN;
-
-async function refreshGuests(): Promise<void> {
-  for (const g of P.guests) {
-    const row = rows?.querySelector(":scope > .guest");
-    // chaos.ts's class for the skin (skinClass) and its row
-    if (!row || !document.documentElement.classList.contains(`skin-${g.skin}`)) continue;
-    if (row !== guestRow) {
-      guestRow = row; // a row chaos.ts has (re)added: as the build drew it
-      guestAt = time(g.at);
-    }
-    const d = await get(g.url);
-    const p = d?.project;
-    const t = time(d?.generatedAt);
-    if (!p || typeof p !== "object" || !(t > guestAt) || row !== guestRow || !row.isConnected) continue;
-    guestAt = t;
-    drawRows([row as HTMLElement], [p as Project], false, Date.now());
-  }
 }
 
 // ── when: at idle after load, then at most once a minute, only while the tab is visible ──
@@ -517,9 +490,9 @@ async function tick(): Promise<void> {
   busy = true;
   last = Date.now();
   try {
-    // both settle before the next attempt can start
-    for (const r of await Promise.allSettled([refreshMain(), refreshGuests()]))
-      if (r.status === "rejected") console.error("status board refresh failed", r.reason);
+    await refresh();
+  } catch (e) {
+    console.error("status board refresh failed", e);
   } finally {
     busy = false;
     if (visible() && !timer) timer = window.setTimeout(tick, MINUTE);
@@ -545,14 +518,8 @@ function start(): void {
   void tick();
 }
 
-// the board's times in the visitor's zone at once, and a row's as soon as chaos.ts adds it (the
-// guest row), so no zone stands beside another; the refresh waits for idle
+// the board's times in the visitor's zone at once; the refresh waits for idle
 if (board) localize(board);
-if (rows) {
-  new MutationObserver((records) => {
-    for (const r of records) for (const n of r.addedNodes) if (n instanceof Element) localize(n);
-  }).observe(rows, { childList: true });
-}
 const idle = () => ("requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 1));
 if (document.readyState === "complete") idle();
 else addEventListener("load", idle, { once: true });

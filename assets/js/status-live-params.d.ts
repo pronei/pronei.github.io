@@ -3,7 +3,6 @@
 // another js.Build call (params.d.ts); tsc merges the two declarations into one module, so each
 // script imports only its own name: chaos.ts `skins`, status-live.ts `live`.
 declare module "@params" {
-  export type LiveGuest = { skin: string; url: string; at: string };
   // status-words.html: "%d"/"%s" are filled in order; checkedAt, lkTime and lkDate are Go time
   // layouts (2006 01 02 15 04) ending in "UTC"
   export type LiveWords = {
@@ -21,7 +20,6 @@ declare module "@params" {
     at: string; // the built snapshot's generatedAt
     slot: number; slotDefault: number; // seconds
     failing: string; // a failing build chip's data-status
-    guests: LiveGuest[];
     words: LiveWords;
   };
 }

@@ -22,7 +22,7 @@ disableKinds = ["taxonomy", "term"]
   description = "Pranay Mundra — distributed systems engineer. Fault injection, tracing & observability, SDK design."
 
 # Orpheus, the status service the homepage board is built from (layouts/_partials/status-data.html).
-# Public endpoints, no token: GET <base>/v1/public/status and <base>/v1/public/status/belladonna.
+# A public endpoint, no token: GET <base>/v1/public/status.
 # An empty base skips Orpheus. deployed is the snapshot this site last published (/status.json),
 # the fallback when Orpheus gives nothing usable; it is its own param, not derived from baseURL,
 # because the Lighthouse job builds with baseURL http://localhost/.

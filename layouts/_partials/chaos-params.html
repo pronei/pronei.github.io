@@ -24,26 +24,10 @@
       {{- errorf "data/chaos.yaml: skin %q: font %q not found under assets/" $skin.name $face.file -}}
     {{- end -}}
   {{- end -}}
-  {{- /* guest: a template under assets/ rendered into an HTML fragment (the skin's entry on the
-       status board, Belladonna's) with the skin's guest document from Orpheus as its context
-       (status-guest-data.html). No usable, fresh document: no fragment, guest stays "" and
-       chaos.ts adds no row. */ -}}
-  {{- $guest := "" -}}
-  {{- with .guest -}}
-    {{- with resources.Get . -}}
-      {{- $tpl := . -}}
-      {{- $doc := partialCached "status-guest-data.html" $skin.name $skin.name -}}
-      {{- with $doc -}}
-        {{- $guest = ($tpl | resources.ExecuteAsTemplate (printf "status/%s.html" $skin.name) . | fingerprint).RelPermalink -}}
-      {{- end -}}
-    {{- else -}}
-      {{- errorf "data/chaos.yaml: skin %q: guest template %q not found under assets/" $skin.name . -}}
-    {{- end -}}
-  {{- end -}}
   {{- $skins = $skins | append (dict
         "name" .name "chance" .chance "fonts" $faces
         "css" ($css | css.Build (dict "minify" true) | fingerprint).RelPermalink
-        "title" (default "" .title) "slate" (default "" .slate) "guest" $guest) -}}
+        "title" (default "" .title) "slate" (default "" .slate)) -}}
 {{- end -}}
 {{- if lt (len $skins) 2 -}}
   {{- errorf "data/chaos.yaml: the theme button needs at least two skins to move between" -}}

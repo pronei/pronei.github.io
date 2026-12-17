@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // No template puts a partial's result straight into a `with` (`partial`, `partialCached` or
 // `partials.*`, in parentheses or after `:=`). Since 0.154 Hugo turns that form into a partial
-// decorator, which fails in the partials behind the guest fragment, so a build shows it only
-// when a guest document reaches them (AGENTS.md, the board's contract). Every file under
+// decorator, which fails in a template run by resources.ExecuteAsTemplate and the partials it
+// calls (AGENTS.md, the board's contract). Every file under
 // layouts/ and every .html file under assets/ is read whole, so an action that runs over
 // several lines is found too; each find is named by the line its {{ is on.
 //

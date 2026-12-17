@@ -13,7 +13,7 @@
 // curve, from the same frame.
 // Nothing is held with reduced motion (every state is still) or without ::details-content (the
 // panel cannot move): there, as without this script, the browser shuts the project at once.
-// One listener on the list, so the guest row chaos.ts adds to it later is held too.
+// One listener on the list serves every project.
 
 const foldList = document.querySelector<HTMLElement>(".board .rows");
 const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");

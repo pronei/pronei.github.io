@@ -4,10 +4,8 @@
 // tab: the choice is kept in sessionStorage.
 //
 // A skin is one stylesheet scoped to :root.skin-<name> plus its webfonts, fetched the first
-// time it rolls. It re-points the site's variables and adds no markup. Two optional extras:
-// - title / slate: a short arrival card the skin's stylesheet draws (skipped for reduced motion)
-// - guest: an HTML fragment Hugo builds (assets/status/guest.html) that is appended to the
-//   status board while the skin is on: the Belladonna entry.
+// time it rolls. It re-points the site's variables and adds no markup. One optional extra:
+// title / slate, a short arrival card the skin's stylesheet draws (skipped for reduced motion).
 //
 // It no longer touches the board's statuses: no service is taken down and there is no toast.
 
@@ -41,50 +39,6 @@ function loadSkin(skin: Skin): Promise<boolean> {
     .then(([ok]) => ok);
   skinReady.set(skin.name, ready);
   return ready;
-}
-
-// ── the guest entry: fetched with the skin, appended last, removed on the way out ──
-const guestHtml = new Map<string, Promise<string | null>>();
-
-function fetchGuest(skin: Skin): Promise<string | null> {
-  if (!skin.guest) return Promise.resolve(null);
-  let p = guestHtml.get(skin.name);
-  if (!p) {
-    p = fetch(skin.guest).then((r) => (r.ok ? r.text() : null)).catch(() => null);
-    guestHtml.set(skin.name, p);
-  }
-  return p;
-}
-
-function tallyHead(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(".board .tally-head");
-}
-
-function setTally(projects: number, services: number): void {
-  const head = tallyHead();
-  if (head) head.textContent = `${projects} projects · ${services} services`;
-}
-
-function addGuest(html: string, arriving: boolean): void {
-  const rows = document.querySelector(".board .rows");
-  if (!rows || rows.querySelector(":scope > .guest")) return;
-  const tpl = document.createElement("template");
-  tpl.innerHTML = html.trim();
-  const li = tpl.content.firstElementChild as HTMLElement | null;
-  if (!li) return;
-  if (arriving) li.classList.add("arriving"); // the skin's stylesheet times the entrance after its title card
-  rows.append(li);
-  const head = tallyHead();
-  if (head) {
-    const n = li.querySelectorAll(".svc:not(.repo)").length;
-    setTally(Number(head.dataset.projects) + 1, Number(head.dataset.services) + n);
-  }
-}
-
-function removeGuest(): void {
-  document.querySelectorAll(".board .rows > .guest").forEach((el) => el.remove());
-  const head = tallyHead();
-  if (head) setTally(Number(head.dataset.projects), Number(head.dataset.services));
 }
 
 // ── the title card, styled by the skin's own stylesheet, shown once when it lands ──
@@ -125,17 +79,14 @@ let turn = 0; // a newer press cancels the effects of an older one still loading
 async function apply(skin: Skin, announce: boolean): Promise<void> {
   const mine = ++turn;
   document.querySelector(".skin-titlecard")?.remove();
-  removeGuest();
   for (const s of SKINS) root().classList.toggle(skinClass(s), s === skin);
   root().classList.add("chaos-on");
   document.getElementById("chaos-breaker")?.setAttribute("aria-pressed", "true");
   sessionStorage.setItem(STORE, JSON.stringify({ skin: skin.name }));
 
-  const [ok, guest] = await Promise.all([loadSkin(skin), fetchGuest(skin)]);
+  const ok = await loadSkin(skin);
   if (mine !== turn || currentSkin() !== skin) return;
-  const card = announce && ok && !!skin.title && !reducedMotion();
-  if (card) titleCard(skin);
-  if (guest) addGuest(guest, card);
+  if (announce && ok && (skin.title || skin.slate) && !reducedMotion()) titleCard(skin);
 }
 
 // ✕ (#chaos-off): fail back to the default look, the portfolio's own.
@@ -144,7 +95,6 @@ function rollback(): void {
   for (const s of SKINS) root().classList.remove(skinClass(s));
   root().classList.remove("chaos-on");
   document.querySelector(".skin-titlecard")?.remove();
-  removeGuest();
   document.getElementById("chaos-breaker")?.setAttribute("aria-pressed", "false");
   sessionStorage.removeItem(STORE);
 }

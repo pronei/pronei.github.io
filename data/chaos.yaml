@@ -6,18 +6,14 @@
 # A skin is one stylesheet scoped to :root.skin-<name> plus its webfonts, fingerprinted and fetched
 # only when that skin first rolls. chance = the skin's share of presses; the shares are weights
 # among the skins other than the one showing, so they need not add up to 1.
-# title / slate drive the arrival card the skin's stylesheet draws; leave title out for none.
-# guest: a template under assets/ rendered into an HTML fragment appended to the status board
-# while the skin is on.
+# title / slate drive the arrival card the skin's stylesheet draws; either may stand alone; leave both out for none.
 
 skins:
   - name: belladonna
     # the Mxx Belladonna design system (minerva's @minerva/design-system), dark theme
     chance: 0.31
     stylesheet: css/skins/belladonna.css
-    title: Atropa belladonna        # the plant's genus is named for Atropos, the Fate who cuts the thread
     slate: 35mm · tungsten · santa cruz
-    guest: status/guest.html        # the mxxbelladonna.com row, from Orpheus (/v1/public/status/belladonna)
     fonts:
       - { family: Bodoni Moda,  file: fonts/belladonna/bodoni-moda-400.woff2,        weight: "400" }
       - { family: Bodoni Moda,  file: fonts/belladonna/bodoni-moda-400-italic.woff2, weight: "400", style: italic }

@@ -26,7 +26,7 @@
 {{- $d := false -}}{{- $source := "sample" -}}{{- $res := false -}}
 {{- range $tries -}}
   {{- if not $d -}}
-    {{- $got := partial "status-data-fetch.html" (dict "url" .url "key" "projects" "from" .source) -}}
+    {{- $got := partial "status-data-fetch.html" (dict "url" .url "from" .source) -}}
     {{- if $got.doc -}}
       {{- $d = $got.doc }}{{ $source = .source }}{{ $res = $got.res -}}
       {{- (debug.Timer (printf "status: snapshot from %s, %s" .source .url)).Stop -}}
@@ -39,7 +39,7 @@
   {{- ($res | resources.Copy "status.json").Publish -}}
 {{- else -}}
   {{- $d = index hugo.Data "status.fallback" -}}
-  {{- $why := partial "status-data-check.html" (dict "doc" $d "key" "projects" "from" "data/status.fallback.json") -}}
+  {{- $why := partial "status-data-check.html" (dict "doc" $d "from" "data/status.fallback.json") -}}
   {{- with $why -}}
     {{- errorf "status: data/status.fallback.json is not a usable snapshot: %s" . -}}
   {{- end -}}

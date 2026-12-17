@@ -29,14 +29,14 @@ function shift(iso, minutes) {
   return new Date(Date.parse(iso) + minutes * 60e3).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
-// ── a fake Orpheus: the two public routes and the deployed copy, with Orpheus's headers ──
+// ── a fake Orpheus: the public route and the deployed copy, with Orpheus's headers ──
 // Each route answers from `answers[route]`: null is a 404; { code: 503 } an empty 503 with
 // Retry-After; { hang: true } nothing at all, until the client gives up or the server closes;
 // { body } a 200 (an object is sent as JSON, a string as is). A request whose If-None-Match
 // matches the body's ETag gets a 304, as the real endpoint does.
 function fakeOrpheus() {
-  const routes = { "/v1/public/status": "main", "/v1/public/status/belladonna": "guest", "/status.json": "deployed" };
-  const answers = { main: null, guest: null, deployed: null };
+  const routes = { "/v1/public/status": "main", "/status.json": "deployed" };
+  const answers = { main: null, deployed: null };
   const log = [];
   const hung = new Set();
   const server = http.createServer((req, res) => {
@@ -185,15 +185,9 @@ function merged(page, doc) {
 
 // Runs in the page: an element's DOM as one line per node, every attribute sorted, the `open`
 // attribute of <details> left out (the visitor's, R2), and the elements matching `skip` removed.
-// Called with { sel } for an element of the page (the board, the guest row), or with { html } for
-// a fragment, parsed as chaos.ts parses the guest row's.
-function serializeInPage({ sel, html, skip = "" }) {
-  let root = null;
-  if (html !== undefined) {
-    const tpl = document.createElement("template");
-    tpl.innerHTML = html.trim();
-    root = tpl.content.firstElementChild;
-  } else root = document.querySelector(sel);
+// Called with { sel } for an element of the page (the board).
+function serializeInPage({ sel, skip = "" }) {
+  const root = document.querySelector(sel);
   if (!root) return null;
   const out = [];
   const walk = (node, depth) => {

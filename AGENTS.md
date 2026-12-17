@@ -36,7 +36,6 @@ A failed fetch from Orpheus falls back and never fails a build. A push to `main`
   only. The first brings the board up to date and prints its times; it imports the second,
   which holds a project open while it folds. `chaos.ts` is the theme button, `palette.ts` the ⌘K
   palette and its chat.
-- `assets/status/guest.html`: the Belladonna guest row, built from Orpheus's guest document.
 - `data/`: `chaos.yaml` (the skins), `palettes.yaml` (written by `scripts/palette.py`),
   `status.fallback.json` (Orpheus's sample), `llm_extra.yaml` (notes for `/llms-full.txt`).
 - `content/projects/orpheus.md`: Orpheus's page, which states its cadence in words.
@@ -59,7 +58,8 @@ A failed fetch from Orpheus falls back and never fails a build. A push to `main`
   `tests/status-live`. Search all three before renaming or moving one.
 - Assign a partial's result, then `with` the variable: never `with partial`, `partialCached` or
   `partials.*` directly, in parentheses or after `:=`. Since 0.154 Hugo turns that form into a
-  partial decorator, which fails in the partials behind the guest fragment (a gate enforces it).
+  partial decorator, which fails in a template run by `resources.ExecuteAsTemplate` (a gate
+  enforces it).
 
 ## Styling
 

@@ -6,7 +6,7 @@ Hugo against a fake Orpheus, serve each build from its own local origin, and dri
 Playwright. Nothing is installed into the repository, and every build goes to a scratch
 directory (`$STATUS_LIVE_TMP`, else the system's temp directory).
 
-They check what the script draws, and when and how it fetches, and that a guest document in
+They check what the script draws, and when and how it fetches, and that a project in
 each state builds. They do not check the fold (`board-fold.ts`, which the same module loads),
 how an endpoint card opens and where it stands, or how the board lays itself out at each width.
 Look at those in each engine and each look, by hand or with a one-off script on `lib.cjs` kept
@@ -80,13 +80,11 @@ script's), and any difference is printed.
    the rest (= Hugo's build of check 1's merged document at that clock), and a fresh document
    that still lacks them gives them back the look they had before, here the build's. Relative
    times ("shipped 3d ago") are the page's build's, so these compare the parts the script owns.
-4. **JavaScript off, cadence, guest row.** Without JavaScript the board is complete and equals
+4. **JavaScript off, cadence.** Without JavaScript the board is complete and equals
    Hugo's. Attempts: one at idle after load, none again before 60 s, none while the tab is
    hidden, one at once when it shows again after 60 s or more, a 20 s timeout asked for each,
    and no header of the script's own: no Referer, and no Cookie although the jar has one for
-   Orpheus's host (a request with credentials, the control, carries it). The guest document is
-   never fetched without the Belladonna skin or after it is turned off; with the skin on, a
-   newer guest document turns the guest row into Hugo's fragment for that document.
+   Orpheus's host (a request with credentials, the control, carries it).
 5. **Skins.** In the default look and the four skins, the board the script drew and Hugo's
    build of the same document are pixel for pixel the same (screenshots with reduced motion,
    which stops the board's animations), and the only requests the script adds are the script
@@ -102,16 +100,15 @@ script's), and any difference is printed.
    its words on their line: a time is a run of words, not a column of its own. The zone's name
    stays English in an Arabic (`ar-EG`, Kolkata) and a German (`de-DE`, Berlin) browser. A
    `<time>` the script cannot read (an unknown layout, a datetime that is not a time) keeps
-   Hugo's words while the rest is drawn and the refresh still runs. The guest row's times are
-   the visitor's as soon as `chaos.ts` adds the row (its document's service is stale, so Hugo's
-   fragment has a "last known" time). Where `Intl.DateTimeFormat` throws, or names no zone, the
+   Hugo's words while the rest is drawn and the refresh still runs. Where `Intl.DateTimeFormat` throws, or names no zone, the
    foot is Hugo's UTC words, before and after a newer document.
 7. **Builds.** No file under `layouts/`, and no `.html` file under `assets/`, puts a partial's
    result straight into `with` (`partial`, `partialCached` or `partials.*`, in parentheses or
    after `:=`, on one line or several; `AGENTS.md` says why). The scan is `scan-templates.cjs`,
    which CI also runs on its own as a gate, with no browser; run directly, it prints each find
-   and exits with 1 if there is one. Guest documents that take the branches of the templates the
-   guest fragment reaches each build, and the fragment says so in Hugo's words: a stale service
+   and exits with 1 if there is one. Snapshots with one project more than `all-up`, each taking
+   branches of the row templates that `all-up` does not, each build, and the project's row says
+   so in Hugo's words: a stale service
    ("orpheus did not probe · last known" and its `<time>`), slow and down marks with a `slowMs`
    (the strip's summary and label, "2 slow (p95 over 3 s)"), a noisy service, a stale repository
    ("facts last known" and its `<time>`), a project with no services and a stale repository, one

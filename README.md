@@ -11,8 +11,8 @@ hugo                     # production build into public/
 
 CI gates every deploy on: a TypeScript 7 type-check (`tsc -p .` — Hugo's esbuild strips
 types without checking them), a worker syntax check, a scan of the templates for
-`with partial` ([scan-templates.cjs](tests/status-live/scan-templates.cjs)), a form that
-fails the build only once a guest document reaches it, and a `--panicOnWarning` build, which
+`with partial` ([scan-templates.cjs](tests/status-live/scan-templates.cjs)), a form Hugo
+reads as a partial decorator, and a `--panicOnWarning` build, which
 also fails if any background lacks a palette entry. A pull request to `main` runs the same
 four gates with a read-only token and deploys nothing
 ([check.yml](.github/workflows/check.yml)). A separate non-gating Lighthouse job
@@ -56,16 +56,15 @@ weight (`chance` in [data/chaos.yaml](data/chaos.yaml)), never the one already o
 
 - **belladonna**: the Mxx Belladonna design system from minerva. Bodoni display, Cinzel caps
   nav, Jost body, Martian Mono labels, one oxblood accent on warm near-black, a
-  tungsten-graded photo in a 2.39:1 letterbox. While it is on, the status board gains a
-  guest row for mxxbelladonna.com.
+  tungsten-graded photo in a 2.39:1 letterbox.
 - **grepthink**: GrepThink 2.0 in Poppins and Fira Code, the one light look.
 - **caltrip**: Caltrip's Railroad Earth, in Archivo and Overpass Mono.
 - **manteion**: the faults-lab operator console, in Inter and JetBrains Mono.
 
 ✕ ("fail back to the default look") returns the site to its own theme. The choice is kept
 per tab in `sessionStorage`, so a reload or another page keeps the skin. A press lands with
-a short title card drawn by the skin's stylesheet ("Atropa belladonna", a GrepThink welcome,
-a Caltrip route sheet; manteion has none). A restore never shows one, and neither does
+a short title card drawn by the skin's stylesheet (belladonna's one line of film
+stock, a GrepThink welcome, a Caltrip route sheet; manteion has none). A restore never shows one, and neither does
 reduced motion. The button only changes the look: nothing on the board changes status.
 A skin is one stylesheet scoped to `:root.skin-<name>` ([assets/css/skins/](assets/css/skins/))
 plus its fonts ([assets/fonts/](assets/fonts/), all OFL), registered in `chaos.yaml`,
@@ -104,13 +103,6 @@ drawn as "status unknown" too. The same snapshot writes the status lines in `/ll
 and `/llms-full.txt`, with absolute dates; "3d ago" on the board is rendered at build time
 ([rel-time.html](layouts/_partials/rel-time.html)).
 
-The Belladonna skin's guest row comes from Orpheus as well
-(`/v1/public/status/belladonna`,
-[status-guest-data.html](layouts/_partials/status-guest-data.html)), only when that
-document is fresh at build time. It is built into one fingerprinted fragment under
-`/status/` that `chaos.ts` fetches with the skin, and appears nowhere else: not in the
-page, the search index, the files for AI agents or `/status.json`.
-
 Between builds the front page brings the board's numbers up to date itself
 ([assets/js/status-live.ts](assets/js/status-live.ts), about 12 KB with the fold script
 below, 5 KB gzipped, loaded on the front page only). Once the page is idle it fetches the
@@ -120,10 +112,9 @@ and a newer `generatedAt`; anything else (an error, no answer within 20 s, an ol
 document) leaves the board as it is. It sends no cookie and no referrer. It updates what already has a place on the
 board, matched by name: statuses and their words, latencies, the history strips and their
 summaries, "last known" times, each project's roll-up, the headline and the tally's status
-words (the counts before them are `chaos.ts`'s, and "N builds failing" stays as built), the
+words (the counts before them and "N builds failing" stay as built), the
 time on the "as of" line, and the "status unknown" state, judged by the visitor's clock.
-While the Belladonna skin is on it does the same for the guest row; it never fetches the guest
-document otherwise. Which projects and services exist, repository facts, drift, releases,
+Which projects and services exist, repository facts, drift, releases,
 percentiles and the files for AI agents wait for the next build. Its words come from Hugo
 ([status-words.html](layouts/_partials/status-words.html), handed over through `@params`).
 Its checks, against Hugo's own builds in Chromium, Firefox and WebKit, are in
@@ -196,7 +187,7 @@ optional, both picked up automatically at build.
 | tagline, links, default background | [hugo.toml](hugo.toml) |
 | AI-agent depth notes (llms-full.txt) | [data/llm_extra.yaml](data/llm_extra.yaml) |
 | agent profile — the bullets in /llms.txt | [data/profile.yaml](data/profile.yaml) |
-| theme-button skins (weight, stylesheet, fonts, title card, guest row) | [data/chaos.yaml](data/chaos.yaml); skin styles in [assets/css/skins/](assets/css/skins/) |
+| theme-button skins (weight, stylesheet, fonts, title card) | [data/chaos.yaml](data/chaos.yaml); skin styles in [assets/css/skins/](assets/css/skins/) |
 | styles | one file per component in [assets/css/components/](assets/css/components/); [assets/css/main.css](assets/css/main.css) is the ordered `@import` index. New UI starts from the five primitives in [primitives.css](assets/css/components/primitives.css) (`label`, `tile`, `chip`, `btn`, `steps`) and the scales in `tokens.css` (`--radius-*`, `--tint-*`, `--dur*`); the status board adds its own `--b-*` variables at the top of [board.css](assets/css/components/board.css), which the skins re-point |
 | the Hugo and TypeScript versions CI uses | the `env` of [hugo.yml](.github/workflows/hugo.yml) and [check.yml](.github/workflows/check.yml), changed together |
 | a step list in a writeup | the `{{</* steps "title" */>}}` shortcode ([layouts/_shortcodes/steps.html](layouts/_shortcodes/steps.html)): a markdown list per lane, bold term first |

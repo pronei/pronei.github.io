@@ -54,8 +54,7 @@ failures, scroll-jacking, and broken links.
   then to the sample in `data/status.fallback.json`, drawn as "status unknown". A failed
   fetch never fails the build; a `schemaVersion` other than 1 does. The snapshot used is
   published unchanged at `/status.json` (never the sample), and feeds `/llms.txt` and
-  `/llms-full.txt`. The Belladonna skin's guest row is a second Orpheus document, built
-  into a fragment under `/status/` only when it is fresh, and published nowhere else.
+  `/llms-full.txt`.
   Between builds `status-live.ts` re-fetches the snapshot at idle and then at most once a
   minute while the tab is visible; it applies only a 200 that parses, with `schemaVersion`
   1 and a newer `generatedAt`, and updates only what the built board already has a place
@@ -73,8 +72,7 @@ failures, scroll-jacking, and broken links.
   formats of the home page — regenerated every build from the same content the humans see.
 - **Accessibility**: reduced-motion disables all animation including the glitch;
   reduced-transparency solidifies the glass; keyboard focus rings use the derived accent;
-  the theme button's title cards are `aria-hidden` decoration, and the guest row it adds
-  to the board is plain DOM text.
+  the theme button's title cards are `aria-hidden` decoration.
 
 ## Known trade-offs
 
@@ -83,7 +81,7 @@ failures, scroll-jacking, and broken links.
   stylesheet; a light default would need its own surface derivation pass.
 - The board's rows, repository facts and drift change only when the site rebuilds (every
   6 hours, on a dispatch, or on a push); the browser refresh updates statuses and numbers
-  only. With Orpheus unreachable at build time the guest row is simply absent.
+  only.
 - The cadence tooltip on "powered by orpheus" answers hover and keyboard focus only; a touch
   screen reads the cadence on the Orpheus page. Without JavaScript, WebKit shuts a project at
   once where Chromium still folds it by CSS.
@@ -129,3 +127,8 @@ Theme swap: switching `background` to signal-dusk re-derived every accent to amb
   too (that version was not run), because from 0.154 Hugo makes a `with` on a partial call a
   partial decorator, which fails in the guest fragment's partials; the templates now assign a
   partial's result first, the rule `AGENTS.md` states and a scan in CI enforces.
+- 2026-12-16 — the Belladonna skin no longer shows "Atropa belladonna" on its title card,
+  which keeps its slate line, or adds a guest row for mxxbelladonna.com to the board. Only
+  that skin had a guest row, so its fragment, its fetches at build time and in the browser,
+  and its checks are gone too. The site no longer reads Orpheus's
+  `/v1/public/status/belladonna`.

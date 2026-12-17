@@ -48,7 +48,7 @@
 <span class="label">at a glance</span>
 {{ if $ps -}}
 <p class="state {{ $cls }}"><span class="mark" aria-hidden="true"></span>{{ $word }}</p>
-<p class="tally"><span class="tally-head" data-projects="{{ len $ps }}" data-services="{{ $nSvc }}">{{ $head }}</span>{{ $w.tally.sep }}{{ if $unknown -}}
+<p class="tally"><span class="tally-head">{{ $head }}</span>{{ $w.tally.sep }}{{ if $unknown -}}
   {{ $w.tally.known }}
 {{- else -}}
   {{- $bits := slice -}}
@@ -77,7 +77,7 @@
 {{ end -}}
 {{ if $ps -}}
 <ul class="rows">
-{{ range $ps }}{{ partial "status-project.html" (dict "p" . "guest" false "rate" $rate "unknown" $unknown) }}
+{{ range $ps }}{{ partial "status-project.html" (dict "p" . "rate" $rate "unknown" $unknown) }}
 {{ end -}}
 </ul>
 {{ end -}}
