@@ -26,7 +26,7 @@
 .mark { position: absolute; top: 0; right: 0; width: 56px; height: 56px; display: block; line-height: 0; border: 0; text-decoration: none; }
 .mark svg { width: 100%; height: 100%; display: block; }
 .mark .mark-turn { transform-box: view-box; transform-origin: 120px 120px; animation: mark-spin 6s linear infinite paused; }
-.mark:hover .mark-turn, .mark:focus-visible .mark-turn { animation-play-state: running; }
+.mark:hover .mark-turn { animation-play-state: running; }
 @keyframes mark-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .mark .mark-turn { animation: none; } }
 @media (max-width: 720px) { .mark { width: 44px; height: 44px; } .projhead:has(.mark) .pagetitle { padding-right: 48px; } }

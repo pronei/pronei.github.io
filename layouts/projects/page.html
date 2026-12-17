@@ -4,7 +4,7 @@
     {{ with .Params.mark }}
     {{- $svg := resources.Get .svg -}}
     {{- if not $svg }}{{ errorf "project mark %q not found under assets/" .svg }}{{ end -}}
-    <a class="mark" href="{{ .href }}" title="{{ .title }}" aria-label="{{ .title }}">{{ $svg.Content | safeHTML }}</a>
+    <span class="mark" aria-hidden="true">{{ $svg.Content | safeHTML }}</span>
     {{ end }}
     {{ with .Params.greek }}<span class="glyph big" aria-hidden="true">{{ .glyph }}</span>{{ end }}
     <h1 class="pagetitle">{{ .Title }}</h1>
