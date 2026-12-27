@@ -13,14 +13,16 @@
 // What it writes, for the projects and services the page already has, matched by name (rows the
 // document lacks keep the look they last had; ones the page lacks are ignored): each service's
 // and endpoint's status, word, latency, history strip and summary, errors, stale marks and "last
-// known" time; each project's status and roll-up word ("1 of 2 down"); then, from the rows as they
+// known" time; each traced route's request count and percentiles, matched by label, and the "last
+// known" line over the routes; each project's status and roll-up word ("1 of 2 down"); then, from the rows as they
 // now stand, the headline and the tally's bits, and the "as of" line's time. "Everything
 // unknown" is judged against the visitor's clock on every attempt, for whichever document is
 // drawn: one older than two slots puts the board in that state (as the build does by Hugo's
 // clock), a newer one takes it out. The state takes in every row, those the document lacks too,
 // and a row the next document still lacks gets back the look it had before the state.
 // Never touched: which rows exist, repository facts and build chips (the tally's
-// "N builds failing" counts the chips as built), drift, shipped, release, the percentiles, the
+// "N builds failing" counts the chips as built), drift, shipped, release, the percentiles of
+// services and endpoints (a route's are its own figures, drawn with its count), the
 // tally's counts, and whether a row is open (the visitor's:
 // board-fold.ts, imported below, only holds a row open while it folds shut).
 //
@@ -29,7 +31,7 @@
 // tests/status-live: status-board.html (headline, tally, notice, the foot's time),
 // status-state.html (unknown), status-project.html (marks and the unknown state's overrides),
 // status-rollup.html, status-strip.html, status-strip-sum.html, status-slow.html,
-// status-latency.html, status-last-known.html, status-endpoints.html.
+// status-latency.html, status-last-known.html, status-pct.html, status-requests.html, status-endpoints.html.
 //
 // Every time the board prints (the "as of" line, the notice, "last known") Hugo writes in UTC, in
 // a <time> that holds the instant. The script prints each in the visitor's local time, named by
@@ -40,9 +42,11 @@ import { live as P } from "@params";
 import "./board-fold";
 
 type Endpoint = { label?: unknown; status?: unknown; latencyMs?: unknown };
+type Route = { label?: unknown; requests?: unknown; latency?: unknown };
+type Traffic = { checkedAt?: unknown; stale?: unknown; routes?: unknown };
 type Service = {
   name?: unknown; status?: unknown; stale?: unknown; checkedAt?: unknown; history?: unknown;
-  latencyMs?: unknown; errors?: unknown; slowMs?: unknown; endpoints?: unknown;
+  latencyMs?: unknown; errors?: unknown; slowMs?: unknown; endpoints?: unknown; traffic?: unknown;
 };
 type Project = { name?: unknown; status?: unknown; services?: unknown };
 type Doc = { schemaVersion?: unknown; generatedAt?: unknown; slotSeconds?: unknown; projects?: unknown };
@@ -114,6 +118,9 @@ function fillWith(f: string, el: Node): (string | Node)[] {
 const time = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : NaN);
 const text = (v: unknown): string => (v == null ? "" : String(v));
 const list = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+const record = (v: unknown): v is Record<string, unknown> => v != null && typeof v === "object";
+const labelled = <T extends { label?: unknown }>(items: T[], label: string): T | undefined =>
+  items.find((x) => record(x) && x.label === label);
 const named = <T extends { name?: unknown }>(items: T[], name: string): T | undefined =>
   items.find((x) => x != null && typeof x === "object" && x.name === name);
 
@@ -208,6 +215,66 @@ function drawLatency(el: Element | null, v: unknown): void {
   }
 }
 
+// "4.2k requests" (status-requests.html)
+function requestWords(v: unknown): string {
+  const n = typeof v === "number" ? Math.trunc(v) : 0;
+  if (n < 1000) return fill(n === 1 ? W.requests.one : W.requests.n, n);
+  const m = n >= 1_000_000;
+  const tenths = Math.round(n / (m ? 100_000 : 100));
+  const whole = Math.trunc(tenths / 10), rest = tenths % 10;
+  return rest ? fill(m ? W.requests.mTenths : W.requests.kTenths, whole, rest) : fill(m ? W.requests.m : W.requests.k, whole);
+}
+
+// a route's percentiles, or nothing when it has too few samples (status-pct.html)
+function drawPct(sig: Element | null, v: unknown): void {
+  if (!record(v)) {
+    sig?.replaceChildren();
+    return;
+  }
+  const pct = span("pct", "");
+  pct.title = W.pct.title;
+  for (const p of [50, 95, 99]) {
+    const q = span("q", "");
+    const name = document.createElement("i");
+    name.textContent = fill(W.pct.q, p);
+    q.append(name, text(v[`p${p}`]));
+    pct.append(q);
+  }
+  pct.append(span("u", W.lat.unit));
+  sig?.replaceChildren(pct);
+}
+
+// The endpoint card's traced routes (status-endpoints.html): the figures of the rows it has,
+// matched by label, and the "last known" line over them. With no traffic (the build's document,
+// or one that has none for the service) the rows stay as they are, and only the line's time is
+// written again, as it takes a date once it is a day old.
+function drawTraffic(card: Element | null, t: Traffic | null, now: number): void {
+  const first = card?.querySelector(":scope > .eps > .route");
+  if (!card || !first) return;
+  let line = card.querySelector(":scope > .eps > .ep-known");
+  if (t) {
+    const routes = list<Route>(t.routes);
+    for (const li of card.querySelectorAll(":scope > .eps > .route")) {
+      const r = labelled(routes, nameOf(li.querySelector(":scope > .ident > .name")));
+      if (!r) continue;
+      drawPct(li.querySelector(":scope > .sig"), r.latency);
+      li.querySelector(":scope > .req")?.replaceChildren(requestWords(r.requests));
+    }
+    if (!t.stale) {
+      line?.remove();
+      return;
+    }
+    if (!line) {
+      line = document.createElement("li");
+      line.className = "ep-known";
+      line.append(span("missed", ""));
+      first.before(line);
+    }
+  }
+  const at = lastKnown(t ? t.checkedAt : line?.querySelector("time")?.dateTime, now);
+  line?.querySelector(":scope > .missed")?.replaceChildren(...(at ? [`${W.lastKnown} `, at] : [W.lastKnown]));
+}
+
 // one <i class="t …"> per slot, oldest first; existing marks keep their element
 function drawMarks(strip: Element | null, h: string[]): void {
   if (!strip) return;
@@ -275,8 +342,8 @@ function drawService(el: HTMLElement, s: Service | null, unknown: boolean, now: 
     }
     // the endpoint card's rows, matched by label (status-endpoints.html)
     const eps = list<Endpoint>(s.endpoints);
-    for (const li of el.querySelectorAll<HTMLElement>(":scope > .ident > .ep-trig > .eps-card .ep")) {
-      const e = eps.find((x) => x != null && typeof x === "object" && x.label === nameOf(li.querySelector(":scope > .ident > .name")));
+    for (const li of el.querySelectorAll<HTMLElement>(":scope > .ident > .ep-trig > .eps-card .ep:not(.route)")) {
+      const e = labelled(eps, nameOf(li.querySelector(":scope > .ident > .name")));
       if (!e) continue;
       const st = text(e.status) || "unknown";
       li.dataset.status = st;
@@ -284,6 +351,7 @@ function drawService(el: HTMLElement, s: Service | null, unknown: boolean, now: 
       drawStatus(li.querySelector(":scope > .status"), st, false);
     }
   }
+  if (facts) drawTraffic(el.querySelector(":scope > .ident > .ep-trig > .eps-card"), record(s?.traffic) ? s.traffic : null, now);
   const look = lookOf(el, s && { status: markOf(s), stale: !!s.stale }, unknown);
   const k = unknown ? "unknown" : look.status;
   const stale = unknown || look.stale;

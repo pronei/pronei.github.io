@@ -252,7 +252,7 @@
   :root.skin-belladonna .board .pop-note { font-size: 9px; letter-spacing: 0.06em; }
   :root.skin-belladonna .board .ep { border-top-color: var(--bd-line); }
   :root.skin-belladonna .board .ep .name { font-family: var(--bd-mono); font-size: 10px; }
-  :root.skin-belladonna .board .pct { font-size: 9.5px; }
+  :root.skin-belladonna .board .pct, :root.skin-belladonna .board .req { font-size: 9.5px; }
   :root.skin-belladonna .board button.name, :root.skin-belladonna .board .svc .name { font-family: var(--bd-mono); font-size: 10px; text-decoration-color: color-mix(in oklab, var(--c-accent) 75%, transparent); }
   :root.skin-belladonna .board .ep-n { font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; }
   :root.skin-belladonna .board button.name:hover, :root.skin-belladonna .board button.drift:hover { color: var(--c-accent-text); }

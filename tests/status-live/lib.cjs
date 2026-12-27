@@ -151,17 +151,19 @@ const OWNED = {
   project: ["status"],
   service: ["status", "stale", "checkedAt", "history", "latencyMs", "errors", "slowMs"],
   endpoint: ["status", "latencyMs"],
+  traffic: ["checkedAt", "stale"],
+  route: ["requests", "latency"],
 };
 
-// The parts of the board drawn from fields the script does not own: percentiles (.pct) and the
-// probe count in an endpoint card's head (.pop-win), both from `latency`; "shipped", drift and
+// The parts of the board drawn from fields the script does not own: percentiles (.pct), a traced
+// route's apart, and the probe count in an endpoint card's head (.pop-win), both from `latency`; "shipped", drift and
 // "pushed" (.fresh); the repository sub-row (.svc.repo); a library's repository facts
 // (.proj > .row > .sig); the build chips (R3: as built).
-const NOT_OWNED = ".pct, .pop-win, .fresh, .svc.repo, .proj > .row > .sig, .chip.build";
+const NOT_OWNED = ".pct:not(.route .pct), .pop-win, .fresh, .svc.repo, .proj > .row > .sig, .chip.build";
 
 // The document the script's board stands for, when a page built from `page` applies `doc`: the
-// page's document, with each owned field of each project, service and endpoint that `doc` also
-// has (by name or label) taken from it. Rows `doc` lacks stay as built; its others are ignored.
+// page's document, with each owned field of each project, service, endpoint and traced route that `doc`
+// also has (by name or label) taken from it. Rows `doc` lacks stay as built; its others are ignored.
 function merged(page, doc) {
   const take = (to, from, keys) => { for (const k of keys) { if (k in from) to[k] = from[k]; else delete to[k]; } };
   const out = structuredClone(page);
@@ -177,6 +179,12 @@ function merged(page, doc) {
       for (const e of s.endpoints || []) {
         const f = (t.endpoints || []).find((x) => x && x.label === e.label);
         if (f) take(e, f, OWNED.endpoint);
+      }
+      if (!s.traffic || !t.traffic) continue;
+      take(s.traffic, t.traffic, OWNED.traffic);
+      for (const r of s.traffic.routes) {
+        const q = t.traffic.routes.find((x) => x && x.label === r.label);
+        if (q) take(r, q, OWNED.route);
       }
     }
   }

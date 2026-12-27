@@ -308,11 +308,11 @@
 .board .pct .q i { margin-right: 4px; font-style: normal; color: var(--ink-dim); }
 .board .pct .u { margin-left: -6px; color: var(--ink-dim); }
 
-/* ── card triggers: a service with endpoints, and the repository's drift ── */
+/* ── card triggers: a service with endpoints or routes, and the repository's drift ── */
 .board .pop-btn { appearance: none; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .board .pop-btn:focus-visible { outline: 2px solid var(--c-accent-text); outline-offset: 2px; border-radius: 2px; }
 /* the name is the trigger: dotted underline and a count say "there is more here". A service
-   with no endpoints keeps a plain name and promises nothing. */
+   with neither keeps a plain name and promises nothing. */
 .board button.name { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; font-family: var(--font-display); font-size: 11.5px; line-height: 1.5; color: var(--ink); text-decoration: underline dotted var(--ink-dim); text-underline-offset: 4px; }
 .board .ep-n { font-family: var(--font-mono); font-size: 10px; color: var(--ink-dim); text-decoration: none; }
 .board button.name:hover, .board button.name[aria-expanded="true"] { color: var(--c-accent-text); text-decoration-color: currentColor; }
@@ -348,6 +348,9 @@
    as wide as its rows need and never wider than the board; the drift card hangs under its cell */
 .board .ep-trig { position: relative; }
 .board .eps-card { top: 100%; left: 0; width: max-content; max-width: min(440px, 92cqi); }
+/* a route's request count and its own "ms" take more room than a status word: 440px would cut
+   every label short. :where() adds no weight, so the narrow board's sheet still wins */
+.board .eps-card:where(:has(.route)) { max-width: min(600px, 92cqi); }
 .board .fresh { position: relative; }
 .board .drift { position: relative; }
 .board .fresh .pop, .board .drift > .pop { top: 100%; left: -10px; width: max-content; max-width: min(300px, 86cqi); }
@@ -379,6 +382,14 @@
 .board .ep .lat { justify-self: end; }
 .board .ep > .status { grid-area: 1 / -2; }
 .board .ep .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 11.5px; }
+/* a traced route: a row in the same columns, without a mark, a latest latency or a status. Its
+   percentiles keep their column (and their own "ms", with no latency beside them to carry it),
+   and its request count stands where the status word does, as a figure */
+.board .ep > .req { grid-area: 1 / -2; justify-self: end; font-family: var(--font-mono); font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--ink-mute); white-space: nowrap; }
+.board .route .pct { grid-area: 1 / 4; }
+/* stale routes: "last known" and when, on a line of its own over them, from the labels' edge */
+.board .ep-known { grid-column: 1 / -1; padding: 5px 0 5px calc(var(--ep-mark) + var(--ep-gap)); border-top: 1px solid var(--hairline); }
+.board .ep-known + .route { border-top: 0; padding-top: 0; }
 
 /* shown: by hover in place, or open in the top layer */
 /* the hover target is the service's name, the collapsed row's drift, or the repository's
@@ -611,6 +622,7 @@
   .board .eps { grid-template-columns: var(--ep-mark) minmax(0, 1fr) max-content; }
   .board .ep { row-gap: 3px; }
   .board .ep > .sig { grid-area: 2 / 2 / auto / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+  .board .ep > .sig:empty { display: none; }   /* a route with a count alone is one line */
   @supports (anchor-scope: --a) {
     .board .eps-card:popover-open { position-anchor: --row; top: calc(anchor(bottom) - 4px); left: calc(anchor(--board left) + 10px); right: calc(anchor(--board right) + 10px); position-try-fallbacks: flip-block; }
   }

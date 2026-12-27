@@ -30,7 +30,9 @@ over the service's threshold, which in December 2026 is 3 seconds for every serv
 
 **What the board shows.** Each service has a status (operational, degraded, down or unknown),
 its latest response time, its p50, p95 and p99 over the 7 days once it has enough probes, and
-whether its errors are quiet or noisy. A noisy service is still up, so it is counted apart and
+whether its errors are quiet or noisy. For a service that sends traces, Orpheus can also publish
+a few named routes with the real requests they served over the 7 days: a rounded count for each and, from
+200 samples on, its p50, p95 and p99. A noisy service is still up, so it is counted apart and
 never as degraded. Each repository has its build verdict, open issues and pull requests, its
 latest release and its last push. A deployed project also shows the commit it last shipped
 and, where it has a staging branch, its drift: the commits there that the production branch
@@ -42,8 +44,8 @@ is more than two slots (12 hours) old, by the build's clock or later by the visi
 whole board says "status unknown" and when Orpheus last reported, rather than show old news as
 current.
 
-**Read-only.** Orpheus reads with read-only tokens. Its document names endpoints by label,
-never by address, and carries no error text and no issue or pull-request title. This site
+**Read-only.** Orpheus reads with read-only tokens. Its document names endpoints and
+routes by label, never by address, and carries no error text and no issue or pull-request title. This site
 fetches it whenever it builds, every 6 hours and on each push to the site; between builds the
 front page fetches it again, at most once a minute while the tab is visible. With JavaScript
 off, the board is the HTML the build made.

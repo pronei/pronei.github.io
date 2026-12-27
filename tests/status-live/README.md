@@ -55,13 +55,14 @@ script's), and any difference is printed.
 
 1. **Equivalence.** A page built from one sample, after the script applies another sample
    dated five minutes later, against two builds of Hugo's: (a) the applied sample itself, in
-   every part the script owns (`lib.cjs`'s `NOT_OWNED` lists the parts left out: percentiles,
-   an endpoint card's probe count, "shipped", drift, repository facts, build chips); (b) the
+   every part the script owns (`lib.cjs`'s `NOT_OWNED` lists the parts left out: percentiles
+   other than a traced route's, an endpoint card's probe count, "shipped", drift, repository facts, build chips); (b) the
    page's own document with the script's fields taken from the applied one (`lib.cjs`'s
    `merged` and `OWNED`), the whole board, which also shows that nothing the script does not
-   own has moved. Cases: each of the five samples, a silent service days old, a page built
+   own has moved. Cases: each of the six samples, a silent service days old, a page built
    from the repository's sample (the "everything unknown" state) taken out by a fresh
-   document, and a document that lacks a project and a service the page has and has others
+   document, traced routes (stale and fresh again, percentiles come and gone, a route or all of
+   `traffic` gone from the document, a service with routes and no endpoint), and a document that lacks a project and a service the page has and has others
    the page lacks.
 2. **Byte for byte.** A 503 with Retry-After, a 404, a dead port, an older document, an equal
    `generatedAt`, `schemaVersion: 2`, a body that does not parse, and a document with no
@@ -78,7 +79,8 @@ script's), and any difference is printed.
    state, and a fresh one takes the board out of it. After a document that lacks a project and
    a service the page has, 13 hours on with every fetch failing, those rows read unknown with
    the rest (= Hugo's build of check 1's merged document at that clock), and a fresh document
-   that still lacks them gives them back the look they had before, here the build's. Relative
+   that still lacks them gives them back the look they had before, here the build's. A stale route's "last
+   known" time takes its date once it is a day old. Relative
    times ("shipped 3d ago") are the page's build's, so these compare the parts the script owns.
 4. **JavaScript off, cadence.** Without JavaScript the board is complete and equals
    Hugo's. Attempts: one at idle after load, none again before 60 s, none while the tab is
@@ -113,7 +115,8 @@ script's), and any difference is printed.
    (the strip's summary and label, "2 slow (p95 over 3 s)"), a noisy service, a stale repository
    ("facts last known" and its `<time>`), a project with no services and a stale repository, one
    with neither, everything unknown with the service silent for days (a dated "last known", 28
-   slots with no probe), and endpoints with a repository and drift.
+   slots with no probe), endpoints with a repository and drift, and traced routes: beside endpoints, stale, with no
+   endpoint (the button counts routes, the head says "7 days"), and each form of a request count.
 
 The files: `run.cjs` (the checks), `lib.cjs` (the fake Orpheus, the static server, the Hugo
 build, the comparison), `scan-templates.cjs` (check 7's scan of the templates, which needs

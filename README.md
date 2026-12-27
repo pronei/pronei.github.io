@@ -118,18 +118,19 @@ and `/llms-full.txt`, with absolute dates; "3d ago" on the board is rendered at 
 ([rel-time.html](layouts/_partials/rel-time.html)).
 
 Between builds the front page brings the board's numbers up to date itself
-([assets/js/status-live.ts](assets/js/status-live.ts), about 12 KB with the fold script
+([assets/js/status-live.ts](assets/js/status-live.ts), about 13 KB with the fold script
 below, 5 KB gzipped, loaded on the front page only). Once the page is idle it fetches the
 snapshot again, then at most once a minute while the tab is visible and never while it is
 hidden. It applies a document only if the answer is a 200 that parses, has `schemaVersion` 1
 and a newer `generatedAt`; anything else (an error, no answer within 20 s, an older
 document) leaves the board as it is. It sends no cookie and no referrer. It updates what already has a place on the
 board, matched by name: statuses and their words, latencies, the history strips and their
-summaries, "last known" times, each project's roll-up, the headline and the tally's status
-words (the counts before them and "N builds failing" stay as built), the
+summaries, "last known" times, traced routes' request counts and
+percentiles, each project's roll-up, the headline and the tally's status words (the counts before them and "N builds failing" stay as built), the
 time on the "as of" line, and the "status unknown" state, judged by the visitor's clock.
-Which projects and services exist, repository facts, drift, releases,
-percentiles and the files for AI agents wait for the next build. Its words come from Hugo
+Which projects, services, endpoints and routes exist, repository facts, drift, releases, the
+percentiles of services and endpoints, and the files for AI agents wait for the next
+build. Its words come from Hugo
 ([status-words.html](layouts/_partials/status-words.html), handed over through `@params`).
 Its checks, against Hugo's own builds in Chromium, Firefox and WebKit, are in
 [tests/status-live](tests/status-live/README.md) (Node and Playwright, installed outside
@@ -152,7 +153,13 @@ folds it by CSS and WebKit shuts it at once; with reduced motion it opens and sh
 
 A service with endpoints has a name that is a button, its endpoint count beside it. The card
 it opens lists each endpoint with its status, its latest latency and, once there are enough
-probes, its percentiles. It shows on hover over the name, after the same wait, and a click, a
+probes, its percentiles. Under them it lists the service's traced routes, when Orpheus sends
+any (`traffic`: real requests over the last 7 days, read from traces, not probes): each route's
+label, its request count ("4.2k requests") and, from 200 samples on, its percentiles. A route
+is neither up nor down, so it has no mark and no status word, and it is never counted as an
+endpoint; stale figures stand under a "last known" line with their time. A service with routes
+and no endpoint has the button and the card too, and its button counts the routes. The card
+shows on hover over the name, after the same wait, and a click, a
 tap, Enter or Space opens it in the top layer against the name, flipped above it or to its
 other side near the window's edges. A browser without CSS anchor positioning opens it as a
 sheet in the middle of the window, which names its service; on a phone-width board it is a

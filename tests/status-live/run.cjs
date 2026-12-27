@@ -28,7 +28,7 @@ const H13 = L.shift(C, 13 * 60); // 13 h later: more than two six-hour slots
 const H30 = L.shift(C, 30 * 60); // 30 h later: a service's "last known" reads its date
 
 const F = (name, at) => (at ? L.dated(L.fixture(name), at) : L.fixture(name));
-const SAMPLES = ["all-up", "one-down", "degraded", "stale", "endpoints"];
+const SAMPLES = ["all-up", "one-down", "degraded", "stale", "endpoints", "traffic"];
 
 // stale, with its silent service's last probe three days before the snapshot
 function staleDays(at) {
@@ -47,6 +47,14 @@ function mismatched(at, base = "all-up") {
   const g = d.projects.find((p) => p.name === "grepthink2");
   g.services.push({ ...g.services[1], name: "worker", status: "down", latencyMs: null });
   d.projects.push({ ...g, name: "not-on-the-page", status: "down" });
+  return d;
+}
+
+// the traffic sample, its traced routes changed by `change(traffic, service)`
+function withTraffic(at, change) {
+  const d = F("traffic", at);
+  const s = d.projects.flatMap((p) => p.services || []).find((x) => x.traffic);
+  change(s.traffic, s);
   return d;
 }
 
@@ -230,8 +238,27 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
       for (const x of [...SAMPLES, "stale-days"]) {
         const from = x === "all-up" ? "one-down" : "all-up";
         const doc = x === "stale-days" ? staleDays(T1) : F(x, T1);
-        await equivalence(`${from} page, ${x} applied`, F(from, T0), await site(`page:${from}`, F(from, T0)), doc);
+        await equivalence(`${from} page, ${x} applied`, F(from, T0), await site(`page:${from}`, F(from, T0)), doc,
+          { plain: x !== "traffic" }); // the page has no route rows, and gets none
       }
+      // traced routes: the figures of the rows the page has, their percentiles (come and gone) and
+      // the "last known" line over them (come and gone, its date after a day)
+      const quiet = (at) => withTraffic(at, (t) => {
+        t.stale = true;
+        t.checkedAt = L.shift(T0, -20 * 60);
+        t.routes = t.routes.map((r, i) => (i === 0 ? { label: r.label, requests: 1 } : { ...r, requests: [0, 1500000, 42000][i], latency: { p50: 90, p95: 180, p99: 360 } }));
+      });
+      const routesOnly = (change) => (at) => withTraffic(at, (t, s) => { delete s.endpoints; if (change) change(t); });
+      const longStale = (at) => withTraffic(at, (t) => { t.stale = true; t.checkedAt = L.shift(T0, -40 * 60); });
+      for (const [name, page, doc, plain] of [
+        ["quiet, stale routes page, traffic applied", quiet, (at) => F("traffic", at), true],
+        ["traffic page, quiet, stale routes applied", (at) => F("traffic", at), quiet, true],
+        ["traffic page, routes stale for days applied", (at) => F("traffic", at), longStale, true],
+        ["routes and no endpoint page, stale ones applied", routesOnly(), routesOnly((t) => { t.stale = true; }), true],
+        ["traffic page, a document without one of its routes, with another", (at) => F("traffic", at),
+          (at) => withTraffic(at, (t) => { t.routes[0].label = "not on the page"; t.routes[1].requests = 990; }), false],
+        ["stale routes page, a document without traffic", quiet, (at) => F("all-up", at), false],
+      ]) await equivalence(name, page(T0), await site(`page:${name}`, page(T0)), doc(T1), { plain });
       // built from the repository's sample (everything unknown), taken out by a fresh document
       await equivalence("sample page (unknown), one-down applied", F("all-up"), await site("page:sample", null), F("one-down", T1));
       // a document that lacks a project and a service the page has, and has ones it lacks: the
@@ -352,6 +379,19 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
           await p.settled(3);
           report("then a fresh document takes it out", L.difference(want.fresh, await p.board(L.NOT_OWNED)));
         }
+        await p.close();
+      }
+      // stale routes read 13 h before the snapshot: their "last known" time takes its date once it
+      // is a day old by the visitor's clock
+      {
+        const doc = withTraffic(T0, (t) => { t.stale = true; t.checkedAt = L.shift(T0, -13 * 60); });
+        orf.answers.main = { code: 503 };
+        const dir = await site("page:stale routes", doc);
+        orf.answers.main = { code: 503 };
+        const p = await open(dir, { clock: H13 });
+        await p.settled(1);
+        report("stale routes viewed 13 h later, every fetch failing = Hugo's build at that clock",
+          L.difference(await at(doc, "hugo:stale routes@13 h", H13), await p.board(L.NOT_OWNED)));
         await p.close();
       }
       // a document that lacks a project and a service the page has (slug-mcp, caltrip's "live"),
@@ -692,9 +732,13 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
       const staleRepo = { checkedAt: "2026-12-02T06:00:00Z", stale: true, ci: "success", pushedAt: "2026-11-19T21:58:12Z",
         issues: 6, prs: 1, release: { tag: "v1.2.0", at: "2026-11-19T18:28:37Z" } };
       const ok = (n) => Array(n).fill("ok");
+      const probed = { latency: { p50: 153, p95: 338, p99: 2933, samples: 1511 }, endpoints: [{ label: "health", status: "operational", latencyMs: 185 }] };
+      const { traffic } = F("traffic").projects.flatMap((p) => p.services || []).find((s) => s.traffic);
+      const routes = ["list projects: p50210p95640p991900ms 4.2k requests", "sprint board: p50480p951300p993100ms 3k requests", "submit report: 310 requests"];
       // name, snapshot, and what its project's row says: the row's and each service's status, each "last
       // known" line (where it is, its words, its <time>'s datetime and layout), each strip's
-      // summary and label, each errors value, the endpoint cards and the drift buttons
+      // summary and label, each errors value, the endpoint cards, what each lists (its button, its
+      // name, its head), their traced routes (a mark or a status in one would show) and the drift buttons
       const shapes = [
         ["a stale service", withSample((p, s) => Object.assign(s, { stale: true, checkedAt: "2026-12-02T11:40:00Z" })), {
           missed: ["service: orpheus did not probe · last known 11:40 UTC [2026-12-02T11:40:00Z lkTime]"] }],
@@ -714,7 +758,17 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
           row: "unknown", services: ["unknown"], sums: ["28 slots · 28 no probe"],
           missed: ["service: orpheus did not probe · last known 2026\u2060-\u206011\u2060-\u206029\u00a011:40\u00a0UTC [2026-11-29T11:40:00Z lkDate]"] }],
         ["endpoints, a repository, drift", withSample((p) => Object.assign(p, F("degraded").projects.find((q) => q.name === "grepthink2"), { name: "sample" })), {
-          services: ["operational", "degraded"], cards: ["ep-sample-frontend", "ep-sample-backend"], drift: ["behind"], missed: [] }],
+          services: ["operational", "degraded"], cards: ["ep-sample-frontend", "ep-sample-backend"], drift: ["behind"], missed: [], routes: [] }],
+        ["endpoints and traced routes", withSample((p, s) => Object.assign(s, probed, { traffic })), {
+          lists: ["1 endpoint | site: 1 endpoint | 7 days · 1,511 probes"], routes, missed: [] }],
+        ["stale routes", withSample((p, s) => Object.assign(s, probed, { traffic: { ...traffic, stale: true } })), {
+          services: ["operational"], routes, missed: ["service: last known 12:00 UTC [2026-12-02T12:00:00Z lkTime]"] }],
+        ["traced routes and no endpoint", withSample((p, s) => Object.assign(s, { latency: probed.latency, traffic })), {
+          lists: ["3 routes | site: 3 routes | 7 days"], cards: ["ep-sample-site"], routes }],
+        ["one traced route, endpoints empty", withSample((p, s) => Object.assign(s, { endpoints: [], traffic: { ...traffic, routes: [{ label: "a", requests: 1 }] } })), {
+          lists: ["1 route | site: 1 route | 7 days"], routes: ["a: 1 request"] }],
+        ["request counts", withSample((p, s) => Object.assign(s, { traffic: { ...traffic, routes: [999, 1000, 9900, 42000, 990000, 1000000, 1500000].map((requests) => ({ label: "a", requests })) } })), {
+          routes: ["999", "1k", "9.9k", "42k", "990k", "1M", "1.5M"].map((n) => `a: ${n} requests`) }],
       ];
       // Runs in a blank page: what the sample project's row says in a built page's HTML
       const says = (html) => {
@@ -731,6 +785,8 @@ function pageHook({ skin, noTimeout, throwOnce, intl }) {
           labels: all(".svc .strip[role=img]", (el) => el.getAttribute("aria-label")),
           errors: all(".svc .err", (el) => el.dataset.errors),
           cards: all(".eps-card", (el) => el.id),
+          lists: all(".ep-trig", (el) => [el.querySelector(".ep-n").textContent, el.querySelector(".eps-card").getAttribute("aria-label"), el.querySelector(".pop-win").textContent].join(" | ")),
+          routes: all(".route", (el) => `${el.querySelector(".name").textContent}: ${[...el.children].slice(1).map((x) => x.textContent).filter(Boolean).join(" ")}${el.dataset.status || el.querySelector(".mark, .status, .lat") ? " (has a status)" : ""}`),
           drift: all(".svc.repo button.drift", (el) => el.dataset.drift),
         };
       };
