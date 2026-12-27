@@ -292,7 +292,7 @@
   :root.skin-manteion .board .ep { border-top-color: var(--mt-border); }
   :root.skin-manteion .board .ep .name { font-family: var(--mt-font-mono); font-size: 13px; color: var(--mt-text-mono); }
   :root.skin-manteion .board .ep .status .word { font-size: 11px; }
-  :root.skin-manteion .board .pct { font-family: var(--mt-font-mono); font-size: 12px; color: var(--mt-text-mono); font-feature-settings: var(--mt-font-feature-mono); }
+  :root.skin-manteion .board .pct, :root.skin-manteion .board .req { font-family: var(--mt-font-mono); font-size: 12px; color: var(--mt-text-mono); font-feature-settings: var(--mt-font-feature-mono); }
   :root.skin-manteion .board .pct .q i, :root.skin-manteion .board .pct .u { color: var(--mt-muted-foreground); }
   :root.skin-manteion .board button.name { font-family: var(--mt-font-mono); font-size: 12px; font-weight: 500; color: var(--mt-text-mono); text-decoration-color: var(--mt-input); }
   :root.skin-manteion .board .ep-n { font-family: var(--mt-font-sans); font-size: 11px; color: var(--mt-muted-foreground); }

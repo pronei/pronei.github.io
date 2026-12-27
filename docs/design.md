@@ -154,3 +154,14 @@ Theme swap: switching `background` to signal-dusk re-derived every accent to amb
   when its stylesheet is in, and Back and Forward come back in the look the tab is in. The
   photograph is decoded with the paint, so a page change no longer shows a few dark frames
   without it.
+- 2026-12-26 — the endpoint card lists a service's traced routes (`traffic` in Orpheus's
+  document: real requests over 7 days, not probes) under its endpoints. A route has a request
+  count and percentiles, and no mark or status word: it has no up or down, and an empty mark
+  would read as "unknown". The count stands in the status column, so the percentiles line up
+  with the endpoints'. The head and the button still count endpoints and probes alone; a
+  service with routes and no endpoint gets a button that counts routes ("3 routes") and a head
+  that says "7 days", since no row in that card is a probe's. Stale figures take a "last known"
+  line over the routes, not on each. A card with routes may be 600px wide, not 440px, which cut
+  every label short. The browser refresh writes a route's percentiles, though not a service's or
+  an endpoint's: a count and percentiles from two different reads would not describe the same
+  requests. Without `traffic` the board is byte for byte what it was.

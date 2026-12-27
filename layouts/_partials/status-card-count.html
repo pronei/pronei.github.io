@@ -1,0 +1,13 @@
+{{- /* What a service's endpoint card lists, as its button and the card's own name say it:
+     "2 endpoints", its probed endpoints alone; "3 routes" for a service with traced routes
+     (`traffic`) and no endpoint; "" for one with neither, which has no button and no card. Routes
+     are never counted as endpoints. Called with a service. */ -}}
+{{- $out := "" -}}
+{{- $ne := len (default slice .endpoints) -}}
+{{- $nr := 0 -}}{{- with .traffic }}{{ $nr = len (default slice .routes) }}{{ end -}}
+{{- if $ne -}}
+  {{- $out = printf "%d %s" $ne (cond (eq $ne 1) "endpoint" "endpoints") -}}
+{{- else if $nr -}}
+  {{- $out = printf "%d %s" $nr (cond (eq $nr 1) "route" "routes") -}}
+{{- end -}}
+{{- return $out -}}

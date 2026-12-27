@@ -1,0 +1,17 @@
+{{- /* A traced route's request count over the 7 days: "310 requests", "4.2k requests", "3k
+     requests", "1.5M requests". Orpheus rounds it to two significant figures, so a tenth of a
+     thousand or of a million loses nothing. Called with the count; returns the words. */ -}}
+{{- $w := (partialCached "status-words.html" "words").requests -}}
+{{- $n := int (default 0 .) -}}
+{{- $out := printf (cond (eq $n 1) $w.one $w.n) $n -}}
+{{- if ge $n 1000 -}}
+  {{- $m := ge $n 1000000 -}}
+  {{- $tenths := int (math.Round (div $n (cond $m 100000.0 100.0))) -}}
+  {{- $whole := div $tenths 10 -}}{{- $rest := mod $tenths 10 -}}
+  {{- if $rest -}}
+    {{- $out = printf (cond $m $w.mTenths $w.kTenths) $whole $rest -}}
+  {{- else -}}
+    {{- $out = printf (cond $m $w.m $w.k) $whole -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

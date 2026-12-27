@@ -308,7 +308,7 @@
   :root.skin-caltrip .board .ep { border-top-color: var(--ct-hairline); }
   :root.skin-caltrip .board .ep .name { font-family: var(--ct-font-sans); font-size: 14px; font-weight: 700; color: var(--ct-ink); }
   :root.skin-caltrip .board .ep .status { font-family: var(--ct-font-sans); font-size: 13px; font-weight: 600; }
-  :root.skin-caltrip .board .pct { font-family: var(--ct-font-mono); font-size: 12px; font-weight: 600; color: var(--ct-ink-2); }
+  :root.skin-caltrip .board .pct, :root.skin-caltrip .board .req { font-family: var(--ct-font-mono); font-size: 12px; font-weight: 600; color: var(--ct-ink-2); }
   :root.skin-caltrip .board .pct .q i, :root.skin-caltrip .board .pct .u { font-family: var(--ct-font-sans); font-weight: 600; color: var(--ct-ink-3); }
   :root.skin-caltrip .board button.name { font-family: var(--ct-font-sans); font-size: 14px; font-weight: 700; color: var(--ct-ink); text-decoration: underline; text-decoration-color: var(--ct-local-ring); text-underline-offset: 3px; }
   :root.skin-caltrip .board .ep-n { font-family: var(--ct-font-sans); font-size: 12px; font-weight: 600; color: var(--ct-ink-3); }

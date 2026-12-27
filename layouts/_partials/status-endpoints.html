@@ -6,16 +6,27 @@
      generic element, which ARIA does not let a label name); its head shows only the window
      ("7 days · N probes"), and keeps the service's name hidden for the sheet a browser without
      anchor positioning opens it as (board.css).
-     Called with (dict "p" project "s" service); draws nothing when the service has no endpoints.
-     The probe count comes from the service's latency; with no count there, the card says "7 days". */ -}}
+     Under the endpoints, one row per traced route (the service's `traffic`: real requests, not
+     probes), in the same columns: its label, its percentiles once it has enough samples, and its
+     request count. A route is neither up nor down, so its row has no mark and no status word. When
+     the routes' figures are stale, a line over them says "last known" and when they were read.
+     Called with (dict "p" project "s" service); draws nothing when the service has neither.
+     The head describes the probes. Their count comes from the service's latency; with no count
+     there, or with no endpoint in the card, it says "7 days", which is the routes' window too. */ -}}
 {{- $s := .s -}}
-{{- with $s.endpoints -}}
-{{- $n := len . -}}
-{{- $count := printf "%d %s" $n (cond (eq $n 1) "endpoint" "endpoints") -}}
-<div class="pop eps-card" id="{{ printf "ep-%s-%s" (anchorize $.p.name) (anchorize $s.name) }}" popover role="group" aria-label="{{ $s.name }}: {{ $count }}"><p class="pop-head"><span class="pop-title">{{ $s.name }} · {{ $count }}</span><span class="pop-win">7 days{{ with $s.latency }}{{ with .samples }} · {{ lang.FormatNumber 0 . }} probes{{ end }}{{ end }}</span></p><ul class="eps">
-  {{- range . -}}
+{{- $w := partialCached "status-words.html" "words" -}}
+{{- $count := partial "status-card-count.html" $s -}}
+{{- with $count -}}
+<div class="pop eps-card" id="{{ printf "ep-%s-%s" (anchorize $.p.name) (anchorize $s.name) }}" popover role="group" aria-label="{{ $s.name }}: {{ $count }}"><p class="pop-head"><span class="pop-title">{{ $s.name }} · {{ $count }}</span><span class="pop-win">7 days{{ if $s.endpoints }}{{ with $s.latency }}{{ with .samples }} · {{ lang.FormatNumber 0 . }} probes{{ end }}{{ end }}{{ end }}</span></p><ul class="eps">
+  {{- range $s.endpoints -}}
   {{- $st := default "unknown" .status -}}
   <li class="ep" data-status="{{ $st }}"><span class="mark" aria-hidden="true"></span><span class="ident"><span class="name">{{ .label }}</span></span><span class="sig">{{ partial "status-latency.html" . }}{{ partial "status-pct.html" .latency }}</span><span class="status"><span class="word">{{ $st }}</span></span></li>
+  {{- end -}}
+  {{- with $s.traffic -}}
+  {{- if and .stale .routes }}{{ $lk := partial "status-last-known.html" .checkedAt }}<li class="ep-known"><span class="missed">{{ $w.lastKnown }}{{ with $lk }} {{ . }}{{ end }}</span></li>{{ end -}}
+  {{- range .routes -}}
+  <li class="ep route"><span class="ident"><span class="name">{{ .label }}</span></span><span class="sig">{{ partial "status-pct.html" .latency }}</span><span class="req">{{ partial "status-requests.html" .requests }}</span></li>
+  {{- end -}}
   {{- end -}}
 </ul></div>
 {{- end -}}

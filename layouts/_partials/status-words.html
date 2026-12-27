@@ -18,12 +18,16 @@
      checkedAt   that time's layout
      rollup   a project's word when K of its N services are down or degraded
      lastKnown, missed, missedAt   a stale service's marks: "last known" by its word, and its
-              sub-row's "orpheus did not probe · last known <time>"
+              sub-row's "orpheus did not probe · last known <time>"; lastKnown is also the words
+              over an endpoint card's stale routes, before their time
      lkTime, lkDate   that time while under a day old, and from a day on: one unbreakable unit,
               plain hyphens each between WORD JOINERs (U+2060, "\u2060") and NO-BREAK SPACEs
               (U+00A0, "\u00a0"), written as escapes so they can be seen here
               (status-last-known.html says why)
      errors   the hidden label before a service's errors value
+     pct      the percentiles' title and names; their unit is lat's (status-pct.html)
+     requests a traced route's request count: one, under a thousand, then thousands and
+              millions, whole or to a tenth (status-requests.html)
      lat      a latency figure's unit, and the dash and words for no response (status-latency.html)
      strip    the sub-row strip's label and its counts (status-strip.html)
      sum      the strip's summary line and its counts (status-strip-sum.html)
@@ -42,6 +46,8 @@
   "lkTime" "15:04 UTC"
   "lkDate" "2006\u2060-\u206001\u2060-\u206002\u00a015:04\u00a0UTC"
   "errors" "errors "
+  "pct" (dict "title" "latency percentiles over 7 days" "q" "p%d")
+  "requests" (dict "one" "%d request" "n" "%d requests" "k" "%dk requests" "kTenths" "%d.%dk requests" "m" "%dM requests" "mTenths" "%d.%dM requests")
   "lat" (dict "unit" "ms" "dash" "—" "none" "no response")
   "strip" (dict "label" "%d six-hour slots over the last 7 days: %s. Latest slot, still filling: %s." "sep" ", " "ok" "%d ok" "slow" "%d slow" "down" "%d down" "none" "%d with no probe" "yet" "no probe yet")
   "sum" (dict "all" "%d slots · all ok" "slots" "%d slots" "sep" " · " "ok" "%d ok" "slow" "%d slow" "down" "%d down" "none" "%d no probe")

@@ -1,9 +1,11 @@
 {{- /* p50, p95 and p99 over the week, figures only: no gauge, no %, nothing that reads as an
-     uptime claim. Orpheus leaves `latency` out under 1,000 successful probes in the 7 days: then
-     nothing is drawn, and the latest figure (status-latency.html) stands alone. Called with a
-     latency object or nil. */ -}}
+     uptime claim. Orpheus leaves `latency` out when it has too few samples in the 7 days: under
+     1,000 successful probes for a service or an endpoint, under 200 sampled requests for a traced
+     route. Then nothing is drawn, and the latest figure (status-latency.html) or the route's
+     request count stands alone. Called with a latency object or nil. */ -}}
+{{- $w := partialCached "status-words.html" "words" -}}
 {{- with . -}}
-<span class="pct" title="latency percentiles over 7 days">
-  {{- range slice "50" "95" "99" -}}<span class="q"><i>p{{ . }}</i>{{ index $ (printf "p%s" .) }}</span>{{- end -}}
-  <span class="u">ms</span></span>
+<span class="pct" title="{{ $w.pct.title }}">
+  {{- range slice 50 95 99 -}}<span class="q"><i>{{ printf $w.pct.q . }}</i>{{ index $ (printf "p%d" .) }}</span>{{- end -}}
+  <span class="u">{{ $w.lat.unit }}</span></span>
 {{- end -}}

@@ -106,13 +106,15 @@ notes:
       December 2026), down, or no probe. The board shows each service's status (operational,
       degraded, down or unknown), its latest response time, its p50, p95 and p99 over the 7
       days once it has enough probes, and whether its errors are quiet or noisy (a noisy
-      service is still up and is counted apart, never as degraded); each repository's build
+      service is still up and is counted apart, never as degraded); for a service that sends
+      traces, a few named routes with their real request counts over the 7 days and, from 200
+      samples on, their p50, p95 and p99; each repository's build
       verdict, open issues and pull requests, latest release and last push; and for a
       deployed project the commit it last shipped and, where it has a staging branch, its
       drift: the commits there that the production branch does not have yet. A service
       Orpheus has stopped probing, or a repository it could not read, keeps its last known
       state, marked "last known" with the time. The public document (schemaVersion 1) names
-      endpoints by label only and carries no error text and no issue or pull-request titles.
+      endpoints and routes by label only and carries no error text and no issue or pull-request titles.
       The site's Hugo build fetches it every 6 hours and on each push to the site, publishes
       it unchanged at /status.json, and falls back to that copy when Orpheus gives nothing
       usable; a snapshot more than two slots (12 hours) old is drawn as "status unknown".
