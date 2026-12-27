@@ -7,6 +7,8 @@
 # only when that skin first rolls. chance = the skin's share of presses; the shares are weights
 # among the skins other than the one showing, so they need not add up to 1.
 # title / slate drive the arrival card the skin's stylesheet draws; either may stand alone; leave both out for none.
+# stations: true sweeps the names of the tabs a page change passes across the screen; the stylesheet
+# draws them (.skin-stations).
 
 skins:
   - name: belladonna
@@ -14,6 +16,7 @@ skins:
     chance: 0.31
     stylesheet: css/skins/belladonna.css
     slate: 35mm · tungsten · santa cruz
+    stations: true
     fonts:
       - { family: Bodoni Moda,  file: fonts/belladonna/bodoni-moda-400.woff2,        weight: "400" }
       - { family: Bodoni Moda,  file: fonts/belladonna/bodoni-moda-400-italic.woff2, weight: "400", style: italic }

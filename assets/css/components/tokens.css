@@ -31,5 +31,9 @@
   --dur-fast: 0.12s;
   --dur: 0.18s;
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  /* a move from one place to another starts and ends at rest, so its curve is slow at both ends;
+     --ease is for something that appears: it sets off at full speed and only slows down */
+  --dur-move: 0.32s;
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
   color-scheme: dark;
 }

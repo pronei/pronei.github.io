@@ -35,4 +35,10 @@
   <link rel="stylesheet" href="{{ $css.RelPermalink }}">
   {{/* theme vars must come after main.css so the derived palette overrides the fallbacks */}}
   {{ partialCached "theme.html" . $bg.name }}
+  {{/* the look kept for this tab, on before the first paint. The script after it only waits: the skin's
+       stylesheet is written behind look.ts, and a script in the page's own markup, unless it is empty,
+       runs once every stylesheet before it is in. So the parser waits here, in the head, and not at the
+       script after the header (baseof.html), where a frame could show the header with no page under it. */}}
+  <script>{{ (resources.Get "js/look.ts" | js.Build (dict "minify" true "target" "es2020" "format" "iife")).Content | safeJS }}</script>
+  <script>0</script>
 </head>

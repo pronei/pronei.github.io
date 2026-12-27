@@ -7,6 +7,7 @@ declare module "@params" {
   export type Skin = {
     name: string; chance: number; css: string; fonts: SkinFont[];
     title: string; slate: string;
+    stations: boolean; // a page change names the tabs it passes
   };
   export const skins: Skin[];
 }

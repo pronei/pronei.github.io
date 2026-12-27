@@ -43,6 +43,8 @@
     --gt-shadow-hover: 0 2px 12px rgba(0, 0, 0, 0.1);
     --gt-shadow-pop: 0 4px 12px rgba(0, 0, 0, 0.15);
     --gt-shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.3);
+    --gt-ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --gt-ease-leave: cubic-bezier(0.4, 0, 1, 1);
     --gt-focus-ring: 0 0 0 2px var(--gt-gray-0), 0 0 0 4px var(--gt-blue-500);
     --gt-focus-ring-tight: 0 0 0 2px var(--gt-blue-500);
 
@@ -102,7 +104,24 @@
   :root.skin-grepthink .top nav { gap: 4px 6px; font-size: 14px; font-weight: 500; }
   :root.skin-grepthink .top nav a { padding: 6px 12px; border: none; border-radius: 7px; color: var(--gt-gray-0); transition: background-color 0.2s ease; }
   :root.skin-grepthink .top nav a:hover { color: var(--gt-gray-0); background: var(--gt-green-700); }
-  :root.skin-grepthink .top nav a[aria-current="page"] { color: #000000; background: var(--gt-gray-0); }
+  /* the current tab's white pill is its ::after, under the label. From tab to tab (assets/js/tabs.ts)
+     it settles in from 8px towards the tab left, whose own pill fades out sooner: fades and small
+     slides only. From Home, which has no tab, it fades in */
+  :root.skin-grepthink .top nav { isolation: isolate; }
+  :root.skin-grepthink .top nav a[aria-current="page"] { color: #000000; background: none; }
+  :root.skin-grepthink .top nav a[aria-current="page"]::after,
+  :root.skin-grepthink .top nav[data-move] a[data-from]::after {
+    content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 100%;
+    border-radius: 7px; background: var(--gt-gray-0);
+  }
+  :root.skin-grepthink .top nav[data-move] a[data-from]::after { opacity: 0; animation: gt-pill-out 0.16s var(--gt-ease-leave); }
+  :root.skin-grepthink .top nav[data-move] a[data-from] { animation: gt-label-off 0.16s var(--gt-ease-leave); }
+  :root.skin-grepthink .top nav[data-move] a[aria-current="page"] { animation: gt-label-on 0.24s var(--gt-ease-settle); }
+  :root.skin-grepthink .top nav[data-move] a[aria-current="page"]::after { animation: gt-pill-in 0.24s var(--gt-ease-settle); }
+  @keyframes gt-pill-in { from { opacity: 0; translate: clamp(-8px, var(--tab-dx, 0px), 8px) 0; } }
+  @keyframes gt-pill-out { from { opacity: 1; } }
+  @keyframes gt-label-on { from { color: var(--gt-gray-0); } }
+  @keyframes gt-label-off { from { color: #000000; } }
   :root.skin-grepthink .top :focus-visible { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8); }
 
   /* buttons: no scale on press, a half-pixel nudge */

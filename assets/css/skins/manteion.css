@@ -52,6 +52,7 @@
     --mt-shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.5);
     --mt-shadow-popover: 0 12px 32px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04);
     --mt-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --mt-ease-out: cubic-bezier(0, 0, 0.2, 1);
     --mt-duration-fast: 120ms;
     --mt-duration-base: 150ms;
 
@@ -114,7 +115,18 @@
   }
   :root.skin-manteion .top nav a:hover { color: var(--mt-foreground); background: var(--mt-sidebar-accent); text-decoration: none; }
   :root.skin-manteion .top nav a[aria-current="page"] { color: var(--mt-foreground); background: var(--mt-sidebar-accent); }
+  :root.skin-manteion .top nav[data-move] a[data-from]::after,
   :root.skin-manteion .top nav a[aria-current="page"]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--mt-primary); }
+  /* from tab to tab (assets/js/tabs.ts) nothing travels: the raised row and its bar light up in place
+     as those of the tab left go out */
+  :root.skin-manteion .top nav[data-move] a[data-from]::after { opacity: 0; animation: mt-bar-out var(--mt-duration-base) var(--mt-ease-out); }
+  :root.skin-manteion .top nav[data-move] a[data-from] { animation: mt-tab-off var(--mt-duration-base) var(--mt-ease-out); }
+  :root.skin-manteion .top nav[data-move] a[aria-current="page"] { animation: mt-tab-on var(--mt-duration-base) var(--mt-ease-out); }
+  :root.skin-manteion .top nav[data-move] a[aria-current="page"]::after { animation: mt-bar-in var(--mt-duration-base) var(--mt-ease-out); }
+  @keyframes mt-bar-in { from { opacity: 0; } }
+  @keyframes mt-bar-out { from { opacity: 1; } }
+  @keyframes mt-tab-on { from { color: color-mix(in srgb, var(--mt-foreground) 72%, transparent); background: transparent; } }
+  @keyframes mt-tab-off { from { color: var(--mt-foreground); background: var(--mt-sidebar-accent); } }
 
   /* buttons: shadcn. Outline for search; the theme button is the screen's one primary, in blue. */
   :root.skin-manteion .btn {

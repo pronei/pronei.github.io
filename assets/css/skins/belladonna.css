@@ -26,7 +26,11 @@
     --bd-line-strong: #3a3338;
     --bd-accent-strong: #b23c45;
     --bd-accent-dim: #6e242b;
-    --bd-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --bd-ease: cubic-bezier(0.22, 1, 0.36, 1);   /* --ease-out */
+    --bd-dolly: cubic-bezier(0.45, 0, 0.2, 1);   /* --ease-dolly: a move between two places */
+    --bd-follow: 0.24s;                          /* --follow-dur: follow focus, the box going to another tab */
+    --bd-cut-header: 0.2s;                       /* --cut-header: the header, as the page changes */
+    --bd-glide: 0.4s;                            /* the page gliding to another tab */
     --bd-shadow-md: 0 8px 30px rgba(0, 0, 0, 0.5);
     --bd-shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.6);
 
@@ -108,8 +112,28 @@
     transition: color 0.16s var(--bd-ease), border-color 0.16s var(--bd-ease);
   }
   :root.skin-belladonna .top nav a:hover { color: var(--ink); border-color: var(--bd-line-strong); }
-  /* active tab = a sharp accent box, never an underline */
-  :root.skin-belladonna .top nav a[aria-current="page"] { color: var(--ink); border-color: var(--c-accent); }
+  /* active tab = a sharp accent box, never an underline. The box is the tab's ::after, so that it
+     can travel. It is an outline around the tab's padding, which is where the tab's own border lies
+     (clear here, hovered or not) at every pixel density. A border of its own would have to stand
+     1px out, and a border is rounded to whole device pixels where that 1px is not. */
+  :root.skin-belladonna .top nav a[aria-current="page"] { color: var(--ink); border-color: transparent; }
+  :root.skin-belladonna .top nav a[aria-current="page"]::after,
+  :root.skin-belladonna .top nav[data-move="out"] a[data-from]::after {
+    content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    outline: 1px solid var(--c-accent); pointer-events: none;
+  }
+  /* follow focus: reached from another tab (assets/js/tabs.ts says which), the box travels from it,
+     at its width, to this one: translate and width, never a scale, so its line stays 1px. Home has
+     no tab and no box: the box never travels there or from there, it fades out where it stood and
+     in where it lands. The label of the tab left dims with the header */
+  :root.skin-belladonna .top nav[data-move="slide"] a[aria-current="page"]::after { animation: bd-follow var(--bd-follow) var(--bd-dolly); }
+  :root.skin-belladonna .top nav[data-move="in"] a[aria-current="page"]::after { animation: bd-in var(--bd-cut-header) var(--bd-ease); }
+  :root.skin-belladonna .top nav[data-move="out"] a[data-from]::after { opacity: 0; animation: bd-out var(--bd-cut-header) var(--bd-ease); }
+  :root.skin-belladonna .top nav[data-move] a[data-from] { animation: bd-dim var(--bd-cut-header) var(--bd-ease); }
+  @keyframes bd-follow { from { translate: var(--tab-dx) var(--tab-dy); width: calc(var(--tab-w) - 2px); } }
+  @keyframes bd-in { from { opacity: 0; } }
+  @keyframes bd-out { from { opacity: 1; } }
+  @keyframes bd-dim { from { color: var(--ink); } }
   :root.skin-belladonna .btn-ghost {
     font-family: var(--bd-mono); font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase;
     color: var(--ink); background: transparent; border: 1px solid var(--bd-line-strong); padding: 6px 11px;
@@ -285,6 +309,73 @@
   :root.skin-belladonna .pal-title { font-family: var(--bd-display); font-size: 1rem; }
   :root.skin-belladonna .chip-accent { font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-mute); border-color: var(--bd-line-strong); }
   :root.skin-belladonna .pal-ask { border-style: solid; border-color: var(--bd-line-strong); }
+
+  /* ── page change: the glide and the stations ───────────────────────────────
+     The page change the Mxx Belladonna site had in August 2026, before its camera grammar. The page
+     glides in the tabs' order (data-dir on :root, assets/js/tabs.ts): forward, the page left goes 16%
+     to the left as it fades and the new one comes in from 16% to the right; back is the mirror. The
+     names of the tabs passed on the way sweep across, like stations past a train window
+     (.skin-stations, assets/js/chaos.ts). Within one tab the pages only crossfade. */
+  :root.skin-belladonna .skin-stations {
+    position: fixed; inset-inline: 0; top: 50%; transform: translateY(-50%); z-index: 100; pointer-events: none;
+    display: flex; justify-content: center; gap: clamp(2rem, 8vw, 6rem); min-height: 1.2em; white-space: nowrap;
+    font-family: var(--bd-display); font-style: italic; font-size: clamp(2.2rem, 1.6rem + 3vw, 4rem);
+    color: var(--ink-mute); opacity: 0.3;
+  }
+  /* Nothing in the page makes an entrance of its own on top: an entrance of no length and no wait is
+     over as it starts. Never animation: none, or it would begin when data-arrival goes. A project's
+     sub-rows and their strips are not here: they come in when the visitor opens the project */
+  :root.skin-belladonna[data-arrival] .bg::before,
+  :root.skin-belladonna[data-arrival] .bg::after,
+  :root.skin-belladonna[data-arrival] .reveal > *,
+  :root.skin-belladonna[data-arrival] .glitchable,
+  :root.skin-belladonna[data-arrival] .board.reveal .rows > li,
+  :root.skin-belladonna[data-arrival] .board .pip .t { animation-duration: 0s; animation-delay: 0s; }
+
+  /* cut: Safari and Firefox stop every backdrop blur while a view transition runs (WebKit bug
+     302256), and Chromium without a GPU cannot keep up with one (chaos.ts). There the page left is
+     simply gone and the new one makes its half of the move. <main> glides by a transform and never
+     takes opacity, which would stop the cards in it from blurring the photograph: its pieces fade,
+     or the cards themselves where a piece only holds cards. */
+  :root.skin-belladonna[data-arrival="cut"] { --bd-side: 16vw; --bd-from: 0.4; }
+  :root.skin-belladonna[data-arrival="cut"][data-dir="back"] { --bd-side: -16vw; }
+  :root.skin-belladonna[data-arrival="cut"]:not([data-dir]) { --bd-from: 0; }
+  :root.skin-belladonna[data-arrival="cut"] body { overflow-x: clip; }
+  :root.skin-belladonna[data-arrival="cut"][data-dir] main { animation: bd-arrive var(--bd-glide) var(--bd-ease); }
+  :root.skin-belladonna[data-arrival="cut"] main > :not(.grid) { animation: bd-fade var(--bd-glide) var(--bd-ease); }
+  :root.skin-belladonna[data-arrival="cut"] main > .grid > * { animation: rise 0s, bd-fade var(--bd-glide) var(--bd-ease); }
+  :root.skin-belladonna[data-arrival="cut"][data-dir="fwd"] .skin-stations { animation: bd-stations-fwd var(--bd-glide) linear both; }
+  :root.skin-belladonna[data-arrival="cut"][data-dir="back"] .skin-stations { animation: bd-stations-back var(--bd-glide) linear both; }
+  @keyframes bd-arrive { from { transform: translateX(var(--bd-side)); } }
+  @keyframes bd-fade { from { opacity: var(--bd-from); } }
+  @keyframes bd-stations-fwd { from { translate: 55vw 0; } to { translate: -55vw 0; } }
+  @keyframes bd-stations-back { from { translate: -55vw 0; } to { translate: 55vw 0; } }
+
+  /* dissolve: Chromium keeps the blur, so there a view transition moves both pages. The header stays
+     put as a picture of its own, and only the new one is drawn, at once, since the box and the labels
+     move in it. The pictures take no pointer events: a press reaches the page. Both tests are for the
+     browser: the first fails in Safari, the second in Firefox. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (not (font: -apple-system-body)) and (not (-moz-appearance: none)) {
+      @view-transition { navigation: auto; }
+      :root.skin-belladonna .top { view-transition-name: bd-header; }
+      :root.skin-belladonna .skin-stations { view-transition-name: bd-stations; }
+      :root.skin-belladonna::view-transition { pointer-events: none; }
+      :root.skin-belladonna[data-dir="fwd"]::view-transition-old(root) { animation: bd-out-left var(--bd-glide) var(--bd-ease) both; }
+      :root.skin-belladonna[data-dir="fwd"]::view-transition-new(root) { animation: bd-in-right var(--bd-glide) var(--bd-ease) both; }
+      :root.skin-belladonna[data-dir="back"]::view-transition-old(root) { animation: bd-out-right var(--bd-glide) var(--bd-ease) both; }
+      :root.skin-belladonna[data-dir="back"]::view-transition-new(root) { animation: bd-in-left var(--bd-glide) var(--bd-ease) both; }
+      :root.skin-belladonna[data-dir="fwd"]::view-transition-group(bd-stations) { animation: bd-stations-fwd var(--bd-glide) linear both; }
+      :root.skin-belladonna[data-dir="back"]::view-transition-group(bd-stations) { animation: bd-stations-back var(--bd-glide) linear both; }
+      :root.skin-belladonna::view-transition-group(bd-header),
+      :root.skin-belladonna::view-transition-new(bd-header) { animation: none; }
+      :root.skin-belladonna::view-transition-old(bd-header) { display: none; }
+    }
+  }
+  @keyframes bd-out-left { to { transform: translateX(-16%); opacity: 0; } }
+  @keyframes bd-in-right { from { transform: translateX(16%); opacity: 0.4; } }
+  @keyframes bd-out-right { to { transform: translateX(16%); opacity: 0; } }
+  @keyframes bd-in-left { from { transform: translateX(-16%); opacity: 0.4; } }
 
   /* ── title card, the slate line alone: shown once when the takeover lands (chaos.ts skips it for reduced motion) ── */
   :root.skin-belladonna .skin-titlecard {

@@ -1,6 +1,8 @@
 /* ─── chaos mode ────────────────────────────────────────────────────────── */
+/* rise stays in the list, over as it starts: left out, a heading's own entrance (reveal.css) would
+   play again when the look is taken off */
 .chaos-on .glitchable, .glitching {
-  animation: glitch 0.42s steps(2) 3;
+  animation: rise 0s, glitch 0.42s steps(2) 3;
 }
 @keyframes glitch {
   0%, 100% { text-shadow: none; transform: none; }

@@ -27,7 +27,7 @@
   {{- $skins = $skins | append (dict
         "name" .name "chance" .chance "fonts" $faces
         "css" ($css | css.Build (dict "minify" true) | fingerprint).RelPermalink
-        "title" (default "" .title) "slate" (default "" .slate)) -}}
+        "title" (default "" .title) "slate" (default "" .slate) "stations" (default false .stations)) -}}
 {{- end -}}
 {{- if lt (len $skins) 2 -}}
   {{- errorf "data/chaos.yaml: the theme button needs at least two skins to move between" -}}

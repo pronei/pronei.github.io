@@ -28,17 +28,19 @@ failures, scroll-jacking, and broken links.
   Per-page override via `background:` front matter, cached per image with `partialCached`.
 - **Type**: Departure Mono (22KB woff2, OFL) for display/labels — the terminal-native
   voice; system sans for body; `ui-monospace` inline. No other downloads.
-- **JS policy**: nothing loads until interaction, with one exception: the front page's
-  status board script (`status-live.ts`, which imports `board-fold.ts`; ~12KB, 5KB gzipped),
-  a module. As soon as the page is parsed it prints the board's times in the visitor's zone
-  and listens for a project's fold; its refresh starts at idle. The board is whole without
-  it. The theme button's switcher (`chaos.ts`, ~6.5KB, about half of it the skin list)
-  and the palette/oracle (~4KB) are esbuild-bundled TS (`js.Build`, `format: esm`) behind
-  dynamic imports. The skins come from `data/chaos.yaml` via `@params` (typed in
-  `assets/js/params.d.ts`), validated in `chaos-params.html`. Each skin is a whole design
+- **JS policy**: nothing loads until interaction, with one exception: the front page's status
+  board script (`status-live.ts`, which imports `board-fold.ts`; ~12KB, 5KB gzipped), a module.
+  As soon as the page is parsed it prints the board's times in the visitor's zone and listens
+  for a project's fold; its refresh starts at idle. The board is whole without it. The theme
+  button's switcher (`chaos.ts`, ~6.5KB, about half of it the skin list) and the palette/oracle
+  (~4KB) are esbuild-bundled TS (`js.Build`, `format: esm`) behind dynamic imports. Two small
+  scripts are inlined in every page, because they have to run before its first paint:
+  `look.ts`, in the head, puts on the look the tab keeps, and `tabs.ts`, after the header, says
+  which tab the visitor came from. The skins come from `data/chaos.yaml` via `@params` (typed
+  in `assets/js/params.d.ts`), validated in `chaos-params.html`. Each skin is a whole design
   system: a stylesheet scoped to `:root.skin-<name>` built with `css.Build`, plus fonts
-  registered through the FontFace API. Both are fingerprinted at build time and fetched
-  the first time the skin is chosen.
+  registered through the FontFace API. Both are fingerprinted at build time and fetched the
+  first time the skin is chosen.
 - **Design system (Nov 2026)**: five primitives in `primitives.css` (`label`, `tile` + `tile-hover`,
   `chip` + `chip-accent`, `btn` + `btn-ghost`/`btn-solid`, `steps`) and three scales in `tokens.css`
   (radius sm/md/lg/xl, accent tint 1/2/3, dur-fast/dur/ease). Before this the same tile, label,
@@ -73,6 +75,15 @@ failures, scroll-jacking, and broken links.
 - **Accessibility**: reduced-motion disables all animation including the glitch;
   reduced-transparency solidifies the glass; keyboard focus rings use the derived accent;
   the theme button's title cards are `aria-hidden` decoration.
+
+- **Between tabs (Dec 2026)**: every tab is a page load, so a move between two tabs is made by the
+  page that arrives, as a CSS animation on its real header, which starts with its first painted
+  frame. `tabs.ts` only says which tab the visitor came from; each look draws its own move from
+  that, on the current tab's `::after`. A view transition was ruled out for the mark: Safari and
+  Firefox stop blurring `backdrop-filter` while any runs (WebKit bug 302256), and the site's cards
+  are glass. Only Belladonna uses one, for the page itself, and only in Chromium with a GPU: it
+  keeps the blur, but without a GPU the screen went black for a third of a second in half of the
+  changes. For the same reason nothing that holds a card is named, filtered or faded.
 
 ## Known trade-offs
 
@@ -132,3 +143,14 @@ Theme swap: switching `background` to signal-dusk re-derived every accent to amb
   that skin had a guest row, so its fragment, its fetches at build time and in the browser,
   and its checks are gone too. The site no longer reads Orpheus's
   `/v1/public/status/belladonna`.
+- 2026-12-26 — going from one header tab to another is animated, each look in its own way,
+  from its own design system: the default look's underline slides, Belladonna's accent box
+  travels, GrepThink's pill settles in with a small slide, Caltrip's wash opens like doors,
+  Manteion's row lights up in place. In Belladonna the page glides in the tabs' order while
+  the names of the tabs passed sweep by. That is the page change its site had in August 2026,
+  chosen over the camera grammar of the design system's later versions. A skin is now on
+  before a page is first painted: once GitHub Pages' ten-minute cache had run out, 6 to 13
+  frames of every page change showed the default look. A look put on by a press lands whole,
+  when its stylesheet is in, and Back and Forward come back in the look the tab is in. The
+  photograph is decoded with the paint, so a page change no longer shows a few dark frames
+  without it.

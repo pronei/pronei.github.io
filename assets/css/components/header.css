@@ -6,9 +6,32 @@ main { flex: 1; }
 .brand .at { color: var(--c-accent-text); }
 .brand .dim { color: var(--ink-dim); }
 .top nav { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-family: var(--font-display); font-size: 12.5px; }
-.top nav a { color: var(--ink-mute); border: none; padding-bottom: 3px; border-bottom: 2px solid transparent; }
+.top nav a { position: relative; color: var(--ink-mute); border: none; padding-bottom: 5px; }
 .top nav a:hover { color: var(--ink); }
-.top nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--c-accent); }
+.top nav a[aria-current="page"] { color: var(--ink); }
+
+/* The default look's mark: a 2px line in the current tab's bottom padding, which moves when the
+   tab changes. tabs.ts says which tab the visitor came from; its header has the contract that any
+   look's move is built on. The line is drawn as a border, which forced colours keep, and only
+   while no skin is on, so that no skin has to undo it. The test is for a skin's class, not for
+   .chaos-on: a press sets .chaos-on at once, and the skin's class when its stylesheet is in.
+   Slide  from another tab: the line travels from there, its width becoming this tab's
+   In     from a page with no tab (Home): the line is drawn from its left end
+   Out    to such a page: the line of the tab left is drawn back to its left end, and is gone
+   The label of the tab left dims meanwhile. This tab's label is bright at once: under the pointer
+   it was bright before the click, and would blink if it started dim. */
+:root:not([class*="skin-"]) .top nav a[aria-current="page"]::after,
+:root:not([class*="skin-"]) .top nav[data-move="out"] a[data-from]::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 100%; border-bottom: 2px solid var(--c-accent);
+}
+:root:not([class*="skin-"]) .top nav[data-move="slide"] a[aria-current="page"]::after { animation: tab-slide var(--dur-move) var(--ease-move); }
+:root:not([class*="skin-"]) .top nav[data-move="in"] a[aria-current="page"]::after { animation: tab-in var(--dur-move) var(--ease-move); }
+:root:not([class*="skin-"]) .top nav[data-move="out"] a[data-from]::after { width: 0; animation: tab-out var(--dur-move) var(--ease-move); }
+:root:not([class*="skin-"]) .top nav a[data-from] { animation: tab-dim var(--dur-move) var(--ease-move); }
+@keyframes tab-slide { from { translate: var(--tab-dx) var(--tab-dy); width: var(--tab-w); } }
+@keyframes tab-in { from { width: 0; } }
+@keyframes tab-out { from { width: 100%; } }
+@keyframes tab-dim { from { color: var(--ink); } }
 
 /* nav buttons are .btn.btn-ghost (primitives.css); the breaker adds a pressed state */
 .breaker[aria-pressed="true"] { background: var(--c-accent); color: var(--c-accent-ink); border-color: var(--c-accent); }

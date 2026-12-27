@@ -36,6 +36,11 @@ A failed fetch from Orpheus falls back and never fails a build. A push to `main`
   only. The first brings the board up to date and prints its times; it imports the second,
   which holds a project open while it folds. `chaos.ts` is the theme button, `palette.ts` the ⌘K
   palette and its chat.
+- `assets/js/look.ts` and `assets/js/tabs.ts`: two small scripts inlined in every page, because
+  both must run before its first paint. The first, in the head, puts on the skin the browser tab
+  keeps. The second, after the header, says which header tab the visitor came from; its own header
+  is the contract a look's move between tabs is built on.
+  `tab-order.ts` is the tabs' order, for a page change that has a side to come from.
 - `data/`: `chaos.yaml` (the skins), `palettes.yaml` (written by `scripts/palette.py`),
   `status.fallback.json` (Orpheus's sample), `llm_extra.yaml` (notes for `/llms-full.txt`).
 - `content/projects/orpheus.md`: Orpheus's page, which states its cadence in words.
@@ -73,6 +78,11 @@ A failed fetch from Orpheus falls back and never fails a build. A push to `main`
   board content and under), the middle tier (613 to 867px) and full width, and on paper. A
   container query takes no variables, so these widths are written out; the comment above
   board.css's middle tier names every place each one is.
+- The current header tab's mark is its `::after`, and each look draws the mark's move from tab to
+  tab in CSS, from what `tabs.ts` sets. A move ends in the element's plain style, so that reduced
+  motion is right at once.
+- Nothing that holds a glass card takes `opacity`, `filter` or a `view-transition-name`, and only
+  Chromium is offered a view transition: each stops a card from blurring the photograph.
 - A folding project is drawn as shut in everything that moves: a rule for an open project
   leaves it out (`details[open]:not([data-closing])`), in `board.css` and in the skins.
 - Reduced motion stops every animation and transition (`preferences.css`, and the board's own

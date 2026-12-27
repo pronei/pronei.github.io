@@ -62,15 +62,29 @@ weight (`chance` in [data/chaos.yaml](data/chaos.yaml)), never the one already o
 - **manteion**: the faults-lab operator console, in Inter and JetBrains Mono.
 
 ✕ ("fail back to the default look") returns the site to its own theme. The choice is kept
-per tab in `sessionStorage`, so a reload or another page keeps the skin. A press lands with
-a short title card drawn by the skin's stylesheet (belladonna's one line of film
-stock, a GrepThink welcome, a Caltrip route sheet; manteion has none). A restore never shows one, and neither does
+per tab in `sessionStorage`, so a reload or another page keeps the skin: a few lines in the
+page's head ([look.ts](assets/js/look.ts)) put it on before the first paint, and a page that
+Back or Forward brings back is given the look the tab is in by then. A press lands with a short
+title card drawn by the skin's stylesheet (belladonna's one line of film stock, a GrepThink
+welcome, a Caltrip route sheet; manteion has none). A restore never shows one, and neither does
 reduced motion. The button only changes the look: nothing on the board changes status.
 A skin is one stylesheet scoped to `:root.skin-<name>` ([assets/css/skins/](assets/css/skins/))
 plus its fonts ([assets/fonts/](assets/fonts/), all OFL), registered in `chaos.yaml`,
 fingerprinted, and fetched the first time it is chosen. The list reaches the TypeScript at
 build time through `js.Build`'s `@params`, so the page HTML carries none of it; a skin
 missing a field or a file fails the build.
+
+**From tab to tab.** Every tab is a page load, so the motion between two tabs is made by the
+page that arrives. A few lines after the header ([tabs.ts](assets/js/tabs.ts)) say which tab
+the visitor came from, and each look draws its own move in CSS, on the page's real header: the
+default look's underline slides to the new tab, belladonna's accent box travels there,
+grepthink's white pill settles in from 8px towards the tab left, caltrip's wash opens like
+doors as the old one shuts, and manteion's row and bar light up in place. In belladonna the
+page moves too, as the Mxx Belladonna site's did in August 2026: it glides in the tabs' order,
+and the names of the tabs passed sweep across like stations past a train window. In Chromium
+both pages glide, in a view transition. Safari and Firefox stop blurring glass while one runs,
+and Chromium without a GPU cannot keep up with one, so there only the new page glides in.
+Reduced motion stops all of it.
 
 **⌘K palette + the oracle.** One soft dialog ([assets/js/palette.ts](assets/js/palette.ts)):
 fuzzy keyword search over the build-time [/searchindex.json](layouts/home.searchindex.json)
@@ -182,7 +196,7 @@ optional, both picked up automatically at build.
 | status board words | the ones the browser script writes too are in [status-words.html](layouts/_partials/status-words.html), which the templates and `status-live.ts` both read; the rest are in the `status-*.html` partials beside it |
 | Orpheus's cadence in words | the board's tooltip reads it from the snapshot; [content/projects/orpheus.md](content/projects/orpheus.md), and anything about Orpheus in [data/llm_extra.yaml](data/llm_extra.yaml), state it by hand, so change them when Orpheus's changes |
 | CV (page + corpus) | [data/cv.yaml](data/cv.yaml) — keep `static/cv/pranay-mundra-cv.pdf` in sync |
-| projects | one markdown file each in [content/projects/](content/projects/); front matter takes `stack`, `metrics`, `links.github` / `links.live` / `links.note`, `connector`, and `status` (shown as a chip, e.g. `in progress`); `mark: {svg, href, title}` puts a linked logo from `assets/` in the page header (it spins on hover) |
+| projects | one markdown file each in [content/projects/](content/projects/); front matter takes `stack`, `metrics`, `links.github` / `links.live` / `links.note`, `connector`, and `status` (shown as a chip, e.g. `in progress`); `mark: {svg}` puts a logo from `assets/` in the page header (it spins on hover) |
 | about / contact | [content/about.md](content/about.md), [content/contact.md](content/contact.md) |
 | tagline, links, default background | [hugo.toml](hugo.toml) |
 | AI-agent depth notes (llms-full.txt) | [data/llm_extra.yaml](data/llm_extra.yaml) |
@@ -205,10 +219,11 @@ directory `public`, env var `HUGO_VERSION=0.166.0`.
 ## Performance posture
 
 Mobile Lighthouse: 100 performance / 100 accessibility on every main page, LCP 1.2–1.9s,
-~320–410KB per page (Dec 2026, with the status board). No JS runs until a visitor presses
-"fail over" or opens the palette (tiny inline loaders gate the dynamic imports), except
-the front page's board script above, a module that prints the board's times in the visitor's
-zone and listens for a fold as soon as the page is parsed, and starts its refresh at idle.
+~320–410KB per page (Dec 2026, with the status board). Beyond a few inline lines (the kept
+look, the tab the visitor came from, the loaders that gate the dynamic imports) no JS runs until
+a visitor presses "fail over" or opens the palette, except the front page's board script above,
+a module that prints the board's times in the visitor's zone and listens for a fold as soon as
+the page is parsed, and starts its refresh at idle.
 One stylesheet (18 component files bundled and minified by Hugo's built-in `css.Build`, no
 npm; chaos skins fetch their own CSS and fonts only when rolled), one self-hosted display
 font (Departure Mono, 22KB woff2, OFL). The background is webp at 1280/1920w, q60, and is

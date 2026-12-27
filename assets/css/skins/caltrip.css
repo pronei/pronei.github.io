@@ -49,9 +49,12 @@
     --ct-shadow-card: 0 1px 2px rgba(21, 23, 28, 0.06), 0 10px 30px rgba(21, 23, 28, 0.06);
     --ct-shadow-sheet: 0 1px 2px rgba(21, 23, 28, 0.06), 0 10px 30px rgba(21, 23, 28, 0.08);
     --ct-ease-doors: cubic-bezier(0.2, 0, 0, 1);
+    --ct-ease-arrive: cubic-bezier(0, 0, 0.2, 1);
+    --ct-ease-depart: cubic-bezier(0.4, 0, 1, 0.6);
     --ct-ease-glide: cubic-bezier(0.3, 0, 0.2, 1);
     --ct-ease-roll: cubic-bezier(0.4, 0, 0.2, 1);
     --ct-dur-doors: 220ms;
+    --ct-dur-depart: 165ms;
     --ct-dur-roll: 180ms;
     --ct-dur-signal: 1.6s;
 
@@ -111,7 +114,24 @@
     color: var(--ct-ink-3); text-decoration: none; transition: color var(--ct-dur-roll) var(--ct-ease-roll);
   }
   :root.skin-caltrip .top nav a:hover { color: var(--ct-ink); }
-  :root.skin-caltrip .top nav a[aria-current="page"] { color: var(--ct-signal-ink); font-weight: 800; background: color-mix(in srgb, var(--ct-signal) 8%, var(--ct-surface)); }
+  /* the current tab's wash is its ::after, under the label. From tab to tab (assets/js/tabs.ts) it
+     moves like doors: it opens from the tab's centre as the wash of the tab left shuts, which is
+     quicker, as a departure is */
+  :root.skin-caltrip .top nav { isolation: isolate; }
+  :root.skin-caltrip .top nav a[aria-current="page"] { color: var(--ct-signal-ink); font-weight: 800; }
+  :root.skin-caltrip .top nav a[aria-current="page"]::after,
+  :root.skin-caltrip .top nav[data-move] a[data-from]::after {
+    content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 100%;
+    border-radius: var(--ct-radius-control); background: color-mix(in srgb, var(--ct-signal) 8%, var(--ct-surface));
+  }
+  :root.skin-caltrip .top nav[data-move] a[data-from]::after { clip-path: inset(0 50%); animation: ct-tab-shut var(--ct-dur-depart) var(--ct-ease-depart); }
+  :root.skin-caltrip .top nav[data-move] a[data-from] { animation: ct-tab-off var(--ct-dur-depart) var(--ct-ease-depart); }
+  :root.skin-caltrip .top nav[data-move] a[aria-current="page"] { animation: ct-tab-on var(--ct-dur-doors) var(--ct-ease-arrive); }
+  :root.skin-caltrip .top nav[data-move] a[aria-current="page"]::after { animation: ct-tab-open var(--ct-dur-doors) var(--ct-ease-arrive); }
+  @keyframes ct-tab-open { from { clip-path: inset(0 50% round var(--ct-radius-control)); } to { clip-path: inset(0 round var(--ct-radius-control)); } }
+  @keyframes ct-tab-shut { from { clip-path: inset(0 round var(--ct-radius-control)); } to { clip-path: inset(0 50% round var(--ct-radius-control)); } }
+  @keyframes ct-tab-on { from { color: var(--ct-ink-3); } }
+  @keyframes ct-tab-off { from { color: var(--ct-signal-ink); } }
   :root.skin-caltrip .top nav a:focus-visible { outline-offset: -3px; }
 
   /* buttons: secondary is surface with a border; the theme button is the screen's one primary,

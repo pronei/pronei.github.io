@@ -5,6 +5,7 @@
 {{ partial "bg.html" . }}
 <div class="frame">
   {{ partial "nav.html" . }}
+  <script>{{ (resources.Get "js/tabs.ts" | js.Build (dict "minify" true "target" "es2020" "format" "iife")).Content | safeJS }}</script>
   <main id="main">
     {{ block "main" . }}{{ end }}
   </main>
@@ -29,7 +30,16 @@
     };
     var b = document.getElementById("chaos-breaker");
     if (b) b.addEventListener("click", function () { chaos(function (m) { m.toggle(); }); });
-    if (sessionStorage.getItem("chaos3")) chaos(function (m) { m.restore(); });
+    var x = document.getElementById("chaos-off");
+    if (x) x.addEventListener("click", function () { chaos(function (m) { m.off(); }); });
+    var restore = function () { chaos(function (m) { m.restore(); }); };
+    // the look the tab keeps, if any; a browser that blocks storage keeps none
+    var kept = function () { try { return sessionStorage.getItem("chaos3"); } catch (e) { return null; } };
+    if (kept()) restore();
+    // Back and Forward bring a page back as it was left, but the look may have changed since
+    addEventListener("pageshow", function (e) {
+      if (e.persisted && (kept() || document.documentElement.classList.contains("chaos-on"))) restore();
+    });
     var s = document.getElementById("search-open");
     if (s) s.addEventListener("click", function () { pal(function (m) { m.open(); }); });
     document.addEventListener("keydown", function (e) {
