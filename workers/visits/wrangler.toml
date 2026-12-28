@@ -1,0 +1,21 @@
+name = "visits"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+workers_dev = true
+preview_urls = false
+
+# Off on purpose: Cloudflare's request logs would keep what this worker is careful not to.
+[observability]
+enabled = false
+
+[vars]
+SITE = "https://pronei.github.io"   # the one origin whose pages are counted
+
+[[d1_databases]]
+binding = "DB"
+database_name = "visits"
+database_id = "3aa4c1dd-c7f9-4149-9e38-7088470b8f33"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["10 0 * * *"]   # after midnight UTC: yesterday's salt and rows past 90 days go

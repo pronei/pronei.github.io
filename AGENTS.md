@@ -12,7 +12,7 @@ four gates, which CI runs before every deploy and on every pull request to `main
 
 ```sh
 npx -y -p typescript@7.0.2 tsc -p .                  # Hugo's esbuild strips types unchecked
-node --check workers/oracle/src/index.js             # the worker's syntax
+for f in workers/*/src/*.js; do node --check "$f" || exit 1; done   # the workers' syntax
 node tests/status-live/scan-templates.cjs            # no `with partial` (the board's contract)
 hugo --panicOnWarning --destination "$(mktemp -d)"   # any Hugo warning fails the build
 ```
@@ -46,6 +46,10 @@ A failed fetch from Orpheus falls back and never fails a build. A push to `main`
 - `content/projects/orpheus.md`: Orpheus's page, which states its cadence in words.
 - `tests/status-live/`: the board script's checks against Hugo's own builds, and the template scan.
 - `workers/oracle/`: the Cloudflare Worker behind the chat, the repository's one npm package.
+- `workers/visits/`: the Cloudflare Worker that counts visitors and shows the counts behind a key;
+  it is run with the oracle's wrangler. `assets/js/visits.ts` is the site's side, and
+  `layouts/forward.html` sends `/visits/` to its page. No visitor data, key or `.env` file goes in
+  the repository, and nothing that could name a visitor is stored.
 - `.github/`: `workflows/hugo.yml` (deploy), `workflows/check.yml` (pull requests), `dependabot.yml`.
 
 ## The board's contract

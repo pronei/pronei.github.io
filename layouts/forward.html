@@ -1,0 +1,17 @@
+{{- /* /visits/ sends the browser on to the visits worker's page (workers/visits). It is a whole
+     page of its own, without baseof.html, so it loads nothing and is not counted as a view. */ -}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ .Title }}</title>
+{{- with site.Params.visitsEndpoint }}
+<meta http-equiv="refresh" content="0; url={{ . }}/">
+{{- end }}
+</head>
+<body>
+{{ with site.Params.visitsEndpoint }}<a href="{{ . }}/">visits</a>{{ else }}<p>Nobody is counted.</p>{{ end }}
+</body>
+</html>

@@ -13,5 +13,10 @@ __pycache__/
 node_modules/
 .wrangler/
 
+# a worker's secrets for local runs
+.env*
+.dev.vars*
+!.env.example
+
 # lighthouse ci reports
 .lighthouseci/

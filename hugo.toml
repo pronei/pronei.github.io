@@ -15,6 +15,8 @@ disableKinds = ["taxonomy", "term"]
   # Deployed Cloudflare Worker for the cmd+k "ask the agent" mode (workers/oracle).
   # Leave empty to show a "not configured" notice in the chat pane.
   oracleEndpoint = "https://oracle.pranayrs.workers.dev"
+  # Deployed Cloudflare Worker that counts visitors (workers/visits). Leave empty to count nobody.
+  visitsEndpoint = "https://visits.proneidev.workers.dev"
   email = "pranay.mundra@outlook.com"
   github = "https://github.com/pronei"
   linkedin = "https://www.linkedin.com/in/pranay-mundra-115055189"

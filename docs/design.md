@@ -173,3 +173,13 @@ Theme swap: switching `background` to signal-dusk re-derived every accent to amb
   over" alone on a third row, or not, by the width and the look. Search is an icon there, and its
   ⌘K hint is gone. The keyboard still goes through the tabs before the buttons, as it does on a
   wide screen.
+- 2026-12-27 — the site counts its visitors (`workers/visits`): views, where from, country and US
+  state, and header tab clicks, over 7, 30 and 90 days, on a page behind a key. The page is the
+  worker's, since GitHub Pages can keep nothing private. Cloudflare's own Web Analytics has no US
+  states and no click events, and Analytics Engine keeps three months at most, so the rows are in
+  D1. A visitor is a hash with a salt that is deleted each day: no consent banner and no id in
+  the browser, at the price that someone who returns on another day counts again. The contact
+  page no longer says there is "nothing to track you".
+- 2026-12-28 — `/visits/` forwards to that page, so there is an address on the site to remember. A
+  page here that fetched the counts itself would keep the address, but some browsers block the
+  worker's cookie on another site, and the session would lie where any script here can read it.

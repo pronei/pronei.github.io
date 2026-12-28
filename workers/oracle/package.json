@@ -5,7 +5,10 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "tail": "wrangler tail"
+    "tail": "wrangler tail",
+    "visits:deploy": "wrangler deploy -c ../visits/wrangler.toml",
+    "visits:dev": "wrangler dev -c ../visits/wrangler.toml",
+    "visits:key": "wrangler secret put VISITS_KEY -c ../visits/wrangler.toml"
   },
   "devDependencies": {
     "wrangler": "4.176.0"

@@ -107,6 +107,12 @@ then set `oracleEndpoint = "https://oracle.pranayrs.workers.dev"` in
 [hugo.toml](hugo.toml) and rebuild. Until then the chat shows a polite offline notice.
 Deploy notes, limits, and the research behind the choice (why duck.ai is a dead end): [workers/oracle/README.md](workers/oracle/README.md).
 
+**Visitor counts.** [assets/js/visits.ts](assets/js/visits.ts) tells a second Cloudflare Worker
+([workers/visits](workers/visits)) of each page view and header tab click. The worker keeps the
+counts for 90 days and shows them, behind a key, at its own address, which `/visits/` forwards
+to. It sets no cookie on the site
+and stores no address. Empty `visitsEndpoint` in [hugo.toml](hugo.toml) and nobody is counted.
+
 **Live status board.** The homepage board is built from Orpheus's public snapshot, which
 Hugo fetches at build time ([status-data.html](layouts/_partials/status-data.html); the
 address is `[params.orpheus]` in [hugo.toml](hugo.toml), no token). Orpheus probes each

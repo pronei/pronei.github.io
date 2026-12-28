@@ -56,5 +56,10 @@
 {{ $live := resources.Get "js/status-live.ts" | js.Build (dict "minify" true "target" "es2020" "format" "esm" "targetPath" "js/status-live.js" "params" (partialCached "status-live-params.html" . "once")) | fingerprint }}
 <script type="module" src="{{ $live.RelPermalink }}"></script>
 {{- end }}
+{{- with site.Params.visitsEndpoint }}
+{{- /* counts the view and the tab clicks (workers/visits) */}}
+{{ $visits := resources.Get "js/visits.ts" | js.Build (dict "minify" true "target" "es2020" "format" "esm" "targetPath" "js/visits.js" "params" (dict "endpoint" .)) | fingerprint }}
+<script type="module" src="{{ $visits.RelPermalink }}"></script>
+{{- end }}
 </body>
 </html>

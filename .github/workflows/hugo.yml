@@ -89,7 +89,7 @@ jobs:
       - name: type-check (tsc)
         run: npx -y -p typescript@${TYPESCRIPT_VERSION} tsc -p .
       - name: worker syntax
-        run: node --check workers/oracle/src/index.js
+        run: for f in workers/*/src/*.js; do node --check "$f" || exit 1; done
       - name: template scan (no `with partial`)
         run: node tests/status-live/scan-templates.cjs
 

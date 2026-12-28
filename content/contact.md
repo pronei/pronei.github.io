@@ -1,6 +1,6 @@
 ---
 title: contact
-summary: Email is fastest. No forms, nothing to track you.
+summary: Email is fastest. No forms, no cookies.
 weight: 99
 portrait: true
 ---
