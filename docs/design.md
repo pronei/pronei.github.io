@@ -168,3 +168,8 @@ Theme swap: switching `background` to signal-dusk re-derived every accent to amb
   every label short. The browser refresh writes a route's percentiles, though not a service's or
   an endpoint's: a count and percentiles from two different reads would not describe the same
   requests. Without `traffic` the board is byte for byte what it was.
+- 2026-12-27 — a phone's header is two rows: the name with the buttons at its right, then the
+  tabs. Tabs and buttons shared one wrapping row, so "search" stood among the tabs and "fail
+  over" alone on a third row, or not, by the width and the look. Search is an icon there, and its
+  ⌘K hint is gone. The keyboard still goes through the tabs before the buttons, as it does on a
+  wide screen.

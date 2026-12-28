@@ -35,3 +35,27 @@ main { flex: 1; }
 
 /* nav buttons are .btn.btn-ghost (primitives.css); the breaker adds a pressed state */
 .breaker[aria-pressed="true"] { background: var(--c-accent); color: var(--c-accent-ink); border-color: var(--c-accent); }
+
+/* A phone's header is two rows: the name with the buttons at its right, then the tabs. The nav's
+   own box goes (display: contents), so that its buttons can stand beside the name; its ::before is
+   the line break between the rows. Search is its icon alone, since a phone has no ⌘ key, and on the
+   narrowest phones the theme button is too once ✕ stands beside it. A label that goes is still read
+   out. Wider, the icon is not drawn. */
+#search-open svg { display: none; }
+@media (max-width: 640px) {
+  .top { justify-content: flex-start; gap: 5px 8px; }
+  .brand { margin-right: auto; }
+  .top nav { display: contents; }
+  .top nav::before { content: ""; order: 1; flex: 0 0 100%; }
+  .top nav a { order: 2; }
+  :root:not([class*="skin-"]) .top nav a { margin-right: 8px; } /* these tabs have no padding of their own */
+  .top nav .btn { min-height: 34px; margin-left: 0; }
+  #search-open { min-width: 38px; justify-content: center; }
+  #search-open svg { display: block; }
+  #search-open kbd { display: none; }
+  #search-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  .top { column-gap: 4px; }
+  .chaos-on .breaker [data-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
