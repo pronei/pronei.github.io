@@ -11,8 +11,7 @@
 //
 // A page in a look that was reached from another page of this site also carries data-arrival on
 // :root, from before its first paint, for the look to bring the page in by: "cut", or "dissolve"
-// when the browser carries the change in a view transition (Chromium, where the look's stylesheet
-// asks for one). It stays until the look changes (chaos.ts).
+// when the browser carries the change in a view transition, which the look's stylesheet asks for. It stays until the look changes (chaos.ts).
 
 import type { SkinFont } from "@params";
 

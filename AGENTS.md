@@ -81,8 +81,9 @@ A failed fetch from Orpheus falls back and never fails a build. A push to `main`
 - The current header tab's mark is its `::after`, and each look draws the mark's move from tab to
   tab in CSS, from what `tabs.ts` sets. A move ends in the element's plain style, so that reduced
   motion is right at once.
-- Nothing that holds a glass card takes `opacity`, `filter` or a `view-transition-name`, and only
-  Chromium is offered a view transition: each stops a card from blurring the photograph.
+- In a look with glass cards (the default, belladonna) nothing that holds a card takes `opacity`,
+  `filter` or a `view-transition-name`: each stops a card from blurring the photograph. The other
+  skins' cards are solid. Only Chromium is offered a view transition.
 - A folding project is drawn as shut in everything that moves: a rule for an open project
   leaves it out (`details[open]:not([data-closing])`), in `board.css` and in the skins.
 - Reduced motion stops every animation and transition (`preferences.css`, and the board's own

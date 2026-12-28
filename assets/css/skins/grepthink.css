@@ -43,6 +43,7 @@
     --gt-shadow-hover: 0 2px 12px rgba(0, 0, 0, 0.1);
     --gt-shadow-pop: 0 4px 12px rgba(0, 0, 0, 0.15);
     --gt-shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.3);
+    --gt-stagger-base: 60ms;
     --gt-ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
     --gt-ease-leave: cubic-bezier(0.4, 0, 1, 1);
     --gt-focus-ring: 0 0 0 2px var(--gt-gray-0), 0 0 0 4px var(--gt-blue-500);
@@ -302,6 +303,30 @@
   :root.skin-grepthink .bottom { font-family: var(--gt-font-sans); font-size: 12px; border-top-color: var(--gt-gray-300); }
   :root.skin-grepthink .bottom a { color: var(--gt-gray-700); }
   :root.skin-grepthink .bottom a:hover { color: var(--gt-blue-600); }
+
+  /* ── page change: the halving stagger ──────────────────────────────────────
+     On a page reached from another page of this site (data-arrival, assets/js/look.ts) its blocks
+     fade up 4px one after another, each wait half the one before, so a page of any length is in
+     after a third of a second. The site's own entrances stay in the list, over as they start: left
+     out, they would begin when data-arrival goes. */
+  :root.skin-grepthink[data-arrival] .reveal > *,
+  :root.skin-grepthink[data-arrival] .page .prose > *,
+  :root.skin-grepthink[data-arrival] .board.reveal .rows > li {
+    animation: rise 0s, glitch 0s, gt-block 0.2s ease backwards;
+    animation-delay: 0s, 0s, calc(2 * var(--gt-stagger-base) * (1 - pow(0.5, var(--gt-turn, 0) + var(--gt-after, 0))));
+  }
+  /* a box whose blocks come in by themselves is there at once */
+  :root.skin-grepthink[data-arrival] .page.reveal > :is(.prose, .page-cols),
+  :root.skin-grepthink[data-arrival] .board.reveal > .rows,
+  :root.skin-grepthink[data-arrival] .hero-text .glitchable,
+  :root.skin-grepthink[data-arrival] .board .pip .t { animation-duration: 0s; animation-delay: 0s; }
+  :root.skin-grepthink[data-arrival] :is(.reveal, .prose, .rows) > :nth-child(2) { --gt-turn: 1; }
+  :root.skin-grepthink[data-arrival] :is(.reveal, .prose, .rows) > :nth-child(3) { --gt-turn: 2; }
+  :root.skin-grepthink[data-arrival] :is(.reveal, .prose, .rows) > :nth-child(4) { --gt-turn: 3; }
+  :root.skin-grepthink[data-arrival] :is(.reveal, .prose, .rows) > :nth-child(5) { --gt-turn: 4; }
+  :root.skin-grepthink[data-arrival] :is(.reveal, .prose, .rows) > :nth-child(n + 6) { --gt-turn: 5; }
+  :root.skin-grepthink[data-arrival] .hero ~ * { --gt-after: 1; } /* what follows a page's heading */
+  @keyframes gt-block { from { opacity: 0; transform: translateY(4px); } }
 
   /* ── ⌘K palette: a modal. White, the deep modal shadow, a blurred half-black scrim ── */
   :root.skin-grepthink dialog#palette { background: var(--gt-gray-0); border: 1px solid var(--gt-gray-200); border-radius: 10px; box-shadow: var(--gt-shadow-modal); backdrop-filter: none; -webkit-backdrop-filter: none; }

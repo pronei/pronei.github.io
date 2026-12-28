@@ -355,6 +355,38 @@
   :root.skin-caltrip .bottom { font-family: var(--ct-font-sans); font-size: 12px; line-height: 16px; color: var(--ct-ink-3); border-top-color: var(--ct-hairline); }
   :root.skin-caltrip .bottom a { color: var(--ct-link); }
 
+  /* ── page change: depart and arrive ────────────────────────────────────────
+     The page left starts at rest and leaves upwards, gathering speed; the new one comes in fast
+     from below and brakes to a stop, 8px each way, as pages change in the Caltrip app. In
+     Chromium the change is a view transition in which only <main> is a picture: the rest of the
+     page, its header with the tabs' own move included, is the new one from the start. The two
+     pages' <main> have different names (data-leaving, assets/js/chaos.ts), so each stays where it
+     was scrolled to. This look's cards are solid, so naming <main> costs them no blur. Elsewhere
+     only the new page moves. Nothing in the page makes an entrance of its own on top: an entrance
+     of no length is over as it starts. Never animation: none, or it would begin when data-arrival
+     goes. */
+  :root.skin-caltrip[data-arrival] .reveal > *,
+  :root.skin-caltrip[data-arrival] .glitchable,
+  :root.skin-caltrip[data-arrival] .board.reveal .rows > li,
+  :root.skin-caltrip[data-arrival] .board .pip .t { animation-duration: 0s; animation-delay: 0s; }
+  :root.skin-caltrip[data-arrival="cut"] body { overflow-x: clip; }
+  :root.skin-caltrip[data-arrival="cut"] main { animation: ct-page-arrive var(--ct-dur-doors) var(--ct-ease-arrive); }
+  /* both tests are for the browser: the first fails in Safari, the second in Firefox */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (not (font: -apple-system-body)) and (not (-moz-appearance: none)) {
+      @view-transition { navigation: auto; }
+      :root.skin-caltrip main { view-transition-name: ct-page; }
+      :root.skin-caltrip[data-leaving] main { view-transition-name: ct-page-left; }
+      :root.skin-caltrip::view-transition { pointer-events: none; }
+      :root.skin-caltrip::view-transition-old(root) { display: none; }
+      :root.skin-caltrip::view-transition-new(root) { animation: none; }
+      :root.skin-caltrip::view-transition-old(ct-page-left) { animation: ct-page-depart var(--ct-dur-depart) var(--ct-ease-depart) both; }
+      :root.skin-caltrip::view-transition-new(ct-page) { animation: ct-page-arrive var(--ct-dur-doors) var(--ct-ease-arrive) both; }
+    }
+  }
+  @keyframes ct-page-depart { to { opacity: 0; transform: translateY(-8px); } }
+  @keyframes ct-page-arrive { from { opacity: 0; transform: translateY(8px); } }
+
   /* ── ⌘K palette: a Dialog. Surface, the sheet shadow, radius-card ── */
   :root.skin-caltrip dialog#palette { background: var(--ct-surface); border: 1px solid var(--ct-border); border-radius: var(--ct-radius-card); box-shadow: var(--ct-shadow-sheet); backdrop-filter: none; -webkit-backdrop-filter: none; }
   :root.skin-caltrip dialog#palette::backdrop { background: color-mix(in srgb, var(--ct-canvas) 70%, transparent); backdrop-filter: none; }

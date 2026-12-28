@@ -83,8 +83,11 @@ doors as the old one shuts, and manteion's row and bar light up in place. In bel
 page moves too, as the Mxx Belladonna site's did in August 2026: it glides in the tabs' order,
 and the names of the tabs passed sweep across like stations past a train window. In Chromium
 both pages glide, in a view transition. Safari and Firefox stop blurring glass while one runs,
-and Chromium without a GPU cannot keep up with one, so there only the new page glides in.
-Reduced motion stops all of it.
+and Chromium without a GPU cannot keep up with one, so there only the new page glides in. The
+other skins change pages in their own way: in grepthink the page's blocks fade up one after
+another, each wait half the last; in caltrip the page left departs upwards and the new one
+arrives from below; in manteion the new page slides in from the right, like the console's side
+panel. The default look keeps the site's own entrance. Reduced motion stops all of it.
 
 **⌘K palette + the oracle.** One soft dialog ([assets/js/palette.ts](assets/js/palette.ts)):
 fuzzy keyword search over the build-time [/searchindex.json](layouts/home.searchindex.json)

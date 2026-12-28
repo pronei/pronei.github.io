@@ -55,6 +55,7 @@
     --mt-ease-out: cubic-bezier(0, 0, 0.2, 1);
     --mt-duration-fast: 120ms;
     --mt-duration-base: 150ms;
+    --mt-duration-slow: 240ms;
 
     /* the site's own variables, re-pointed at the design system */
     --c-accent: var(--mt-primary);
@@ -337,6 +338,37 @@
   :root.skin-manteion .bottom { font-family: var(--mt-font-mono); font-size: 11px; color: var(--mt-muted-foreground); border-top-color: var(--mt-border); }
   :root.skin-manteion .bottom a { color: var(--mt-muted-foreground); }
   :root.skin-manteion .bottom a:hover { color: var(--mt-primary); text-decoration: none; }
+
+  /* ── page change: the panel ────────────────────────────────────────────────
+     The new page comes in over the one left, from 24px to the right and always from there, as the
+     console's side panel opens a record. In Chromium the change is a view transition in which
+     only <main> is a picture: the rest of the page, its header with the tabs' own move included,
+     is the new one from the start. The two pages' <main> have different names (data-leaving,
+     assets/js/chaos.ts), so each stays where it was scrolled to. This look's cards are solid, so
+     naming <main> costs them no blur. Elsewhere only the new page moves. Nothing in the page
+     makes an entrance of its own on top: an entrance of no length is over as it starts. Never
+     animation: none, or it would begin when data-arrival goes. */
+  :root.skin-manteion[data-arrival] .reveal > *,
+  :root.skin-manteion[data-arrival] .glitchable,
+  :root.skin-manteion[data-arrival] .board.reveal .rows > li,
+  :root.skin-manteion[data-arrival] .board .pip .t { animation-duration: 0s; animation-delay: 0s; }
+  :root.skin-manteion[data-arrival="cut"] body { overflow-x: clip; }
+  :root.skin-manteion[data-arrival="cut"] main { animation: mt-panel var(--mt-duration-slow) var(--mt-ease-out); }
+  /* both tests are for the browser: the first fails in Safari, the second in Firefox */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (not (font: -apple-system-body)) and (not (-moz-appearance: none)) {
+      @view-transition { navigation: auto; }
+      :root.skin-manteion main { view-transition-name: mt-page; }
+      :root.skin-manteion[data-leaving] main { view-transition-name: mt-page-left; }
+      :root.skin-manteion::view-transition { pointer-events: none; }
+      :root.skin-manteion::view-transition-old(root) { display: none; }
+      :root.skin-manteion::view-transition-new(root) { animation: none; }
+      :root.skin-manteion::view-transition-old(mt-page-left) { animation: mt-panel-under var(--mt-duration-slow) var(--mt-ease-out) both; }
+      :root.skin-manteion::view-transition-new(mt-page) { animation: mt-panel var(--mt-duration-slow) var(--mt-ease-out) both; }
+    }
+  }
+  @keyframes mt-panel-under { to { opacity: 0; } }
+  @keyframes mt-panel { from { opacity: 0; transform: translateX(24px); } }
 
   /* ── ⌘K palette: the console's popover. Deep shadow with a faint ring, a 60 % black backdrop ── */
   :root.skin-manteion dialog#palette { background: var(--mt-popover); border: 1px solid var(--mt-border); border-radius: var(--radius-xl); box-shadow: var(--mt-shadow-popover); backdrop-filter: none; -webkit-backdrop-filter: none; }

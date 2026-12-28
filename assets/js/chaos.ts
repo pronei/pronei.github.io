@@ -222,6 +222,7 @@ function stations(skin: Skin | null, from: string, to: string): void {
 addEventListener("pageswap", (e) => {
   if (!e.viewTransition) return;
   if (hasGpu()) {
+    root().dataset.leaving = ""; // for a look that moves the page left and the new one apart
     const to = e.activation?.entry?.url;
     if (to) stations(currentSkin(), location.pathname, new URL(to).pathname);
     return;
@@ -229,5 +230,8 @@ addEventListener("pageswap", (e) => {
   e.viewTransition.ready.catch(() => {}); // skipping rejects it, and nothing else listens
   e.viewTransition.skipTransition();
 });
-// the picture is taken by now, and Back must not find the names still there
-addEventListener("pagehide", () => document.querySelector(".skin-stations")?.remove());
+// the picture is taken by now, and Back must find the page as it was
+addEventListener("pagehide", () => {
+  delete root().dataset.leaving;
+  document.querySelector(".skin-stations")?.remove();
+});

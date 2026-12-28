@@ -76,14 +76,16 @@ failures, scroll-jacking, and broken links.
   reduced-transparency solidifies the glass; keyboard focus rings use the derived accent;
   the theme button's title cards are `aria-hidden` decoration.
 
-- **Between tabs (Dec 2026)**: every tab is a page load, so a move between two tabs is made by the
-  page that arrives, as a CSS animation on its real header, which starts with its first painted
-  frame. `tabs.ts` only says which tab the visitor came from; each look draws its own move from
-  that, on the current tab's `::after`. A view transition was ruled out for the mark: Safari and
-  Firefox stop blurring `backdrop-filter` while any runs (WebKit bug 302256), and the site's cards
-  are glass. Only Belladonna uses one, for the page itself, and only in Chromium with a GPU: it
-  keeps the blur, but without a GPU the screen went black for a third of a second in half of the
-  changes. For the same reason nothing that holds a card is named, filtered or faded.
+- **Between tabs (Dec 2026)**: every tab is a page load, so a move between two tabs is made by
+  the page that arrives, as a CSS animation on its real header, which starts with its first
+  painted frame. `tabs.ts` only says which tab the visitor came from; each look draws its own
+  move from that, on the current tab's `::after`. A view transition was ruled out for the mark:
+  Safari and Firefox stop blurring `backdrop-filter` while any runs (WebKit bug 302256), and
+  the site's cards are glass. Belladonna uses one for the page itself, but only in Chromium
+  with a GPU: it keeps the blur, but without a GPU the screen went black for a third of a
+  second in half of the changes. For the same reason nothing that holds a glass card is named,
+  filtered or faded. Caltrip and Manteion have solid cards, so blur is no concern there, but
+  they too use one only in Chromium: what it looks like in Safari could not be checked.
 
 ## Known trade-offs
 
@@ -148,12 +150,13 @@ Theme swap: switching `background` to signal-dusk re-derived every accent to amb
   travels, GrepThink's pill settles in with a small slide, Caltrip's wash opens like doors,
   Manteion's row lights up in place. In Belladonna the page glides in the tabs' order while
   the names of the tabs passed sweep by. That is the page change its site had in August 2026,
-  chosen over the camera grammar of the design system's later versions. A skin is now on
-  before a page is first painted: once GitHub Pages' ten-minute cache had run out, 6 to 13
-  frames of every page change showed the default look. A look put on by a press lands whole,
-  when its stylesheet is in, and Back and Forward come back in the look the tab is in. The
-  photograph is decoded with the paint, so a page change no longer shows a few dark frames
-  without it.
+  chosen over the camera grammar of the design system's later versions. GrepThink's page
+  comes in by a halving stagger, Caltrip's departs and arrives, and Manteion's slides in like
+  its side panel. A skin is now on before a page is first painted: once GitHub Pages'
+  ten-minute cache had run out, 6 to 13 frames of every page change showed the default look.
+  A look put on by a press lands whole, when its stylesheet is in, and Back and Forward come
+  back in the look the tab is in. The photograph is decoded with the paint, so a page change
+  no longer shows a few dark frames without it.
 - 2026-12-26 — the endpoint card lists a service's traced routes (`traffic` in Orpheus's
   document: real requests over 7 days, not probes) under its endpoints. A route has a request
   count and percentiles, and no mark or status word: it has no up or down, and an empty mark
