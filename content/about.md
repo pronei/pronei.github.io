@@ -26,7 +26,7 @@ I instrument everything — if it doesn't emit traces, it didn't happen.
 Every system I build gets a name from classical mythology, and the names are load-bearing:
 
 - **atropos** — the Fate who cuts the thread. It's the fault injector; it decides when your request dies.
-- **zeus** — throws the lightning. Load orchestration; it commands the Vegeta attacks.
+- **zeus** — throws the lightning. Load orchestration; it fires the Vegeta attacks.
 - **manteion** — the oracle at Delphi. The experiment brain that observes everything and answers questions.
 
 The chat widget in the nav is called the oracle for the same reason. I am aware this is a
@@ -38,6 +38,6 @@ When not staring at Grafana: I'm somewhere between San Francisco and Santa Cruz,
 [slug-mcp](https://github.com/pronei/slug-mcp) partly so my own AI tools could tell me the
 surf conditions and whether the campus gym is full. I also TA'd UCSC's software engineering
 sequence (CSE115A/B/C), mentoring teams on projects sponsored by Nutanix and Keysight, and
-led the rebuild of the platform the course runs on, [grepthink2](/projects/grepthink2/).
+led the rebuild of the platform the course runs on, [grepthink](/projects/grepthink2/).
 
 If any of this sounds like your kind of problem, [say hello](/contact/).

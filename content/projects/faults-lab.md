@@ -12,6 +12,7 @@ metrics:
   - on an eleven-service Go mesh, one freeze removed exactly its caller's share, and contained latency, error and hang faults alike, crash loop included
   - every phase carries a validity verdict; runs that fail their own checks are refused rather than reported
 links:
+  live: https://manteion.pages.dev
   github: https://github.com/orgs/microfaults/repositories
 ---
 
@@ -65,11 +66,12 @@ runs are refused rather than reported. Several were.
 - **atropos** (the Fate who cuts the thread) — an SDK compiled into every service. It traces
   each request at the HTTP and gRPC boundary, injects faults there (latency, errors, hangs,
   CPU, memory and disk pressure), and records and replays responses for the cache-box.
-- **zeus-go** (throws the lightning) — load orchestration: declarative workflow DAGs,
-  persona-based k6 runs, and a policy engine that fires Vegeta bursts, replaying the same
-  open-loop workload in every phase.
+- **zeus-go** (throws the lightning) — load orchestration: declarative workflows walked by
+  persona-based k6 runs, and Vegeta bursts at single endpoints, replaying the same open-loop
+  workload in every phase.
 - **manteion** (the oracle at Delphi) — the control plane. It pushes rules to every live SDK,
-  sequences baseline, fault and freeze phases, drains each phase before closing it, and hands
-  down the verdicts.
+  sequences baseline, fault and freeze phases, drains each phase before closing it, acts on
+  metric-triggered policies, and hands down the verdicts. [Its console](https://manteion.pages.dev)
+  is online, running a sample experiment on simulated data.
 
 W3C Baggage carries one trace ID from edge to leaf through all of it.

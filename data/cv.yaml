@@ -19,40 +19,40 @@ experience:
     role: Graduate Teaching Assistant
     when: Jan 2025 – Jun 2026
     points:
-      - Mentored student teams in CSE 115A/B/C on software projects sponsored by companies such as Nutanix and Keysight Technologies — requirements analysis, high-level system design, sprint planning.
+      - Mentored 29 student teams over five quarters of CSE 115A/B/C, some on projects sponsored by Nutanix and Keysight Technologies, through requirements analysis, high-level system design and sprint planning.
   - org: "MakeMyTrip & Goibibo (NASDAQ: MMYT)"
     role: Software Engineer I (previously Intern)
     when: Jan 2022 – Jun 2024
     points:
-      - Part of India's largest online travel agency, overseeing A/B infrastructure and the discounting and persuasion engines.
-      - Designed a highly concurrent multi-org ConfigKey store for the A/B platform with a three-tier cache (in-process Caffeine, Aerospike, MySQL), serving 1–2 ms p99 at about 350K requests/second on two small ECS Fargate tasks.
-      - Implemented a [rate limiter](https://github.com/pronei/nogo) with throttling rules customizable per campaign and priority, for notifications across SMS, WhatsApp and email (roughly 10 million sent per day).
-      - Revamped loyalty programs ([MMTBLACK](https://tech.makemytrip.com/introducing-the-all-new-mmtblack-indias-ultimate-travel-loyalty-program-that-keeps-on-giving-83a20ebee850), [GoTribe](https://www.goibibo.com/loyalty/), [myPartner Hero](https://mypartner.makemytrip.com/agent/loyalty/hero/)) with configurable per-user aggregations, so newer programs can target any type of customer.
-      - Fixed widespread fraud in Refer&Earn (up to $50K) by constraining mobile numbers in the sign-up flow.
-      - Supported the legacy route-planning service before it was enhanced for [How2Go](https://www.makemytrip.com/how2go).
+      - At India's largest online travel agency, worked on A/B testing, discounts and rules-based hotel recommendations.
+      - Designed a ConfigKey store for A/B testing at MakeMyTrip, Goibibo and redBus, with a three-tier cache (in-process Caffeine, Aerospike, MySQL), serving 1–2 ms p99 latency at about 350K requests per second on two small Fargate tasks.
+      - Implemented a [rate limiter](https://github.com/pronei/nogo) with throttling rules customizable per campaign and priority for notifications across SMS, WhatsApp and email (roughly 10 million sent per day).
+      - Revamped [loyalty](https://tech.makemytrip.com/introducing-the-all-new-mmtblack-indias-ultimate-travel-loyalty-program-that-keeps-on-giving-83a20ebee850) programs ([MMTBLACK](https://www.makemytrip.com/promos/mmtblack-program-details.html), [GoTribe](https://www.goibibo.com/loyalty/), [myPartner Hero](https://mypartner.makemytrip.com/agent/loyalty/hero/)) as owner of the service and its zero-downtime migration to configurable aggregation rules, which change in MongoDB without a redeploy.
+      - Closed a Refer&Earn loophole (up to $50K in fraud) that let older accounts earn referral cashback without a mobile number.
+      - Maintained the legacy route planning service before transition to [How2Go](https://www.makemytrip.com/how2go).
   - org: ARTPARK @ Indian Institute of Science
     role: Research Intern
     when: Jun 2021 – Dec 2021
     points:
-      - Built a log aggregator on Elastic alerting warehouse robot operators to environmental anomalies.
-      - Designed a ROS2 safety node integrated with warehouse cameras to stop robots on human proximity.
+      - Built a log aggregator with Elasticsearch, Logstash and Kibana (ELK stack) that informs robot operators of ROS errors.
+      - Built a ROS2 pipeline that consumed person bounding boxes (Detectron2) from the warehouse camera server and used static homography maps to locate each person, stopping and restarting a warehouse robot when it came too close.
 
 projects:
-  - name: faults-lab (atropos · zeus-go · manteion)
+  - name: atropos
     stack: Go, OpenTelemetry, gRPC, Kubernetes, k6, Vegeta
-    line: Fault-injection research platform — an SDK that injects faults at service boundaries and freezes services into cached-response replay (cache-box) to isolate each one's contribution to tail latency under load.
-  - name: global upgrade safety & MSS
-    stack: Go, OpenAPI, Protobuf
-    line: Static analysis deciding whether simultaneous schema changes across a microservice mesh can co-deploy safely; computes the maximal safe subset in linear time (MAX-TRUE Horn-SAT).
+    line: Go SDK that injects faults such as latency and CPU stress into microservices, and can replay a service's saved responses so the real one takes no load during a test. Built [manteion](https://manteion.pages.dev), a Go control plane that drives production-like traffic against a set of microservices, injects faults, and compares each run with a fault-free baseline.
+  - name: caltrip
+    stack: Astro, Preact, TypeScript, Go
+    line: "[Live map](https://caltrip.pages.dev/map/) of Bay Area rail that shows where Caltrain, BART, VTA light rail and Muni Metro trains are now, either on a schematic line diagram or over a map of the Bay with TomTom traffic on slow roads; a Go service combines the 511, BART and TomTom feeds behind it."
   - name: slug mcp
-    stack: Rust, rmcp, Moka
-    line: MCP server exposing UCSC campus services and Santa Cruz environmental telemetry as LLM tool calls.
-  - name: grepthink 2.0
+    stack: Rust, rmcp, Moka cache
+    line: MCP server that lets UCSC students ask an AI assistant about campus life, from open BCycles to dining menus and study rooms, by turning many separate campus APIs into tools that work together.
+  - name: grepthink
     stack: React, TypeScript, FastAPI, PostgreSQL (Supabase)
-    line: Team-project platform for UCSC's CSE 115 series, since adopted by Istinye University; as primary developer (100 merged PRs), re-modeled roles per class across institutions, cut the entry bundle 57% (416 to 179 kB) and removed up to 40% of database round trips on hot routes.
+    line: Led development of a [team-project platform](https://www.grepthink.com) used by 240 students on 48 teams at 2 universities (4,800+ peer evaluations); built an MCP server with its own OAuth 2.0 server that lets AI assistants fill a team's scrum board.
   - name: zeroshot (open source)
     stack: Rust, TypeScript
-    line: "Added per-node harness and provider lanes to the multi-agent runtime ([PR #1197](https://github.com/the-open-engine/zeroshot/pull/1197)) — one agent graph can build with Codex while Claude and OpenRouter models review concurrently."
+    line: "Made it possible to mix coding agents and model providers in a single zeroshot run ([PR #1197](https://github.com/the-open-engine/zeroshot/pull/1197)), so Codex can write the code while Claude reviews it; zeroshot's code review graph uses this to run both side by side, and [beat every published ReviewBench entry](https://zeroshot.sh/blog/multi-harness-review/) in December 2026."
 
 skills:
   - group: languages

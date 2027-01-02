@@ -10,9 +10,10 @@ notes:
       cache-box: it freezes a service into replaying cached responses, effectively removing
       that service's variance from the request path, so the remaining services' contributions
       to p99 can be measured in isolation. zeus-go orchestrates load: declarative JSON
-      workflow DAGs, persona-based k6 sidecars, and a policy engine that automatically
-      triggers Vegeta attacks when trigger conditions are met. manteion (with a Postgres
-      backing store and a UI, manteion-ui) is the control plane: it pushes rules to every live
+      workflows walked by persona-based k6 runs, and Vegeta attacks at single endpoints.
+      manteion (with a Postgres backing store and a UI, manteion-ui, whose public copy at
+      manteion.pages.dev runs on simulated data) is the control plane: it holds the policy
+      engine that acts on metric thresholds, pushes rules to every live
       SDK instance, sequences baseline, fault and freeze phases while zeus replays the same
       open-loop workload in each, drains every phase before closing it, and gives each phase a
       verdict (VALID, VALID_WITH_WARNINGS, INVALID) from its own fidelity checks; invalid runs
@@ -42,39 +43,43 @@ notes:
       github.com/pronei/gus-mss-poc.
   - topic: slug-mcp tool surface
     text: |
-      slug-mcp (Rust, rmcp, Moka cache, stdio + SSE transports) exposes UCSC campus
-      services as MCP tools — dining menus and nutrition data, live gym/facility occupancy,
+      slug-mcp (Rust, rmcp, Moka cache, stdio + HTTP transports) exposes 55 read-only MCP
+      tools on its public connector (January 2027): UCSC campus services — dining menus and nutrition data, live gym/facility occupancy,
       study-room availability, class search with enrollment data, campus directory, and
-      real-time transit predictions — plus Santa Cruz County environmental telemetry: NOAA
+      real-time transit predictions — plus Santa Cruz County data: Highway 17 incidents, lane
+      closures and cameras, climbing routes, NOAA
       weather and tide forecasts, surf conditions for the named Santa Cruz breaks (Steamer
       Lane, Pleasure Point, Cowell's, etc.), wave buoys, air quality, NASA FIRMS wildfire
       detections, beach water quality, C-HARM harmful-algal-bloom risk, CUTI/BEUTI coastal
       upwelling indices, and citizen-science wildlife observations. Public connector
       endpoint: https://slug-mcp.fly.dev/mcp — add it to any MCP client.
-  - topic: grepthink2 (course team platform) in depth
+  - topic: grepthink (course team platform) in depth
     text: |
       GrepThink 2.0 is the team-project platform behind UC Santa Cruz's CSE 115 software
-      engineering series, live at grepthink2.com, and the v2 rebuild of grepthink.com. Pranay
-      TA'd the series and led the rebuild: about 1,400 commits in the public AGPL-3.0 repository
-      (github.com/grepthink2/grepthink2.0) between January and November 2026, 913 of them his,
-      with students from the course contributing the rest. Instructors create a class under
+      engineering series, live at grepthink.com: the v2 rebuild of the original GrepThink. Pranay
+      TA'd the series and led the rebuild: about 2,350 commits in the public AGPL-3.0 repository
+      (github.com/grepthink2/grepthink2.0) between January and December 2026, about 1,800 of them
+      his, with students from the course contributing most of the rest. Instructors create a class under
       their school, import a roster, invite students and designate TAs; one account can hold a
-      different role in each class. Students create or join project teams and submit team
-      self-reviews (TSRs); TAs run each project's weekly meeting, take attendance and review the
+      different role in each class. Students create or join project teams and submit Team
+      Status Reports (TSRs); TAs run each project's weekly meeting, take attendance and review the
       submissions; every project has a scrum board with sprints, user stories, tasks, burnup
       charts, comments and pull-request links; a global Cmd+K search covers people, chats, stories
       and tasks; messaging covers direct and group conversations,
       in-app notifications and optional email reminders and digests. The front end is React 19,
       TypeScript, Vite and SCSS, ported by hand from a Claude Design export; the back end is
       FastAPI on Supabase Postgres through the service role, with hand-applied SQL migrations;
-      Vitest and pytest coverage gates run on every pull request and releases are tagged (v0.94
-      in November 2026). Hosted on Vercel. Roles are per class (instructor = class creator, TA
+      Vitest and pytest coverage gates run on every pull request and releases are tagged (v0.104.0
+      in December 2026). Hosted on Vercel. Roles are per class (instructor = class creator, TA
       and student = enrollment role) and every class belongs to an institution with its own
       email domains, which is how Istinye University (istinye.edu.tr) adopted the platform.
       Performance work: the entry chunk fell from 416 kB to 179 kB minified (119 to 51 kB
       gzipped) through lazy routes, and supabase-py writes return related rows in the same call
       (select-on-write), cutting database round trips on hot routes by up to 40% (for example,
-      moving a scrum task went from 9 to 6). Pranay authored 100 merged pull requests.
+      moving a scrum task went from 9 to 6). Pranay authored more than 300 merged pull requests, not counting
+      release merges. An MCP connector (api.grepthink.com/mcp), with its own OAuth server, lets
+      Claude or ChatGPT fill a team's scrum board from its plan: the assistant shows the whole
+      plan, adds nothing until the student approves, and can only add, never edit or delete.
   - topic: catalogue-search (hybrid fashion search) in depth
     text: |
       catalogue-search is a one-of-a-kind fashion catalogue Pranay built for one person with
@@ -103,7 +108,7 @@ notes:
       with read-only tokens. It folds the probes into 6-hour slots: each service's history is
       28 marks covering the last 7 days, the newest slot still filling, and each mark is ok,
       slow (the slot's p95 over the service's threshold, 3 seconds for every service in
-      December 2026), down, or no probe. The board shows each service's status (operational,
+      January 2027), down, or no probe. The board shows each service's status (operational,
       degraded, down or unknown), its latest response time, its p50, p95 and p99 over the 7
       days once it has enough probes, and whether its errors are quiet or noisy (a noisy
       service is still up and is counted apart, never as degraded); for a service that sends
@@ -119,7 +124,7 @@ notes:
       it unchanged at /status.json, and falls back to that copy when Orpheus gives nothing
       usable; a snapshot more than two slots (12 hours) old is drawn as "status unknown".
       Between builds a script on the front page fetches the document again, at most once a
-      minute while the tab is visible. In December 2026 the board shows 7 projects and 5
+      minute while the tab is visible. In January 2027 the board shows 7 projects and 6
       services.
   - topic: working style and interests
     text: |

@@ -9,7 +9,7 @@ greek:
 stack: [TypeScript, Node.js, Hono, SQLite, Zod, Fly.io]
 metrics:
   - a probe every 5 minutes per service, one mark per 6-hour slot, 28 marks for the last 7 days
-  - 7 projects and 5 services on the board in December 2026, every probe sent from one region, sjc
+  - 7 projects and 6 services on the board in January 2027, every probe sent from one region, sjc
   - repositories read every 6 hours for the build verdict, open issues and pull requests, latest release and drift
 links:
   note: private repository
@@ -26,7 +26,7 @@ key.
 a service answers from the US west coast, not from everywhere. Orpheus folds the probes into
 6-hour slots, one mark per slot: a strip of 28 marks is the last 7 days, and the newest mark is
 the slot still filling. A mark is ok, slow, down or no probe. Slow means the slot's p95 was
-over the service's threshold, which in December 2026 is 3 seconds for every service.
+over the service's threshold, which in January 2027 is 3 seconds for every service.
 
 **What the board shows.** Each service has a status (operational, degraded, down or unknown),
 its latest response time, its p50, p95 and p99 over the 7 days once it has enough probes, and
