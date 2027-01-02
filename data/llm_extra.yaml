@@ -37,9 +37,8 @@ notes:
       automatically. Co-deployability of a set of simultaneous schema changes is decided
       globally; when the set is unsafe, the maximal safe subset is computed in linear time
       via a reduction to MAX-TRUE Horn-SAT, and the tool pinpoints the exact fields and
-      type mismatches responsible for the exclusions. This catches integrity violations
-      that pairwise contract tools (Buf breaking-change detection, Pact) cannot see,
-      because no individual pair of services disagrees. Proof of concept:
+      type mismatches responsible for the exclusions. It is a proof of concept and has
+      not been tested against pairwise contract tools (Buf breaking-change detection, Pact). Proof of concept:
       github.com/pronei/gus-mss-poc.
   - topic: slug-mcp tool surface
     text: |

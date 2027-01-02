@@ -1,28 +1,29 @@
 ---
 title: global upgrade safety & MSS
 weight: 5
-summary: Static analysis that decides whether simultaneous schema changes across a microservice mesh can co-deploy safely — and computes the maximal safe subset when they can't.
-stack: [Go, OpenAPI, Protobuf]
+summary: A static checker that says whether a set of API changes across many services can ship together, and if not, which of them can. It comes from watching teams at MakeMyTrip try to agree on API contracts.
+stack: [Go, OpenAPI]
 metrics:
-  - MSS computed in linear time — reduction to MAX-TRUE Horn-SAT
-  - four-schema edge model (Send/Accept/Return/Expect)
-  - catches multi-hop integrity violations invisible to pairwise tools (Buf, Pact)
+  - checks the whole mesh at once, following fields through chains of services
+  - finds the maximal safe subset in linear time, by reduction to MAX-TRUE Horn-SAT
+  - names the fields and type mismatches that keep a change out
 links:
   github: https://github.com/pronei/gus-mss-poc
 ---
 
-Microservice meshes deploy schema changes constantly, and the tooling that guards them —
-Buf breaking-change detection, Pact contract tests — is **pairwise**. It can tell you that
-service A and service B still agree. It cannot tell you that a field flowing A → B → C
-arrives at C with a type C no longer expects, because no single pair broke.
+At a company the size of MakeMyTrip, getting teams to agree on an API contract was always tedious.
+This is my attempt at having a tool work out the answer.
 
-This tool checks the whole mesh at once. Each edge carries four schemas — what the caller
-**Sends** and **Expects** back, what the callee **Accepts** and **Returns** — plus
-endpoint-only data-flow annotations, so chains are discovered automatically and multi-hop
-violations surface.
+You give it the mesh, an OpenAPI document for each version of each service, and the set of changes
+you want to ship. In a rolling deployment old and new versions run side by side for a while, so it
+checks the mixed pairs as well as the end state. Every call between two services gets four schemas:
+what the caller sends, what the callee accepts, what the callee returns and what the caller expects
+back. You also annotate how data flows through each endpoint, and the tool uses that to follow a
+field from A through B to C.
 
-When a set of simultaneous changes can't co-deploy, it doesn't just say no: it computes the
-**maximal safe subset** — the largest set of changes that *can* ship together — in linear
-time, via a reduction to MAX-TRUE Horn-SAT, and pinpoints the exact fields and type
-mismatches responsible for excluding the rest. Your deploy train leaves with most of its
-cargo instead of being cancelled.
+If the changes can't all ship together, it works out the maximal safe subset: the largest set of
+them that can, and the order to roll them out in. It also names the exact fields and types that
+keep the others out.
+
+It's a proof of concept, tried on a nine-service port of Google's Online Boutique. I haven't yet
+tested it against Buf and Pact, the contract tools I'd compare it with.

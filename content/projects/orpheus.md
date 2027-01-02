@@ -1,7 +1,7 @@
 ---
 title: orpheus
 weight: 10
-summary: The service behind the status board on my front page — it probes each service every 5 minutes, reads each repository every 6 hours, and publishes what it finds as public JSON.
+summary: The service behind the status board on my front page. I wrote it because my projects run in different places and aren't all the same kind of thing.
 greek:
   glyph: Ὀ
   translit: orpheus
@@ -15,37 +15,24 @@ links:
   note: private repository
 ---
 
-Orpheus is a service I wrote and run on Fly.io, and the status board on my
-[front page](/) is built from it. Every 5 minutes it probes each service on the board; every
-6 hours it reads each project's repository. It publishes what it finds as one JSON document,
-which this site builds the board from and republishes unchanged as
-[`/status.json`](/status.json). I keep the code private; the document is public and needs no
-key.
+The status board on my [front page](/) is built from Orpheus. I wrote it instead of using an uptime
+service because my projects don't have much in common. Some run on Vercel, some on Cloudflare, some
+on Fly.io. Some are websites, some are services, and some are SDKs that don't run anywhere, where
+the useful question is whether the build passes and when it was last released. I wanted all of them
+on one board.
 
-**Cadence.** Every probe leaves from one Fly.io region, `sjc` (San Jose), so a figure says how
-a service answers from the US west coast, not from everywhere. Orpheus folds the probes into
-6-hour slots, one mark per slot: a strip of 28 marks is the last 7 days, and the newest mark is
-the slot still filling. A mark is ok, slow, down or no probe. Slow means the slot's p95 was
-over the service's threshold, which in January 2027 is 3 seconds for every service.
+The other reason is that I like this problem. Observability is the part of distributed systems I
+keep coming back to.
 
-**What the board shows.** Each service has a status (operational, degraded, down or unknown),
-its latest response time, its p50, p95 and p99 over the 7 days once it has enough probes, and
-whether its errors are quiet or noisy. For a service that sends traces, Orpheus can also publish
-a few named routes with the real requests they served over the 7 days: a rounded count for each and, from
-200 samples on, its p50, p95 and p99. A noisy service is still up, so it is counted apart and
-never as degraded. Each repository has its build verdict, open issues and pull requests, its
-latest release and its last push. A deployed project also shows the commit it last shipped
-and, where it has a staging branch, its drift: the commits there that the production branch
-does not have yet.
+Every 5 minutes Orpheus probes each service, all from one Fly.io region, `sjc` in San Jose, so the
+times are what you'd see from the US west coast. Every 6 hours it reads each project's repository
+for its build, open issues and pull requests, latest release and last push. Each mark on the board
+covers 6 hours and 28 of them make a week. A mark is slow when its p95 is over the service's
+threshold, which in January 2027 is 3 seconds for every service.
 
-**Last known.** A service Orpheus has stopped probing, or a repository it could not read, keeps
-its last known state on the board, marked "last known" with the time. If the document itself
-is more than two slots (12 hours) old, by the build's clock or later by the visitor's, the
-whole board says "status unknown" and when Orpheus last reported, rather than show old news as
-current.
+A service that is up but throwing errors is shown as noisy, not as down. When Orpheus can't reach
+something, the board keeps the last known state and says how old it is. If Orpheus itself goes
+quiet for 12 hours, the whole board says "status unknown".
 
-**Read-only.** Orpheus reads with read-only tokens. Its document names endpoints and
-routes by label, never by address, and carries no error text and no issue or pull-request title. This site
-fetches it whenever it builds, every 6 hours and on each push to the site; between builds the
-front page fetches it again, at most once a minute while the tab is visible. With JavaScript
-off, the board is the HTML the build made.
+Everything it finds goes into one public document, [`/status.json`](/status.json). The code is
+private.

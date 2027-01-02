@@ -1,14 +1,14 @@
 ---
 title: faults-lab
 weight: 1
-summary: Which service owes you the milliseconds? A platform that answers by running the counterfactual — freeze one service, replay the identical load, measure what moved — instead of guessing from traces.
+summary: My MS research. It finds which service is causing the slow requests by freezing one, replaying the same load and measuring what moved.
 greek:
   glyph: Ἄ
   translit: atropos · zeus · manteion
   gloss: the Fate who cuts the thread, the lightning-thrower, and the oracle
 stack: [Go, OpenTelemetry, gRPC, Kubernetes, k6, Vegeta, Postgres]
 metrics:
-  - attribution by intervention — a frozen service answers from its own recorded responses, so its share of the tail is measured, not estimated
+  - a frozen service answers from its own recorded responses, so its share of the tail can be measured
   - on an eleven-service Go mesh, one freeze removed exactly its caller's share, and contained latency, error and hang faults alike, crash loop included
   - every phase carries a validity verdict; runs that fail their own checks are refused rather than reported
 links:
@@ -23,7 +23,7 @@ question that matters is counterfactual. How much of that is the shared cart ser
 what would checkout look like without it? Tracing can't say. Traces show who was slow, not
 what would happen if they weren't, and under contention the services' delays are neither
 independent nor additive: two services queueing on each other cost more together than the
-sum of each alone. Blame diffuses, and the dashboard shrugs.
+sum of each alone.
 
 ## the idea
 

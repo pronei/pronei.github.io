@@ -30,3 +30,8 @@
 .prose td { color: color-mix(in oklab, var(--ink) 88%, transparent); font-variant-numeric: tabular-nums; }
 /* a table wider than the column scrolls on its own instead of widening the page */
 .prose table { display: block; max-width: 100%; overflow-x: auto; }
+
+/* a code block: one tile, its lines kept whole, scrolling sideways when one is too long */
+.prose pre { overflow-x: auto; padding: 0.8rem 1rem; border: 1px solid var(--hairline); border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--c-accent) 5%, transparent); }
+.prose pre code { padding: 0; border: 0; background: none; font-size: 0.82em; }

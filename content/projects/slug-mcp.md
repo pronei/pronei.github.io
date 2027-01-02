@@ -1,37 +1,34 @@
 ---
 title: slug-mcp
 weight: 3
-summary: An MCP server for banana slugs — UCSC campus services and Santa Cruz environmental telemetry as structured tool calls for LLMs.
+summary: An MCP server with live data for UC Santa Cruz and the coast around it. I built it to find a BCycle home before everyone else did.
 stack: [Rust, rmcp, Moka cache]
 metrics:
   - 55 read-only tools on the public connector, no login
-  - campus — dining & nutrition, live gym occupancy, study-room availability, class search with enrollment, live buses
-  - county — surf & wave buoys, tides, beach water quality, Highway 17 traffic, air quality, wildfires, harmful-algal-bloom risk, upwelling indices
-  - stdio & HTTP transports, served to real users at UCSC
+  - campus has dining menus, gym headcounts, study rooms, class search with enrollment, buses and bikes
+  - the county has surf, tides, buoys, beach water quality, Highway 17 traffic, air quality and wildfires
 links:
   github: https://github.com/pronei/slug-mcp
 connector: https://slug-mcp.fly.dev/mcp
 ---
 
-A Model Context Protocol server that turns UC Santa Cruz and the surrounding county into
-tools an LLM can call. Ask your assistant whether the gym is crowded, what's actually edible
-at the dining hall, when the next bus leaves, or whether the surf at Steamer Lane justifies
-skipping section — and it can answer with live data instead of vibes.
+When classes ended, everyone on campus wanted a BCycle home at the same time. I wanted to
+find one before they did.
 
-The second half is more serious: it instruments Santa Cruz County with research-grade
-environmental telemetry — NOAA buoys, tide and weather forecasts, NASA FIRMS wildfire
-detections, beach bacteria tests, ocean monitoring including C-HARM harmful-algal-bloom risk and CUTI/BEUTI
-coastal upwelling indices, plus citizen-science wildlife observations — so UCSC researchers
-can pull real datasets through ordinary LLM workflows.
+Then I used it for enrollment. After the first day of class I'd ask for courses that matched my
+interests and still had room, or a waitlist I was likely to get off.
 
-Written in Rust on `rmcp` with a Moka cache in front of every upstream, because hammering
-public APIs is rude. Speaks stdio for local agents and HTTP for hosted ones.
+And I used it to pick surf spots as a beginner. It compared the forecast, the buoys and the tide across the breaks
+in Santa Cruz and told me which ones to skip: bad weather, waves the wrong height for me, or
+locals known for being rude to beginners. It was right for the most part.
 
-It's live — add the connector to your own client and try it:
+That last reason isn't in any feed. slug-mcp supplies what is true right now, such as wave height,
+open seats and bikes at a dock. The model adds what it knows or can look up about the place, and
+what I've told it about me. Having both in one answer is what made it useful.
+
+It's written in Rust, with a cache in front of every source so it doesn't hammer public APIs.
+It's live, so you can add it to your own client:
 
 ```
 https://slug-mcp.fly.dev/mcp
 ```
-
-*Fun fact: if you're reading this with an AI assistant connected to my MCP server, it can
-verify these claims itself.*

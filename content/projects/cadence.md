@@ -1,7 +1,7 @@
 ---
 title: cadence
 weight: 9
-summary: A lamp that listens — speech transcribed on-device, Claude turning "something warmer" into light, a bulb driven over the LAN. Nothing about your evening leaves the house.
+summary: A lamp you talk to. Speech is transcribed on my machine, Claude turns "something warmer" into light settings, and the bulb is driven over the local network.
 stack: [Python, mlx-whisper, Claude API, python-kasa, WebSockets]
 metrics:
   - mlx-whisper large-v3 runs locally on the Apple Silicon GPU; Claude Haiku makes one forced tool call with the room's current state in the prompt

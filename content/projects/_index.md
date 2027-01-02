@@ -1,4 +1,4 @@
 ---
 title: projects
-summary: Systems I've built — fault injection, schema safety, a course platform, MCP servers, search over 25 shops, and one rate limiter with a grudge.
+summary: Things I've built and why I built them, from fault injection and a course platform to a train map and a video editor.
 ---
